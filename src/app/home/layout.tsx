@@ -73,14 +73,6 @@ async function AuthButton() {
               <span>Home</span>
           </Link>
         </DropdownMenuItem>
-        {isBusinessOwner && (
-            <DropdownMenuItem asChild>
-                <Link href="/home/my-shop">
-                    <Building className="mr-2 h-4 w-4" />
-                    <span>My Shop</span>
-                </Link>
-            </DropdownMenuItem>
-        )}
         <DropdownMenuSeparator />
         <form action={logout}>
           <DropdownMenuItem asChild>
