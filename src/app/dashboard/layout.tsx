@@ -1,3 +1,4 @@
+
 import { APP_NAME } from '@/lib/constants';
 import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,6 +14,8 @@ import {
 import { LogOut, User as UserIcon } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { ToastManager } from '@/components/shared/toast-manager';
 
 async function UserMenu() {
   const supabase = createClient();
@@ -75,6 +78,9 @@ export default function DashboardLayout({
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+        <Suspense fallback={null}>
+            <ToastManager />
+        </Suspense>
         {children}
       </main>
     </div>
