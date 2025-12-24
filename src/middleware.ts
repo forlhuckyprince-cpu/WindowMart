@@ -5,11 +5,10 @@ export async function middleware(request: NextRequest) {
   const { supabase, response } = createMiddlewareClient(request);
 
   // Refresh session if expired - this will refresh the token and update the cookie
-  await supabase.auth.getSession();
+  const { data: { session } } = await supabase.auth.getSession();
 
   const { pathname } = request.nextUrl;
-  const { data: { user } } = await supabase.auth.getUser();
-
+  
   // --- Define Route Categories ---
 
   // 1. Auth routes
@@ -24,7 +23,6 @@ export async function middleware(request: NextRequest) {
   // --- Middleware Logic ---
 
   const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
-  const isPublicContentRoute = publicContentRoutes.some(route => pathname.startsWith(route));
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
   const isRoot = pathname === '/';
 
@@ -33,7 +31,7 @@ export async function middleware(request: NextRequest) {
     return response;
   }
   
-  if (user) {
+  if (session) {
     // If user is logged in, redirect them from auth routes to home
     if (isAuthRoute) {
         return NextResponse.redirect(new URL('/home', request.url));
@@ -48,7 +46,6 @@ export async function middleware(request: NextRequest) {
   }
 
   // Allow access to all other routes (public content, unprotected pages, etc.)
-  // This is the key change: we no longer redirect logged-in users away from public pages.
   return response;
 }
 
