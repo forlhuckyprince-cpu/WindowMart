@@ -51,9 +51,30 @@ export async function signup(prevState: any, formData: FormData) {
   const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
+    options: {
+      emailRedirectTo: `${process.env.NEXT_PUBLIC_BASE_URL}/auth/callback`,
+    },
   });
 
   if (signUpError) {
+    // Supabase might return an error if email confirmation is required but not configured.
+    // Let's check if the user exists anyway, which can happen in that scenario.
+    if (signUpError.message.includes('confirmation')) {
+        const { data: { user } } = await supabase.auth.admin.getUserByEmail(email);
+        if (user) {
+            const { error: profileError } = await supabase
+              .from('profiles')
+              .insert({ id: user.id, role: role as UserRole });
+
+            if (profileError) {
+                await supabase.auth.admin.deleteUser(user.id);
+                return { message: `Could not create user profile: ${profileError.message}` };
+            }
+             // Manually sign in the user since confirmation is off
+            await supabase.auth.signInWithPassword({ email, password });
+            return redirect('/dashboard?animation=true');
+        }
+    }
     return { message: signUpError.message };
   }
 
@@ -70,8 +91,19 @@ export async function signup(prevState: any, formData: FormData) {
     }
   }
 
+  // After a successful sign-up (even without email confirmation), we should log the user in.
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (signInError) {
+    return { message: `Signed up, but failed to log in: ${signInError.message}` };
+  }
+
   return redirect('/dashboard?animation=true');
 }
+
 
 export async function logout() {
   const supabase = createClient();
