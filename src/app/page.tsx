@@ -1,33 +1,29 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { SplashScreen } from '@/components/shared/splash-screen';
 
 export default function Home() {
-  const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
-    const checkUser = async () => {
+    const checkUserAndRedirect = async () => {
       const supabase = createClient();
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
+      const { data: { session } } = await supabase.auth.getSession();
 
-      // Wait for splash screen animation
+      // The middleware now handles the primary redirection logic.
+      // This timeout is just to ensure the splash screen is visible for its animation.
+      const redirectPath = session ? '/dashboard' : '/login';
+
       setTimeout(() => {
-        if (session) {
-          router.replace('/dashboard');
-        } else {
-          router.replace('/login');
-        }
+        router.replace(redirectPath);
       }, 2500); // Corresponds to splash screen animation duration
     };
 
-    checkUser();
+    checkUserAndRedirect();
   }, [router]);
 
   return <SplashScreen />;

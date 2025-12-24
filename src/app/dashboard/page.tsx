@@ -3,8 +3,6 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ConsumerDashboard } from '@/components/dashboard/consumer-dashboard';
-import { RetailerDashboard } from '@/components/dashboard/retailer-dashboard';
-import { WholesalerDashboard } from '@/components/dashboard/wholesaler-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardSkeleton() {
@@ -35,18 +33,17 @@ export default async function DashboardPage() {
     .single();
 
   if (!profile || !profile.role) {
+    // If the profile or role is missing, the user needs to complete their profile.
+    // This can happen if the signup process was interrupted.
     return redirect('/signup/complete-profile');
   }
 
-  if (profile.role === 'retailer') {
+  if (profile.role === 'retailer' || profile.role === 'wholesaler') {
+    // Business users are redirected to their shop management page.
     return redirect('/dashboard/my-shop');
   }
 
-  if (profile.role === 'wholesaler') {
-    return redirect('/dashboard/my-shop');
-  }
-
-  // Default to consumer dashboard
+  // Default to the consumer dashboard, which shows nearby shops.
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <ConsumerDashboard />
