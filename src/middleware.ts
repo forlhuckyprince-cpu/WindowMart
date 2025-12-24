@@ -9,29 +9,29 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // These routes are public and do not require authentication.
-  const publicRoutes = ['/login', '/signup', '/auth/callback'];
+  // Public routes that do not require authentication
+  const publicRoutes = ['/', '/login', '/signup', '/auth/callback'];
 
-  // The root page is public.
-  if (pathname === '/') {
+  // If the path is public, let them through.
+  if (publicRoutes.includes(pathname)) {
+    // But if a logged-in user tries to see login/signup, redirect to dashboard.
+    if (session && (pathname === '/login' || pathname === '/signup')) {
+        const url = request.nextUrl.clone()
+        url.pathname = '/dashboard'
+        return NextResponse.redirect(url);
+    }
     return response;
   }
-  
-  // If the user is logged in and tries to access a public auth page, redirect to the dashboard.
-  if (session && publicRoutes.some(path => pathname.startsWith(path))) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/dashboard'
-    return NextResponse.redirect(url);
-  }
 
-  // If the user is not logged in and trying to access a protected route, redirect to login.
-  // The root path is excluded from this.
-  if (!session && !publicRoutes.some(path => pathname.startsWith(path)) && pathname !== '/') {
+  // If the user is not logged in and trying to access any non-public route,
+  // redirect them to the login page.
+  if (!session) {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url);
   }
-
+  
+  // If the user is logged in, allow them to proceed to the requested page.
   return response;
 }
 
