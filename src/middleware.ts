@@ -10,9 +10,9 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // These routes are public and do not require authentication.
-  const publicRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
+  const publicRoutes = ['/login', '/signup', '/auth/callback'];
 
-  // Allow access to the root page without authentication
+  // The root page is public.
   if (pathname === '/') {
     return response;
   }
@@ -25,7 +25,8 @@ export async function middleware(request: NextRequest) {
   }
 
   // If the user is not logged in and trying to access a protected route, redirect to login.
-  if (!session && !publicRoutes.some(path => pathname.startsWith(path))) {
+  // The root path is excluded from this.
+  if (!session && !publicRoutes.some(path => pathname.startsWith(path)) && pathname !== '/') {
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     return NextResponse.redirect(url);
