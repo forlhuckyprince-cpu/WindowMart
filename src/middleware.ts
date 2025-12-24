@@ -5,57 +5,50 @@ export async function middleware(request: NextRequest) {
   const { supabase, response } = createMiddlewareClient(request);
 
   // Refresh session if expired - this will refresh the token and update the cookie
-  const { data: { session } } = await supabase.auth.getSession();
+  await supabase.auth.getSession();
 
   const { pathname } = request.nextUrl;
+  const { data: { user } } = await supabase.auth.getUser();
 
   // --- Define Route Categories ---
 
-  // 1. Public routes that do not require authentication at all
-  const publicRoutes = ['/login', '/signup', '/auth/callback'];
+  // 1. Auth routes
+  const authRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
 
-  // 2. Publicly accessible content routes (guests can see, but features might be limited)
-  const contentRoutes = ['/home', '/shop', '/map'];
+  // 2. Publicly accessible content routes (guests can see them)
+  const publicContentRoutes = ['/home', '/shop', '/map'];
 
   // 3. Protected routes that require a user to be logged in
-  const protectedRoutes = ['/home/my-shop', '/home/my-products', '/signup/complete-profile'];
-
+  const protectedRoutes = ['/home/my-shop', '/home/my-products'];
 
   // --- Middleware Logic ---
 
-  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
-  const isContentRoute = contentRoutes.some(route => pathname.startsWith(route));
+  const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
+  const isPublicContentRoute = publicContentRoutes.some(route => pathname.startsWith(route));
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+  const isRoot = pathname === '/';
 
   // Allow access to the root page (splash screen)
-  if (pathname === '/') {
+  if (isRoot) {
     return response;
   }
-
-  // If user is logged in
-  if (session) {
-    // If they try to access a public auth route (like /login), redirect to home
-    if (isPublicRoute) {
-      return NextResponse.redirect(new URL('/home', request.url));
+  
+  if (user) {
+    // If user is logged in, redirect them from auth routes to home
+    if (isAuthRoute) {
+        return NextResponse.redirect(new URL('/home', request.url));
     }
-    // Allow access to all other routes (content and protected)
-    return response;
-  }
-
-  // If user is NOT logged in
-  if (!session) {
-    // If they try to access a protected route, redirect to login
+  } else {
+    // If user is NOT logged in and tries to access a protected route, redirect to login
     if (isProtectedRoute) {
         const redirectUrl = new URL('/login', request.url);
         redirectUrl.searchParams.set('next', pathname); // Remember where they wanted to go
         return NextResponse.redirect(redirectUrl);
     }
-    // Allow access to public auth routes and content routes
-    if (isPublicRoute || isContentRoute) {
-        return response;
-    }
   }
 
+  // Allow access to all other routes (public content, unprotected pages, etc.)
+  // This is the key change: we no longer redirect logged-in users away from public pages.
   return response;
 }
 
