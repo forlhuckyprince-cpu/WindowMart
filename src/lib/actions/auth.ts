@@ -1,0 +1,80 @@
+'use server';
+
+import { z } from 'zod';
+import { createClient } from '@/lib/supabase/server';
+import { redirect } from 'next/navigation';
+import { UserRole } from '../types';
+
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
+const signupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+  role: z.enum(['consumer', 'retailer', 'wholesaler']),
+});
+
+export async function login(prevState: any, formData: FormData) {
+  const supabase = createClient();
+  const parsed = loginSchema.safeParse(Object.fromEntries(formData));
+
+  if (!parsed.success) {
+    return { message: 'Invalid form data.' };
+  }
+
+  const { email, password } = parsed.data;
+
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    return { message: error.message };
+  }
+
+  return redirect('/dashboard?animation=true');
+}
+
+export async function signup(prevState: any, formData: FormData) {
+  const supabase = createClient();
+  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
+
+  if (!parsed.success) {
+    return { message: 'Invalid form data.' };
+  }
+
+  const { email, password, role } = parsed.data;
+
+  const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+    email,
+    password,
+  });
+
+  if (signUpError) {
+    return { message: signUpError.message };
+  }
+
+  if (signUpData.user) {
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .insert({ id: signUpData.user.id, role: role as UserRole });
+    
+    if (profileError) {
+      // If profile creation fails, we should ideally delete the user
+      // or handle this more gracefully. For now, log and return error.
+      await supabase.auth.admin.deleteUser(signUpData.user.id);
+      return { message: `Could not create user profile: ${profileError.message}` };
+    }
+  }
+
+  return redirect('/dashboard?animation=true');
+}
+
+export async function logout() {
+  const supabase = createClient();
+  await supabase.auth.signOut();
+  redirect('/login');
+}
