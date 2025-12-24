@@ -3,8 +3,6 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
-import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -53,10 +51,11 @@ export async function signup(prevState: any, formData: FormData) {
     email,
     password,
     options: {
-      emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`,
       data: {
         role: role,
       },
+      // Disable email confirmation for now to avoid email server setup
+      emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`,
       email_confirm: false,
     },
   });
@@ -67,10 +66,6 @@ export async function signup(prevState: any, formData: FormData) {
      }
      return { message: signUpError.message };
   }
-  
-  // Create profile for the new user, relying on the trigger.
-  // The function `handle_new_user` will be triggered upon new user creation in `auth.users`
-  // and will create a corresponding row in the `public.profiles` table.
 
   return redirect('/dashboard?animation=true');
 }
@@ -80,27 +75,6 @@ export async function logout() {
   const supabase = createClient();
   await supabase.auth.signOut();
   redirect('/login');
-}
-
-export async function signInWithGoogle() {
-    const supabase = createClient();
-    const origin = headers().get('origin');
-
-    const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-            redirectTo: `${origin}/auth/callback`,
-        },
-    });
-
-    if (error) {
-        console.error('Error signing in with Google:', error);
-        return redirect('/login?error=oauth_error');
-    }
-    
-    if (data.url) {
-        redirect(data.url);
-    }
 }
 
 export async function completeProfile(prevState: any, formData: FormData) {

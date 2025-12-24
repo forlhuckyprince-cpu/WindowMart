@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,11 +26,13 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { login, signup, signInWithGoogle } from '@/lib/actions/auth';
+import { login, signup } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { Terminal, Chrome } from 'lucide-react';
 import { Separator } from '../ui/separator';
+import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -45,7 +47,8 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { toast } = useToast();
   const formAction = mode === 'login' ? login : signup;
   const [state, dispatch] = useActionState(formAction, { message: '' });
 
@@ -60,6 +63,24 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const { isSubmitting } = form.formState;
 
+  const handleGoogleSignIn = async () => {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+
+    if (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Google Sign-In Error',
+        description: error.message,
+      });
+    }
+  };
+
   return (
     <Card className="w-full max-w-md shadow-2xl">
       <CardHeader className="text-center">
@@ -73,7 +94,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         </CardDescription>
       </CardHeader>
       <Form {...form}>
-        <form>
+        <form action={dispatch}>
           <CardContent className="space-y-4">
              {state?.message && (
                 <Alert variant="destructive">
@@ -89,7 +110,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="you@example.com" {...field} name="email" />
+                    <Input placeholder="you@example.com" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -102,7 +123,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} name="password" />
+                    <Input type="password" placeholder="••••••••" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -155,7 +176,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             )}
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button formAction={dispatch} type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting
                 ? 'Processing...'
                 : mode === 'login'
@@ -168,7 +189,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 <span className="absolute left-1/2 -translate-x-1/2 -top-3 bg-card px-2 text-sm text-muted-foreground">OR</span>
             </div>
 
-            <Button formAction={signInWithGoogle} variant="outline" className="w-full">
+            <Button type="button" onClick={handleGoogleSignIn} variant="outline" className="w-full">
                 <Chrome className="mr-2 h-4 w-4" />
                 Sign in with Google
             </Button>
