@@ -13,7 +13,7 @@ export default function LoginPage({ searchParams }: { searchParams: { message?: 
                 <AlertDescription>{searchParams.message}</AlertDescription>
             </Alert>
         )}
-        <AuthForm mode="login" />
+        <AuthForm key="login-form" mode="login" />
       </div>
     </div>
   );
