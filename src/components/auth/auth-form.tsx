@@ -93,97 +93,101 @@ export function AuthForm({ mode }: AuthFormProps) {
             : 'Get started by creating your account.'}
         </CardDescription>
       </CardHeader>
-      <Form {...form}>
-        <form action={dispatch}>
-          <CardContent className="space-y-4">
-             {state?.message && (
-                <Alert variant="destructive">
-                  <Terminal className="h-4 w-4" />
-                  <AlertTitle>Heads up!</AlertTitle>
-                  <AlertDescription>{state.message}</AlertDescription>
-                </Alert>
-              )}
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input placeholder="you@example.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Password</FormLabel>
-                  <FormControl>
-                    <Input type="password" placeholder="••••••••" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            {mode === 'signup' && (
+      
+        <Form {...form}>
+          <form action={dispatch}>
+            <CardContent className="space-y-4">
+              {state?.message && (
+                  <Alert variant="destructive">
+                    <Terminal className="h-4 w-4" />
+                    <AlertTitle>Heads up!</AlertTitle>
+                    <AlertDescription>{state.message}</AlertDescription>
+                  </Alert>
+                )}
               <FormField
                 control={form.control}
-                name="role"
+                name="email"
                 render={({ field }) => (
-                  <FormItem className="space-y-3">
-                    <FormLabel>I am a...</FormLabel>
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <RadioGroup
-                        onValueChange={field.onChange}
-                        defaultValue={field.value}
-                        className="flex flex-col space-y-1"
-                        name="role"
-                      >
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="consumer" />
-                          </FormControl>
-                          <FormLabel className="font-normal">
-                            Consumer
-                          </FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="retailer" />
-                          </FormControl>
-                          <FormLabel className="font-normal">
-                            Retailer
-                          </FormLabel>
-                        </FormItem>
-                        <FormItem className="flex items-center space-x-3 space-y-0">
-                          <FormControl>
-                            <RadioGroupItem value="wholesaler" />
-                          </FormControl>
-                          <FormLabel className="font-normal">
-                            Wholesaler
-                          </FormLabel>
-                        </FormItem>
-                      </RadioGroup>
+                      <Input placeholder="you@example.com" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
-          </CardContent>
-          <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting
-                ? 'Processing...'
-                : mode === 'login'
-                ? 'Sign In'
-                : 'Sign Up'}
-            </Button>
-            
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Password</FormLabel>
+                    <FormControl>
+                      <Input type="password" placeholder="••••••••" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {mode === 'signup' && (
+                <FormField
+                  control={form.control}
+                  name="role"
+                  render={({ field }) => (
+                    <FormItem className="space-y-3">
+                      <FormLabel>I am a...</FormLabel>
+                      <FormControl>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex flex-col space-y-1"
+                          name="role"
+                        >
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="consumer" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Consumer
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="retailer" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Retailer
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="wholesaler" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              Wholesaler
+                            </FormLabel>
+                          </FormItem>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+            </CardContent>
+            <CardFooter className="flex flex-col gap-4">
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting
+                  ? 'Processing...'
+                  : mode === 'login'
+                  ? 'Sign In'
+                  : 'Sign Up'}
+              </Button>
+            </CardFooter>
+          </form>
+        </Form>
+        <div className="px-6 pb-6 flex flex-col gap-4">
             <div className="relative w-full">
                 <Separator />
                 <span className="absolute left-1/2 -translate-x-1/2 -top-3 bg-card px-2 text-sm text-muted-foreground">OR</span>
@@ -211,9 +215,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                 </>
               )}
             </p>
-          </CardFooter>
-        </form>
-      </Form>
+        </div>
     </Card>
   );
 }
