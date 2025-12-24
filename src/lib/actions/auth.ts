@@ -49,46 +49,24 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { email, password, role } = parsed.data;
 
-  const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+  // We now have a trigger that creates the profile, so we just need to pass the role.
+  const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_BASE_URL}/auth/callback`,
       data: {
         role: role,
-      }
+      },
     },
   });
 
-  if (signUpError) {
-    return { message: signUpError.message };
+  if (error) {
+    return { message: error.message };
   }
 
-  if (signUpData.user) {
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert({ id: signUpData.user.id, role: role as UserRole });
-    
-    if (profileError) {
-      // If profile creation fails, we should ideally delete the user
-      // or handle this more gracefully. For now, log and return error.
-       const supabaseAdmin = createAdminClient();
-      await supabaseAdmin.auth.admin.deleteUser(signUpData.user.id);
-      return { message: `Could not create user profile: ${profileError.message}` };
-    }
-  }
-
-  // After a successful sign-up we should log the user in.
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
-
-  if (signInError) {
-    return { message: `Signed up, but failed to log in: ${signInError.message}` };
-  }
-
-  return redirect('/dashboard?animation=true');
+  // Redirect to a page that tells the user to check their email.
+  // We can create this page later. For now, we'll just return a message.
+  return { message: 'Check your email to confirm your account.' };
 }
 
 

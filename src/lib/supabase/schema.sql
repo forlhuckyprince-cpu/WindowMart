@@ -1,79 +1,97 @@
---  Push your database schema to Supabase.
---  1. In the Supabase project, go to the SQL Editor.
---  2. Paste the content of this file.
---  3. Click "Run".
+-- Create user_role type
+CREATE TYPE user_role AS ENUM ('consumer', 'retailer', 'wholesaler');
 
--- Create the user_role type
-create type public.user_role as enum ('consumer', 'retailer', 'wholesaler');
-
--- Create the profiles table
-create table public.profiles (
-  id uuid not null primary key,
-  updated_at timestamp with time zone,
-  role public.user_role not null,
-  constraint profiles_id_fkey foreign key (id) references auth.users (id) on delete cascade
+-- Create profiles table
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  role user_role NOT NULL,
+  updated_at TIMESTAMPTZ
 );
 
--- Set up Row Level Security for profiles
-alter table public.profiles enable row level security;
-create policy "Public profiles are viewable by everyone." on public.profiles for select using (true);
-create policy "Users can insert their own profile." on public.profiles for insert with check (auth.uid() = id);
-create policy "Users can update their own profile." on public.profiles for update using (auth.uid() = id);
-
--- Create the shops table
-create table public.shops (
-    id uuid not null primary key default gen_random_uuid(),
-    owner_id uuid not null,
-    shop_name text not null,
-    description text,
-    category text,
-    latitude double precision,
-    longitude double precision,
-    created_at timestamp with time zone not null default now(),
-    constraint shops_owner_id_fkey foreign key (owner_id) references auth.users (id) on delete cascade
+-- Create shops table
+CREATE TABLE shops (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  shop_name TEXT NOT NULL,
+  description TEXT,
+  category TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Set up Row Level Security for shops
-alter table public.shops enable row level security;
-create policy "Shops are viewable by everyone." on public.shops for select using (true);
-create policy "Owners can insert their own shop." on public.shops for insert with check (auth.uid() = owner_id);
-create policy "Owners can update their own shop." on public.shops for update using (auth.uid() = owner_id);
-create policy "Owners can delete their own shop." on public.shops for delete using (auth.uid() = owner_id);
-
--- Create the products table
-create table public.products (
-    id uuid not null primary key default gen_random_uuid(),
-    shop_id uuid not null,
-    name text not null,
-    description text,
-    price numeric not null,
-    image_url text,
-    category text,
-    created_at timestamp with time zone not null default now(),
-    constraint products_shop_id_fkey foreign key (shop_id) references public.shops (id) on delete cascade
+-- Create products table
+CREATE TABLE products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  shop_id UUID NOT NULL REFERENCES shops(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT,
+  price NUMERIC(10, 2) NOT NULL,
+  category TEXT,
+  image_url TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Set up Row Level Security for products
-alter table public.products enable row level security;
-create policy "Products are viewable by everyone." on public.products for select using (true);
-create policy "Owners can add products to their own shop." on public.products for insert with check (
-  exists (
-    select 1
-    from public.shops
-    where shops.id = products.shop_id and shops.owner_id = auth.uid()
-  )
+-- Function to create a profile for a new user
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.profiles (id, role)
+  VALUES (new.id, (new.raw_user_meta_data->>'role')::user_role);
+  RETURN new;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger to call the function when a new user is created
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+
+-- Set up Row Level Security (RLS)
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+
+-- Policies for profiles
+CREATE POLICY "Public profiles are viewable by everyone." ON profiles FOR SELECT USING (true);
+CREATE POLICY "Users can insert their own profile." ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
+CREATE POLICY "Users can update their own profile." ON profiles FOR UPDATE USING (auth.uid() = id);
+
+-- Policies for shops
+CREATE POLICY "Shops are viewable by everyone." ON shops FOR SELECT USING (true);
+CREATE POLICY "Retailers and Wholesalers can create shops." ON shops FOR INSERT WITH CHECK (
+  auth.uid() = owner_id AND
+  (SELECT role FROM profiles WHERE id = auth.uid()) IN ('retailer', 'wholesaler')
 );
-create policy "Owners can update products in their own shop." on public.products for update using (
-  exists (
-    select 1
-    from public.shops
-    where shops.id = products.shop_id and shops.owner_id = auth.uid()
-  )
+CREATE POLICY "Shop owners can update their own shop." ON shops FOR UPDATE USING (auth.uid() = owner_id);
+CREATE POLICY "Shop owners can delete their own shop." ON shops FOR DELETE USING (auth.uid() = owner_id);
+
+-- Policies for products
+CREATE POLICY "Products are viewable by everyone." ON products FOR SELECT USING (true);
+CREATE POLICY "Shop owners can insert products." ON products FOR INSERT WITH CHECK (
+  (SELECT owner_id FROM shops WHERE id = shop_id) = auth.uid()
 );
-create policy "Owners can delete products from their own shop." on public.products for delete using (
-  exists (
-    select 1
-    from public.shops
-    where shops.id = products.shop_id and shops.owner_id = auth.uid()
-  )
+CREATE POLICY "Shop owners can update their products." ON products FOR UPDATE USING (
+  (SELECT owner_id FROM shops WHERE id = shop_id) = auth.uid()
 );
+CREATE POLICY "Shop owners can delete their products." ON products FOR DELETE USING (
+  (SELECT owner_id FROM shops WHERE id = shop_id) = auth.uid()
+);
+
+-- Create a storage bucket for uploads
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('uploads', 'uploads', false, 5242880, ARRAY['image/jpeg', 'image/png', 'image/gif'])
+ON CONFLICT (id) DO NOTHING;
+
+-- Policies for storage bucket 'uploads'
+CREATE POLICY "Authenticated users can view uploads." ON storage.objects FOR SELECT
+USING ( bucket_id = 'uploads' AND auth.role() = 'authenticated' );
+
+CREATE POLICY "Authenticated users can upload files." ON storage.objects FOR INSERT
+WITH CHECK ( bucket_id = 'uploads' AND auth.role() = 'authenticated' );
+
+CREATE POLICY "Users can update their own files." ON storage.objects FOR UPDATE
+USING ( bucket_id = 'uploads' AND auth.uid() = owner );
+
+CREATE POLICY "Users can delete their own files." ON storage.objects FOR DELETE
+USING ( bucket_id = 'uploads' AND auth.uid() = owner );
