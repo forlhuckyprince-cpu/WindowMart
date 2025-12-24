@@ -22,6 +22,8 @@ export default async function DashboardPage() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
+  // Middleware should protect this page, so user is guaranteed to exist.
+  // But as a fallback, we can redirect.
   if (!user) {
     return redirect('/login');
   }
@@ -38,12 +40,8 @@ export default async function DashboardPage() {
     return redirect('/signup/complete-profile');
   }
 
-  if (profile.role === 'retailer' || profile.role === 'wholesaler') {
-    // Business users are redirected to their shop management page.
-    return redirect('/dashboard/my-shop');
-  }
-
-  // Default to the consumer dashboard, which shows nearby shops.
+  // The main dashboard now defaults to the consumer view for all roles.
+  // Role-specific pages like "My Shop" are accessed via the user menu.
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <ConsumerDashboard />
