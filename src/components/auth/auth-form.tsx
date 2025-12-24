@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import Link from 'next/link';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -27,9 +27,8 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { login, signup } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Eye, EyeOff, Loader2, Terminal } from 'lucide-react';
-import { Separator } from '../ui/separator';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -47,6 +46,17 @@ export function AuthForm({ mode }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
   const [state, dispatch, isPending] = useActionState(formAction, { message: '' });
   const [showPassword, setShowPassword] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (state?.message) {
+      toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: state.message,
+      });
+    }
+  }, [state, toast]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -73,13 +83,6 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Form {...form}>
           <form action={dispatch}>
             <CardContent className="space-y-4">
-              {state?.message && (
-                  <Alert variant="destructive">
-                    <Terminal className="h-4 w-4" />
-                    <AlertTitle>Authentication Error</AlertTitle>
-                    <AlertDescription>{state.message}</AlertDescription>
-                  </Alert>
-                )}
               <FormField
                 control={form.control}
                 name="email"

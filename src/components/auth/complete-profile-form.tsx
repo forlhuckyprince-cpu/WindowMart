@@ -3,7 +3,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -24,8 +24,8 @@ import {
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { completeProfile } from '@/lib/actions/auth';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Loader2, Terminal } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   role: z.enum(['consumer', 'retailer', 'wholesaler'], {
@@ -35,6 +35,17 @@ const formSchema = z.object({
 
 export function CompleteProfileForm() {
   const [state, dispatch, isPending] = useActionState(completeProfile, { message: '' });
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (state?.message) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: state.message,
+      });
+    }
+  }, [state, toast]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -56,13 +67,6 @@ export function CompleteProfileForm() {
       <Form {...form}>
         <form action={dispatch}>
           <CardContent className="space-y-4">
-             {state?.message && (
-                <Alert variant="destructive">
-                  <Terminal className="h-4 w-4" />
-                  <AlertTitle>Error</AlertTitle>
-                  <AlertDescription>{state.message}</AlertDescription>
-                </Alert>
-              )}
             <FormField
               control={form.control}
               name="role"
