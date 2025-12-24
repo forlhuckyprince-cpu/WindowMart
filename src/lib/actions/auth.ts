@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { UserRole } from '../types';
+import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -52,22 +53,28 @@ export async function signup(prevState: any, formData: FormData) {
     email,
     password,
     options: {
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_BASE_URL}/auth/callback`,
+      // emailRedirectTo: `${process.env.NEXT_PUBLIC_BASE_URL}/auth/callback`,
     },
   });
 
   if (signUpError) {
     // Supabase might return an error if email confirmation is required but not configured.
     // Let's check if the user exists anyway, which can happen in that scenario.
-    if (signUpError.message.includes('confirmation')) {
-        const { data: { user } } = await supabase.auth.admin.getUserByEmail(email);
+    if (signUpError.message.includes('confirmation') || signUpError.message.includes('already registered')) {
+        const supabaseAdmin = createAdminClient();
+        const { data: { user }, error: userError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+        
+        if (userError && !user) {
+          return { message: userError.message };
+        }
+
         if (user) {
             const { error: profileError } = await supabase
               .from('profiles')
-              .insert({ id: user.id, role: role as UserRole });
+              .upsert({ id: user.id, role: role as UserRole });
 
             if (profileError) {
-                await supabase.auth.admin.deleteUser(user.id);
+                await supabaseAdmin.auth.admin.deleteUser(user.id);
                 return { message: `Could not create user profile: ${profileError.message}` };
             }
              // Manually sign in the user since confirmation is off
@@ -79,6 +86,7 @@ export async function signup(prevState: any, formData: FormData) {
   }
 
   if (signUpData.user) {
+    const supabaseAdmin = createAdminClient();
     const { error: profileError } = await supabase
       .from('profiles')
       .insert({ id: signUpData.user.id, role: role as UserRole });
@@ -86,7 +94,7 @@ export async function signup(prevState: any, formData: FormData) {
     if (profileError) {
       // If profile creation fails, we should ideally delete the user
       // or handle this more gracefully. For now, log and return error.
-      await supabase.auth.admin.deleteUser(signUpData.user.id);
+      await supabaseAdmin.auth.admin.deleteUser(signUpData.user.id);
       return { message: `Could not create user profile: ${profileError.message}` };
     }
   }
