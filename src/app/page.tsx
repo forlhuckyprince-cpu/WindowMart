@@ -8,8 +8,8 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    // The middleware now handles the primary redirection logic.
-    // This timeout is just to ensure the splash screen is visible for its animation.
+    // This timeout is to ensure the splash screen is visible for its animation,
+    // then redirects every user to the public home page.
     setTimeout(() => {
       router.replace('/home');
     }, 2500); // Corresponds to splash screen animation duration

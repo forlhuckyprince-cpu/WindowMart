@@ -9,35 +9,41 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Public routes that do not require authentication
-  const publicRoutes = ['/', '/login', '/signup', '/auth/callback', '/home', '/shop', '/map'];
+  // Define public routes that do not require authentication
+  const publicRoutes = ['/login', '/signup', '/auth/callback'];
+  
+  // Define routes that should be accessible to everyone, logged in or not
+  const accessibleRoutes = ['/home', '/shop', '/map'];
 
-  // Check if the current path is a public route or a dynamic public route
-  const isPublic = publicRoutes.some(route => 
-    pathname.startsWith(route) && (pathname === route || pathname.startsWith(`${route}/`))
-  ) || pathname === '/';
-
-
-  // If the path is public, let them through.
-  if (isPublic) {
-    // But if a logged-in user tries to see login/signup, redirect to home.
-    if (session && (pathname === '/login' || pathname === '/signup')) {
-        const url = request.nextUrl.clone()
-        url.pathname = '/home'
-        return NextResponse.redirect(url);
-    }
+  // The root is also accessible to everyone
+  if (pathname === '/') {
     return response;
   }
 
-  // If the user is not logged in and trying to access any non-public route,
-  // redirect them to the login page.
-  if (!session) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/login'
-    return NextResponse.redirect(url);
+  // Check if the current route is one of the generally accessible routes
+  const isAccessible = accessibleRoutes.some(route => pathname.startsWith(route));
+  if (isAccessible) {
+    return response;
   }
   
-  // If the user is logged in, allow them to proceed to the requested page.
+  // Check if the current route is a public authentication route
+  const isPublicAuthRoute = publicRoutes.some(route => pathname.startsWith(route));
+
+  // If the user is logged in, handle redirects away from auth pages
+  if (session) {
+    if (isPublicAuthRoute) {
+      // Redirect logged-in users away from login/signup
+      return NextResponse.redirect(new URL('/home', request.url));
+    }
+    // If logged in and not an auth route, allow access
+    return response;
+  }
+
+  // If user is not logged in and is trying to access a non-public, non-accessible route, redirect to login
+  if (!session && !isPublicAuthRoute && !isAccessible) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
   return response;
 }
 

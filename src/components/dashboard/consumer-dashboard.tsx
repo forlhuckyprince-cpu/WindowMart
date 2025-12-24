@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
@@ -51,7 +50,9 @@ const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
-  const location = useLocation(!!user); // Only enable location hook if user is logged in
+  const [authChecked, setAuthChecked] = useState(false);
+  // Only enable location hook if user is logged in and auth has been checked
+  const location = useLocation(!!user && authChecked); 
   const [shops, setShops] = useState<(Shop & { distance: number })[]>([]);
   const [loadingShops, setLoadingShops] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -61,11 +62,13 @@ export function ConsumerDashboard() {
     const supabase = createClient();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
         setUser(session?.user ?? null);
+        setAuthChecked(true); // Mark that we have checked auth state
     });
     
     const fetchUser = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         setUser(user);
+        setAuthChecked(true); // Mark that we have checked auth state
     }
     fetchUser();
 
@@ -101,16 +104,16 @@ export function ConsumerDashboard() {
         setShops(shopsWithDistance);
       } else {
         // If no user or no location, just set shops without distance
-        const shopsWithoutDistance = data.map(shop => ({...shop, distance: Infinity}));
+        const shopsWithoutDistance = data.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
         setShops(shopsWithoutDistance);
       }
       setLoadingShops(false);
     };
 
-    if (user === null || !location.loading) {
+    if (authChecked && !location.loading) {
         fetchShops();
     }
-  }, [user, location.loading, location.latitude, location.longitude]);
+  }, [user, authChecked, location.loading, location.latitude, location.longitude]);
 
   const categories = useMemo(() => {
     const cats = new Set(shops.map((shop) => shop.category).filter(Boolean));
