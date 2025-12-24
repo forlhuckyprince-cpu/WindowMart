@@ -5,8 +5,8 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 
 const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
+  email: z.string().email({ message: 'Please enter a valid email address.' }),
+  password: z.string().min(1, { message: 'Password is required.' }),
 });
 
 const signupSchema = z.object({
@@ -20,7 +20,9 @@ export async function login(prevState: any, formData: FormData) {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
-    return { message: 'Invalid form data.' };
+    // Collect all error messages from Zod
+    const errorMessage = parsed.error.issues.map(issue => issue.message).join(' ');
+    return { message: errorMessage };
   }
 
   const { email, password } = parsed.data;
@@ -31,6 +33,9 @@ export async function login(prevState: any, formData: FormData) {
   });
 
   if (error) {
+    if (error.message.includes('Invalid login credentials')) {
+      return { message: 'The email or password you entered is incorrect. Please try again.' };
+    }
     return { message: error.message };
   }
 
@@ -42,7 +47,7 @@ export async function signup(prevState: any, formData: FormData) {
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
-    return { message: 'Invalid form data.' };
+    return { message: 'Invalid form data. Please check your entries and try again.' };
   }
 
   const { email, password, role } = parsed.data;
@@ -65,9 +70,6 @@ export async function signup(prevState: any, formData: FormData) {
      return { message: signUpError.message };
   }
 
-  // On successful sign-up with email confirmation, we can't redirect directly.
-  // Instead, we should inform the user to check their email.
-  // A simple way is to redirect to a confirmation page, but for now we'll just go to the login page with a message.
   return redirect('/login?message=Check your email to confirm your account.');
 }
 
@@ -96,8 +98,6 @@ export async function completeProfile(prevState: any, formData: FormData) {
 
     const { role } = parsed.data;
     
-    // The trigger should have already created a profile row,
-    // so we just need to update the role.
     const { error } = await supabase
         .from('profiles')
         .update({ role: role })
