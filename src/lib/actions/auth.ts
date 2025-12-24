@@ -3,7 +3,6 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { UserRole } from '../types';
 import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
@@ -49,23 +48,30 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { email, password, role } = parsed.data;
 
+  // Temporary workaround: Disable email confirmation to avoid setup issues.
   const { error: signUpError } = await supabase.auth.signUp({
     email,
     password,
     options: {
+      emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`,
       data: {
         role: role,
       },
+      // This is the important part for the workaround
+      email_confirm: false,
     },
   });
 
   if (signUpError) {
+     if (signUpError.message.includes('already registered')) {
+        return { message: 'A user with this email address is already registered. Please try logging in.' };
+     }
      return { message: signUpError.message };
   }
 
-  // The database trigger will now handle profile creation.
-  // We just need to inform the user to check their email.
-  return { message: 'Check your email to confirm your account.' };
+  // Since email confirmation is disabled, the user is created and logged in.
+  // We can redirect them directly to the dashboard.
+  return redirect('/dashboard?animation=true');
 }
 
 

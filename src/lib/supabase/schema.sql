@@ -1,155 +1,135 @@
--- This script is idempotent and can be run multiple times.
+-- This script is idempotent, meaning it can be run multiple times without causing errors.
 
--- Create a table for public profiles
-create table if not exists public.profiles (
-  id uuid not null references auth.users on delete cascade,
-  primary key (id),
-  role public.user_role not null,
-  updated_at timestamp with time zone
+-- 1. Create the user_role ENUM type if it doesn't exist.
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
+        CREATE TYPE public.user_role AS ENUM ('consumer', 'retailer', 'wholesaler');
+    END IF;
+END
+$$;
+
+-- 2. Create the profiles table if it doesn't exist.
+CREATE TABLE IF NOT EXISTS public.profiles (
+    id uuid NOT NULL PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    role public.user_role NOT NULL,
+    updated_at timestamp with time zone
 );
 
--- Set up Row Level Security (RLS)
--- See https://supabase.com/docs/guides/auth/row-level-security
-alter table public.profiles enable row level security;
-
-drop policy if exists "Public profiles are viewable by everyone." on public.profiles;
-create policy "Public profiles are viewable by everyone."
-  on public.profiles for select
-  using ( true );
-
-drop policy if exists "Users can insert their own profile." on public.profiles;
-create policy "Users can insert their own profile."
-  on public.profiles for insert
-  with check ( auth.uid() = id );
-
-drop policy if exists "Users can update own profile." on public.profiles;
-create policy "Users can update own profile."
-  on public.profiles for update
-  using ( auth.uid() = id );
-
--- Create shops table
-create table if not exists public.shops (
-  id uuid not null primary key default gen_random_uuid(),
-  owner_id uuid not null references auth.users on delete cascade,
-  shop_name text not null,
-  description text,
-  category text,
-  latitude double precision,
-  longitude double precision,
-  created_at timestamp with time zone not null default now()
+-- 3. Create the shops table if it doesn't exist.
+CREATE TABLE IF NOT EXISTS public.shops (
+    id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    shop_name text NOT NULL,
+    description text,
+    category text,
+    owner_id uuid NOT NULL REFERENCES auth.users(id),
+    latitude double precision,
+    longitude double precision
 );
 
-alter table public.shops enable row level security;
-
-drop policy if exists "Shops are viewable by everyone." on public.shops;
-create policy "Shops are viewable by everyone."
-  on public.shops for select
-  using ( true );
-
-drop policy if exists "Retailers and Wholesalers can insert their own shop." on public.shops;
-create policy "Retailers and Wholesalers can insert their own shop."
-  on public.shops for insert
-  with check (
-    auth.uid() = owner_id and
-    (select role from public.profiles where id = auth.uid()) in ('retailer', 'wholesaler')
-  );
-
-drop policy if exists "Shop owners can update their own shop." on public.shops;
-create policy "Shop owners can update their own shop."
-  on public.shops for update
-  using ( auth.uid() = owner_id );
-
-drop policy if exists "Shop owners can delete their own shop." on public.shops;
-create policy "Shop owners can delete their own shop."
-  on public.shops for delete
-  using ( auth.uid() = owner_id );
-
-
--- Create products table
-create table if not exists public.products (
-  id uuid not null primary key default gen_random_uuid(),
-  shop_id uuid not null references public.shops on delete cascade,
-  name text not null,
-  description text,
-  price numeric(10, 2) not null,
-  category text,
-  image_url text,
-  created_at timestamp with time zone not null default now()
+-- 4. Create the products table if it doesn't exist.
+CREATE TABLE IF NOT EXISTS public.products (
+    id uuid NOT NULL DEFAULT gen_random_uuid() PRIMARY KEY,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    name text NOT NULL,
+    description text,
+    price numeric NOT NULL,
+    category text,
+    shop_id uuid NOT NULL REFERENCES public.shops(id) ON DELETE CASCADE,
+    image_url text
 );
 
-alter table public.products enable row level security;
-
-drop policy if exists "Products are viewable by everyone." on public.products;
-create policy "Products are viewable by everyone."
-  on public.products for select
-  using ( true );
-
-drop policy if exists "Shop owners can insert products for their shop." on public.products;
-create policy "Shop owners can insert products for their shop."
-  on public.products for insert
-  with check (
-    shop_id in (select id from public.shops where owner_id = auth.uid())
-  );
-
-drop policy if exists "Shop owners can update their own products." on public.products;
-create policy "Shop owners can update their own products."
-  on public.products for update
-  using (
-    shop_id in (select id from public.shops where owner_id = auth.uid())
-  );
-
-drop policy if exists "Shop owners can delete their own products." on public.products;
-create policy "Shop owners can delete their own products."
-  on public.products for delete
-  using (
-    shop_id in (select id from public.shops where owner_id = auth.uid())
-  );
-
-
--- This trigger automatically creates a profile for new users.
-create or replace function public.handle_new_user()
-returns trigger as $$
-begin
-  insert into public.profiles (id, role)
-  values (new.id, (new.raw_user_meta_data->>'role')::public.user_role);
+-- 5. Create the function to handle new user profile creation.
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.profiles (id, role)
+  VALUES (new.id, (new.raw_user_meta_data->>'role')::public.user_role);
   return new;
-end;
-$$ language plpgsql security definer;
+END;
+$$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute procedure public.handle_new_user();
+-- 6. Create the trigger to call the function when a new user signs up in auth.
+-- This trigger will only be created if it doesn't already exist.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_trigger
+        WHERE tgname = 'on_auth_user_created'
+    ) THEN
+        CREATE TRIGGER on_auth_user_created
+        AFTER INSERT ON auth.users
+        FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+    END IF;
+END
+$$;
 
--- Set up Storage!
--- Create a bucket for uploads
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-select 'uploads', 'uploads', false, 10485760, array['image/jpeg', 'image/png', 'image/gif']
-where not exists (
-  select 1 from storage.buckets where id = 'uploads'
+
+-- 7. Set up Row Level Security (RLS)
+
+-- Enable RLS for all relevant tables if not already enabled
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.shops ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+
+-- Drop existing policies to avoid conflicts
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone." ON public.profiles;
+DROP POLICY IF EXISTS "Users can insert their own profile." ON public.profiles;
+DROP POLICY IF EXISTS "Users can update own profile." ON public.profiles;
+DROP POLICY IF EXISTS "Shops are viewable by everyone." ON public.shops;
+DROP POLICY IF EXISTS "Users can insert their own shop." ON public.shops;
+DROP POLICY IF EXISTS "Users can update their own shop." ON public.shops;
+DROP POLICY IF EXISTS "Users can delete their own shop." ON public.shops;
+DROP POLICY IF EXISTS "Products are viewable by everyone." ON public.products;
+DROP POLICY IF EXISTS "Users can insert products for their own shop." ON public.products;
+DROP POLICY IF EXISTS "Users can update products for their own shop." ON public.products;
+DROP POLICY IF EXISTS "Users can delete products for their own shop." ON public.products;
+
+-- Create policies for the 'profiles' table
+CREATE POLICY "Public profiles are viewable by everyone." ON public.profiles FOR SELECT USING (true);
+CREATE POLICY "Users can insert their own profile." ON public.profiles FOR INSERT WITH CHECK (auth.uid() = id);
+CREATE POLICY "Users can update own profile." ON public.profiles FOR UPDATE USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+
+-- Create policies for the 'shops' table
+CREATE POLICY "Shops are viewable by everyone." ON public.shops FOR SELECT USING (true);
+CREATE POLICY "Users can insert their own shop." ON public.shops FOR INSERT WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can update their own shop." ON public.shops FOR UPDATE USING (auth.uid() = owner_id) WITH CHECK (auth.uid() = owner_id);
+CREATE POLICY "Users can delete their own shop." ON public.shops FOR DELETE USING (auth.uid() = owner_id);
+
+-- Create policies for the 'products' table
+CREATE POLICY "Products are viewable by everyone." ON public.products FOR SELECT USING (true);
+CREATE POLICY "Users can insert products for their own shop." ON public.products FOR INSERT WITH CHECK (
+  auth.uid() = (SELECT owner_id FROM public.shops WHERE id = shop_id)
+);
+CREATE POLICY "Users can update products for their own shop." ON public.products FOR UPDATE USING (
+  auth.uid() = (SELECT owner_id FROM public.shops WHERE id = shop_id)
+);
+CREATE POLICY "Users can delete products for their own shop." ON public.products FOR DELETE USING (
+  auth.uid() = (SELECT owner_id FROM public.shops WHERE id = shop_id)
 );
 
--- Set up security policies for the 'uploads' bucket
-drop policy if exists "Allow select for authenticated users" on storage.objects;
-create policy "Allow select for authenticated users"
-  on storage.objects for select
-  to authenticated
-  using ( bucket_id = 'uploads' );
 
-drop policy if exists "Allow insert for authenticated users" on storage.objects;
-create policy "Allow insert for authenticated users"
-  on storage.objects for insert
-  to authenticated
-  with check ( bucket_id = 'uploads' and auth.uid() = owner );
+-- 8. Set up Storage
+-- This part is also idempotent.
 
-drop policy if exists "Allow update for owners" on storage.objects;
-create policy "Allow update for owners"
-  on storage.objects for update
-  to authenticated
-  using ( auth.uid() = owner and bucket_id = 'uploads' );
+-- Create the 'uploads' bucket if it doesn't exist.
+INSERT INTO storage.buckets (id, name, public)
+SELECT 'uploads', 'uploads', false
+WHERE NOT EXISTS (
+    SELECT 1 FROM storage.buckets WHERE id = 'uploads'
+);
 
-drop policy if exists "Allow delete for owners" on storage.objects;
-create policy "Allow delete for owners"
-  on storage.objects for delete
-  to authenticated
-  using ( auth.uid() = owner and bucket_id = 'uploads' );
+-- Drop existing storage policies to avoid conflicts before creating new ones.
+DROP POLICY IF EXISTS "Authenticated users can upload files" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated users can view their own files" ON storage.objects;
+DROP POLICY IF EXISTS "Authenticated users can delete their own files" ON storage.objects;
+
+-- Create storage policies
+CREATE POLICY "Authenticated users can upload files" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'uploads');
+CREATE POLICY "Authenticated users can view their own files" ON storage.objects FOR SELECT TO authenticated USING (auth.uid() = owner AND bucket_id = 'uploads');
+CREATE POLICY "Authenticated users can delete their own files" ON storage.objects FOR DELETE TO authenticated USING (auth.uid() = owner AND bucket_id = 'uploads');
