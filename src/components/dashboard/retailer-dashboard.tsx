@@ -1,3 +1,4 @@
+
 import { Shop, Profile } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";

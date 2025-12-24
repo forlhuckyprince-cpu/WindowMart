@@ -1,3 +1,4 @@
+
 import Image from 'next/image';
 import Link from 'next/link';
 import { Map, ShoppingBag } from 'lucide-react';
@@ -57,7 +58,7 @@ export function ShopCard({ shop, userLocation }: ShopCardProps) {
               <ShoppingBag className="mr-2 h-4 w-4" /> Shop
             </Link>
           </Button>
-          <Button asChild size="sm" disabled={!canShowDistance}>
+          <Button asChild size="sm" disabled={!shop.latitude || !shop.longitude}>
             <Link href={`/map/${shop.id}`}>
               <Map className="mr-2 h-4 w-4" /> Map
             </Link>

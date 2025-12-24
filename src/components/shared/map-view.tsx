@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useLocation } from '@/hooks/use-location';
