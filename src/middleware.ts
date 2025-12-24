@@ -10,13 +10,16 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  const publicRoutes = ['/login', '/signup'];
+  // These routes are public and do not require authentication.
+  const publicRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
 
+  // If the user is not logged in and trying to access a protected route, redirect to login.
   if (!session && !publicRoutes.includes(pathname) && pathname !== '/') {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  if (session && publicRoutes.includes(pathname)) {
+  // If the user is logged in and tries to access the login or signup page, redirect to the dashboard.
+  if (session && (pathname === '/login' || pathname === '/signup')) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 

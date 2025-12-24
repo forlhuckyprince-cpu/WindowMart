@@ -35,11 +35,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     .eq('id', user.id)
     .single();
 
-  if (!profile) {
-    // This case might happen if profile creation failed.
-    // Log user out for a clean slate.
-    await supabase.auth.signOut();
-    return redirect('/login?error=profile_not_found');
+  // If there's no profile or no role, redirect to complete the profile.
+  // The trigger should create the profile, but the role will be null for OAuth users.
+  if (!profile || !profile.role) {
+    return redirect('/signup/complete-profile');
   }
 
   if (searchParams.animation === 'true') {
@@ -55,7 +54,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
       case 'wholesaler':
         return <WholesalerDashboard user={user} />;
       default:
-        return <div>Unknown role. Please contact support.</div>;
+        // This case should not be reached if the profile completion flow works correctly.
+        return redirect('/signup/complete-profile');
     }
   };
 

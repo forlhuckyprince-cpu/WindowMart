@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { createAdminClient } from '../supabase/admin';
+import { headers } from 'next/headers';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -48,7 +48,6 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { email, password, role } = parsed.data;
 
-  // Temporary workaround: Disable email confirmation to avoid setup issues.
   const { error: signUpError } = await supabase.auth.signUp({
     email,
     password,
@@ -57,20 +56,17 @@ export async function signup(prevState: any, formData: FormData) {
       data: {
         role: role,
       },
-      // This is the important part for the workaround
-      email_confirm: false,
+      email_confirm: false, 
     },
   });
 
-  if (signUpError) {
+   if (signUpError) {
      if (signUpError.message.includes('already registered')) {
         return { message: 'A user with this email address is already registered. Please try logging in.' };
      }
      return { message: signUpError.message };
   }
 
-  // Since email confirmation is disabled, the user is created and logged in.
-  // We can redirect them directly to the dashboard.
   return redirect('/dashboard?animation=true');
 }
 
@@ -79,4 +75,58 @@ export async function logout() {
   const supabase = createClient();
   await supabase.auth.signOut();
   redirect('/login');
+}
+
+export async function signInWithGoogle() {
+    const supabase = createClient();
+    const origin = headers().get('origin');
+
+    const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+            redirectTo: `${origin}/auth/callback`,
+        },
+    });
+
+    if (error) {
+        console.error('Error signing in with Google:', error);
+        return redirect('/login?error=oauth_error');
+    }
+    
+    if (data.url) {
+        redirect(data.url);
+    }
+}
+
+export async function completeProfile(prevState: any, formData: FormData) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return redirect('/login');
+    }
+
+    const parsed = z.object({
+        role: z.enum(['consumer', 'retailer', 'wholesaler']),
+    }).safeParse(Object.fromEntries(formData));
+
+    if (!parsed.success) {
+        return { message: 'Please select a role.' };
+    }
+
+    const { role } = parsed.data;
+    
+    // The trigger should have already created a profile row,
+    // so we just need to update the role.
+    const { error } = await supabase
+        .from('profiles')
+        .update({ role: role })
+        .eq('id', user.id);
+    
+    if (error) {
+        console.error("Error updating profile:", error);
+        return { message: 'Could not update your profile. Please try again.' };
+    }
+
+    redirect('/dashboard?animation=true');
 }

@@ -26,10 +26,11 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { login, signup } from '@/lib/actions/auth';
+import { login, signup, signInWithGoogle } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Terminal } from 'lucide-react';
+import { Terminal, Chrome } from 'lucide-react';
+import { Separator } from '../ui/separator';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -161,6 +162,17 @@ export function AuthForm({ mode }: AuthFormProps) {
                 ? 'Sign In'
                 : 'Sign Up'}
             </Button>
+            </form>
+            <div className="relative w-full">
+                <Separator />
+                <span className="absolute left-1/2 -translate-x-1/2 -top-3 bg-card px-2 text-sm text-muted-foreground">OR</span>
+            </div>
+            <form action={signInWithGoogle} className="w-full">
+                <Button variant="outline" className="w-full">
+                    <Chrome className="mr-2 h-4 w-4" />
+                    Sign in with Google
+                </Button>
+            </form>
             <p className="text-center text-sm text-muted-foreground">
               {mode === 'login' ? (
                 <>
@@ -179,7 +191,6 @@ export function AuthForm({ mode }: AuthFormProps) {
               )}
             </p>
           </CardFooter>
-        </form>
       </Form>
     </Card>
   );
