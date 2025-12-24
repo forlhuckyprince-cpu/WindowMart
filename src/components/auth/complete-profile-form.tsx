@@ -25,7 +25,7 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { completeProfile } from '@/lib/actions/auth';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Terminal } from 'lucide-react';
+import { Loader2, Terminal } from 'lucide-react';
 
 const formSchema = z.object({
   role: z.enum(['consumer', 'retailer', 'wholesaler'], {
@@ -39,7 +39,7 @@ export function CompleteProfileForm() {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      role: 'consumer',
+      role: undefined,
     },
   });
 
@@ -111,6 +111,7 @@ export function CompleteProfileForm() {
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
             <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="animate-spin" />}
               {isSubmitting ? 'Saving...' : 'Complete Profile'}
             </Button>
           </CardFooter>

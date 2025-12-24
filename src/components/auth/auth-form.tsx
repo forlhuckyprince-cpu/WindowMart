@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -28,7 +28,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { login, signup } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Terminal } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Terminal } from 'lucide-react';
 import { Separator } from '../ui/separator';
 
 const formSchema = z.object({
@@ -46,6 +46,7 @@ type AuthFormProps = {
 export function AuthForm({ mode }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
   const [state, dispatch] = useActionState(formAction, { message: '' });
+  const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -100,9 +101,22 @@ export function AuthForm({ mode }: AuthFormProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Password</FormLabel>
-                    <FormControl>
-                      <Input type="password" placeholder="••••••••" {...field} />
-                    </FormControl>
+                    <div className="relative">
+                      <FormControl>
+                        <Input 
+                          type={showPassword ? 'text' : 'password'} 
+                          placeholder="••••••••" 
+                          {...field} 
+                        />
+                      </FormControl>
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground"
+                      >
+                        {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                      </button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -155,6 +169,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
               <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="animate-spin" />}
                 {isSubmitting
                   ? 'Processing...'
                   : mode === 'login'
@@ -165,10 +180,6 @@ export function AuthForm({ mode }: AuthFormProps) {
           </form>
         </Form>
         <div className="px-6 pb-6 flex flex-col gap-4">
-            <div className="relative w-full">
-                <Separator />
-            </div>
-
             <p className="text-center text-sm text-muted-foreground">
               {mode === 'login' ? (
                 <>
