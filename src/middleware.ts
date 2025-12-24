@@ -5,7 +5,7 @@ export async function middleware(request: NextRequest) {
   const { supabase, response } = createMiddlewareClient(request);
 
   // Refresh session if expired - this will refresh the token and update the cookie
-  const { data: { session } } = await supabase.auth.getSession();
+  await supabase.auth.getSession();
 
   const { pathname } = request.nextUrl;
   
@@ -17,8 +17,8 @@ export async function middleware(request: NextRequest) {
   // 2. Publicly accessible content routes (guests can see them)
   const publicContentRoutes = ['/home', '/shop', '/map'];
 
-  // 3. Protected routes that require a user to be logged in (now empty)
-  const protectedRoutes: string[] = [];
+  // 3. Protected routes that require a user to be logged in
+  const protectedRoutes = ['/home/my-shop', '/home/my-products'];
 
   // --- Middleware Logic ---
 
@@ -32,6 +32,8 @@ export async function middleware(request: NextRequest) {
     return response;
   }
   
+  const { data: { session } } = await supabase.auth.getSession();
+
   if (session) {
     // If user is logged in, redirect them from auth routes to home
     if (isAuthRoute) {

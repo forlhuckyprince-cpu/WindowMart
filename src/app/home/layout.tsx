@@ -38,7 +38,6 @@ async function AuthButton() {
     .eq('id', user.id)
     .single() as { data: Pick<Profile, 'role'> | null };
     
-  // A business owner is anyone who is not a consumer
   const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
 
   const getInitials = (email: string) => {
@@ -73,6 +72,17 @@ async function AuthButton() {
               <span>Home</span>
           </Link>
         </DropdownMenuItem>
+        {isBusinessOwner && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+                <Link href="/home/my-shop">
+                    <Building className="mr-2 h-4 w-4" />
+                    <span>My Shop</span>
+                </Link>
+            </DropdownMenuItem>
+          </>
+        )}
         <DropdownMenuSeparator />
         <form action={logout}>
           <DropdownMenuItem asChild>
