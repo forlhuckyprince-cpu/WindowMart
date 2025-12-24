@@ -45,7 +45,7 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
-  const [state, dispatch] = useActionState(formAction, { message: '' });
+  const [state, dispatch, isPending] = useActionState(formAction, { message: '' });
   const [showPassword, setShowPassword] = useState(false);
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -56,8 +56,6 @@ export function AuthForm({ mode }: AuthFormProps) {
       role: 'consumer',
     },
   });
-
-  const { isSubmitting } = form.formState;
 
   return (
     <Card className="w-full max-w-md shadow-2xl">
@@ -168,9 +166,9 @@ export function AuthForm({ mode }: AuthFormProps) {
               )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="animate-spin" />}
-                {isSubmitting
+              <Button type="submit" className="w-full" disabled={isPending}>
+                {isPending && <Loader2 className="animate-spin" />}
+                {isPending
                   ? 'Processing...'
                   : mode === 'login'
                   ? 'Sign In'

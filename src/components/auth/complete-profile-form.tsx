@@ -34,7 +34,7 @@ const formSchema = z.object({
 });
 
 export function CompleteProfileForm() {
-  const [state, dispatch] = useActionState(completeProfile, { message: '' });
+  const [state, dispatch, isPending] = useActionState(completeProfile, { message: '' });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -42,8 +42,6 @@ export function CompleteProfileForm() {
       role: undefined,
     },
   });
-
-  const { isSubmitting } = form.formState;
 
   return (
     <Card className="w-full max-w-md shadow-2xl">
@@ -110,9 +108,9 @@ export function CompleteProfileForm() {
             />
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="animate-spin" />}
-              {isSubmitting ? 'Saving...' : 'Complete Profile'}
+            <Button type="submit" className="w-full" disabled={isPending}>
+              {isPending && <Loader2 className="animate-spin" />}
+              {isPending ? 'Saving...' : 'Complete Profile'}
             </Button>
           </CardFooter>
         </form>
