@@ -9,15 +9,25 @@ type LocationState = {
   error: string | null;
 };
 
-export function useLocation() {
+export function useLocation(enabled = true) {
   const [location, setLocation] = useState<LocationState>({
     latitude: null,
     longitude: null,
-    loading: true,
+    loading: enabled, // Only be in loading state if the hook is enabled
     error: null,
   });
 
   useEffect(() => {
+    if (!enabled) {
+        setLocation({
+            latitude: null,
+            longitude: null,
+            loading: false,
+            error: 'Location feature is not enabled.',
+        });
+        return;
+    }
+
     if (!navigator.geolocation) {
       setLocation({
         latitude: null,
@@ -45,6 +55,9 @@ export function useLocation() {
         error: error.message,
       });
     };
+    
+    // Set loading to true when we start fetching
+    setLocation(prev => ({...prev, loading: true}));
 
     navigator.geolocation.getCurrentPosition(onSuccess, onError, {
         enableHighAccuracy: true,
@@ -52,7 +65,7 @@ export function useLocation() {
         maximumAge: 0
     });
     
-  }, []);
+  }, [enabled]);
 
   return location;
 }

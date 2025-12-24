@@ -10,10 +10,16 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Public routes that do not require authentication
-  const publicRoutes = ['/', '/login', '/signup', '/auth/callback'];
+  const publicRoutes = ['/', '/login', '/signup', '/auth/callback', '/home', '/shop', '/map'];
+
+  // Check if the current path is a public route or a dynamic public route
+  const isPublic = publicRoutes.some(route => 
+    pathname.startsWith(route) && (pathname === route || pathname.startsWith(`${route}/`))
+  ) || pathname === '/';
+
 
   // If the path is public, let them through.
-  if (publicRoutes.includes(pathname)) {
+  if (isPublic) {
     // But if a logged-in user tries to see login/signup, redirect to home.
     if (session && (pathname === '/login' || pathname === '/signup')) {
         const url = request.nextUrl.clone()

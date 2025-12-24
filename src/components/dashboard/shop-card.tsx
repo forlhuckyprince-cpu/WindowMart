@@ -17,13 +17,12 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 type ShopCardProps = {
   shop: Shop & { distance: number };
-  userLocation: { latitude: number | null; longitude: number | null };
+  showDistance: boolean;
 };
 
-export function ShopCard({ shop, userLocation }: ShopCardProps) {
+export function ShopCard({ shop, showDistance }: ShopCardProps) {
   const image = PlaceHolderImages[Math.floor(Math.random() * PlaceHolderImages.length)];
-  const canShowDistance = userLocation.latitude && userLocation.longitude && isFinite(shop.distance);
-
+  
   return (
     <Card className="overflow-hidden flex flex-col h-full shadow-md hover:shadow-xl transition-shadow duration-300">
       <CardHeader className="p-0">
@@ -46,7 +45,7 @@ export function ShopCard({ shop, userLocation }: ShopCardProps) {
       </CardContent>
       <CardFooter className="p-4 bg-muted/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="flex-grow">
-        {canShowDistance && (
+        {showDistance && (
           <p className="text-sm font-medium text-primary">
             {shop.distance.toFixed(1)} km away
           </p>

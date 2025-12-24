@@ -1,6 +1,4 @@
 
-
-import { APP_NAME } from '@/lib/constants';
 import { createClient } from '@/lib/supabase/server';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -12,21 +10,32 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User as UserIcon, Building } from 'lucide-react';
+import { LogOut, User as UserIcon, Building, LogIn } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ToastManager } from '@/components/shared/toast-manager';
 import { Profile } from '@/lib/types';
 
-async function UserMenu() {
+async function AuthButton() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return (
+        <Button asChild>
+            <Link href="/login">
+                <LogIn className="mr-2 h-4 w-4"/>
+                Log In
+            </Link>
+        </Button>
+    )
+  }
 
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
-    .eq('id', user!.id)
+    .eq('id', user.id)
     .single() as { data: Pick<Profile, 'role'> | null };
     
   const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
@@ -95,7 +104,9 @@ export default function HomeLayout({
             </h1>
         </Link>
         <div className="ml-auto">
-          <UserMenu />
+          <Suspense fallback={<Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" disabled/>}>
+            <AuthButton />
+          </Suspense>
         </div>
       </header>
       <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">

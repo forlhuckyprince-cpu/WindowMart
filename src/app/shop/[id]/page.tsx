@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ShopWithProducts } from '@/lib/types';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
 async function getShop(id: string): Promise<ShopWithProducts | null> {
   const supabase = createClient();
@@ -85,8 +87,13 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
                      <div>
                         <h4 className="font-semibold">Location</h4>
                         <p className="text-muted-foreground text-sm">
-                            {shop.latitude && shop.longitude ? `Lat: ${shop.latitude.toFixed(4)}, Lon: ${shop.longitude.toFixed(4)}` : 'Location not set.'}
+                            {shop.latitude && shop.longitude ? `Location set on map.` : 'Location not set.'}
                         </p>
+                         {shop.latitude && shop.longitude && (
+                            <Button asChild size="sm" className="mt-2">
+                                <Link href={`/map/${shop.id}`}>View on Map</Link>
+                            </Button>
+                        )}
                     </div>
                 </CardContent>
               </Card>
