@@ -1,11 +1,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { NextResponse } from 'next/server';
 
+// This route is no longer used by the primary Supabase auth flow.
+// The primary flow is handled by `src/auth/callback/route.ts`.
+// This file is kept to prevent breaking old email links but should be considered deprecated.
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  // if "next" is in param, use it as the redirect URL
-  const next = searchParams.get('next') ?? '/dashboard';
+  const next = searchParams.get('next') ?? '/home';
 
   if (code) {
     const supabase = createClient();

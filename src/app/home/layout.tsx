@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User as UserIcon, Building, LogIn } from 'lucide-react';
+import { LogOut, User as UserIcon, Building, LogIn, LayoutDashboard } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -26,7 +26,7 @@ async function AuthButton() {
         <Button asChild>
             <Link href="/login">
                 <LogIn className="mr-2 h-4 w-4"/>
-                Log In
+                Log In / Sign Up
             </Link>
         </Button>
     )
@@ -38,6 +38,7 @@ async function AuthButton() {
     .eq('id', user.id)
     .single() as { data: Pick<Profile, 'role'> | null };
     
+  // A business owner is anyone who is not a consumer
   const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
 
   const getInitials = (email: string) => {
@@ -66,17 +67,21 @@ async function AuthButton() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/home">
+              <LayoutDashboard className="mr-2 h-4 w-4" />
+              <span>Home</span>
+          </Link>
+        </DropdownMenuItem>
         {isBusinessOwner && (
-          <>
             <DropdownMenuItem asChild>
                 <Link href="/home/my-shop">
                     <Building className="mr-2 h-4 w-4" />
                     <span>My Shop</span>
                 </Link>
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </>
         )}
+        <DropdownMenuSeparator />
         <form action={logout}>
           <DropdownMenuItem asChild>
              <button type="submit" className="w-full">
@@ -109,7 +114,7 @@ export default function HomeLayout({
           </Suspense>
         </div>
       </header>
-      <main className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+      <main className="flex flex-1 flex-col gap-4 md:gap-8">
         <Suspense fallback={null}>
             <ToastManager />
         </Suspense>

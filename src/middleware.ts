@@ -9,39 +9,51 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Define public routes that do not require authentication
-  const publicRoutes = ['/login', '/signup', '/auth/callback'];
-  
-  // Define routes that should be accessible to everyone, logged in or not
-  const accessibleRoutes = ['/home', '/shop', '/map'];
+  // --- Define Route Categories ---
 
-  // The root is also accessible to everyone
+  // 1. Public routes that do not require authentication at all
+  const publicRoutes = ['/login', '/signup', '/auth/callback'];
+
+  // 2. Publicly accessible content routes (guests can see, but features might be limited)
+  const contentRoutes = ['/home', '/shop', '/map'];
+
+  // 3. Protected routes that require a user to be logged in
+  const protectedRoutes = ['/home/my-shop', '/home/my-products', '/signup/complete-profile'];
+
+
+  // --- Middleware Logic ---
+
+  const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route));
+  const isContentRoute = contentRoutes.some(route => pathname.startsWith(route));
+  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+
+  // Allow access to the root page (splash screen)
   if (pathname === '/') {
     return response;
   }
 
-  // Check if the current route is one of the generally accessible routes
-  const isAccessible = accessibleRoutes.some(route => pathname.startsWith(route));
-  if (isAccessible) {
-    return response;
-  }
-  
-  // Check if the current route is a public authentication route
-  const isPublicAuthRoute = publicRoutes.some(route => pathname.startsWith(route));
-
-  // If the user is logged in, handle redirects away from auth pages
+  // If user is logged in
   if (session) {
-    if (isPublicAuthRoute) {
-      // Redirect logged-in users away from login/signup
+    // If they try to access a public auth route (like /login), redirect to home
+    if (isPublicRoute) {
       return NextResponse.redirect(new URL('/home', request.url));
     }
-    // If logged in and not an auth route, allow access
+    // Allow access to all other routes (content and protected)
     return response;
   }
 
-  // If user is not logged in and is trying to access a non-public, non-accessible route, redirect to login
-  if (!session && !isPublicAuthRoute && !isAccessible) {
-    return NextResponse.redirect(new URL('/login', request.url));
+  // If user is NOT logged in
+  if (!session) {
+    // If they try to access a protected route, redirect to login
+    if (isProtectedRoute) {
+        const redirectUrl = new URL('/login', request.url);
+        redirectUrl.searchParams.set('next', pathname); // Remember where they wanted to go
+        return NextResponse.redirect(redirectUrl);
+    }
+    // Allow access to public auth routes and content routes
+    if (isPublicRoute || isContentRoute) {
+        return response;
+    }
   }
 
   return response;

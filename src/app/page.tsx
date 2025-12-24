@@ -10,9 +10,12 @@ export default function Home() {
   useEffect(() => {
     // This timeout is to ensure the splash screen is visible for its animation,
     // then redirects every user to the public home page.
-    setTimeout(() => {
+    // The middleware will then handle authentication checks if needed for protected routes.
+    const timer = setTimeout(() => {
       router.replace('/home');
     }, 2500); // Corresponds to splash screen animation duration
+
+    return () => clearTimeout(timer);
   }, [router]);
 
   return <SplashScreen />;
