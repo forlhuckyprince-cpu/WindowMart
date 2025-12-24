@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ConsumerDashboard } from '@/components/dashboard/consumer-dashboard';
+import { RetailerDashboard } from '@/components/dashboard/retailer-dashboard';
+import { WholesalerDashboard } from '@/components/dashboard/wholesaler-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 
 function DashboardSkeleton() {
@@ -33,13 +35,18 @@ export default async function DashboardPage() {
     .single();
 
   if (!profile || !profile.role) {
-    // This can happen if the profile wasn't created on sign up,
-    // or if the user signed up with an OAuth provider that doesn't trigger the profile creation.
     return redirect('/signup/complete-profile');
   }
-  
-  // The main dashboard for all users is the consumer-facing shop list.
-  // Role-specific actions are available in the user menu.
+
+  if (profile.role === 'retailer') {
+    return redirect('/dashboard/my-shop');
+  }
+
+  if (profile.role === 'wholesaler') {
+    return redirect('/dashboard/my-shop');
+  }
+
+  // Default to consumer dashboard
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <ConsumerDashboard />

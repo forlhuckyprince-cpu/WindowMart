@@ -76,14 +76,16 @@ export default async function MyShopPage({ searchParams }: { searchParams: { not
                 <Notice notice={searchParams.notice} />
             </Suspense>
 
-            <div className="flex justify-end mb-4">
-                <Button asChild variant="outline">
-                    <Link href="/dashboard/my-products">
-                        <Package className="mr-2 h-4 w-4"/>
-                        Manage Products ({shop?.products?.length ?? 0})
-                    </Link>
-                </Button>
-            </div>
+            {shop && (
+                <div className="flex justify-end mb-4">
+                    <Button asChild>
+                        <Link href="/dashboard/my-products">
+                            <Package className="mr-2 h-4 w-4"/>
+                            Manage Products ({shop?.products?.length ?? 0})
+                        </Link>
+                    </Button>
+                </div>
+            )}
 
             <MyShopForm shop={shop} apiKey={apiKey} />
         </div>

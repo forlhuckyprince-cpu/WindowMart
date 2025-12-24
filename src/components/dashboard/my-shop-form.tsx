@@ -88,7 +88,6 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
         title: shop ? 'Shop Updated' : 'Shop Created',
         description: `${values.shop_name} has been saved successfully.`,
       });
-      router.push('/dashboard');
       router.refresh();
     }
 
@@ -184,7 +183,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
           </CardContent>
           <CardFooter>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="animate-spin" />}
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isSubmitting ? 'Saving...' : 'Save Changes'}
             </Button>
           </CardFooter>
