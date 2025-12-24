@@ -22,20 +22,20 @@ async function getShop(id: string): Promise<Shop | null> {
 
 export default async function MapPage({ params }: { params: { id: string } }) {
   const shop = await getShop(params.id);
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = process.env.NEXT_PUBLIC_MAPTILER_API_KEY;
 
   if (!shop) {
     notFound();
   }
 
-  if (!apiKey || apiKey === "YOUR_GOOGLE_MAPS_API_KEY") {
+  if (!apiKey || apiKey === "YOUR_MAPTILER_API_KEY") {
      return (
        <div className="container mx-auto py-8">
         <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertTitle>Configuration Error</AlertTitle>
             <AlertDescription>
-                The Google Maps API key is missing. Please add it to your environment variables to enable map functionality.
+                The MapTiler API key is missing. Please add it to your environment variables to enable map functionality.
             </AlertDescription>
         </Alert>
        </div>

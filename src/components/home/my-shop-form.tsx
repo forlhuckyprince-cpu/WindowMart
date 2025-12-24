@@ -42,8 +42,6 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
   const [state, dispatch, isPending] = useActionState(saveShop, { status: '', message: '' });
   const { toast } = useToast();
 
-  // The initial center for the map. If a shop exists with a location, use it.
-  // Otherwise, default to a central location (e.g., San Francisco).
   const initialCenter =
     shop?.latitude && shop?.longitude
       ? { lat: shop.latitude, lng: shop.longitude }
@@ -169,4 +167,3 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
     </Card>
   );
 }
-
