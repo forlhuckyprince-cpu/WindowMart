@@ -28,10 +28,8 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { login, signup } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Terminal, Chrome } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import { Separator } from '../ui/separator';
-import { createClient } from '@/lib/supabase/client';
-import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -46,7 +44,6 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ mode }: AuthFormProps) {
-  const { toast } = useToast();
   const formAction = mode === 'login' ? login : signup;
   const [state, dispatch] = useActionState(formAction, { message: '' });
 
@@ -60,24 +57,6 @@ export function AuthForm({ mode }: AuthFormProps) {
   });
 
   const { isSubmitting } = form.formState;
-
-  const handleGoogleSignIn = async () => {
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
-    });
-
-    if (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Google Sign-In Error',
-        description: error.message,
-      });
-    }
-  };
 
   return (
     <Card className="w-full max-w-md shadow-2xl">
@@ -188,13 +167,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         <div className="px-6 pb-6 flex flex-col gap-4">
             <div className="relative w-full">
                 <Separator />
-                <span className="absolute left-1/2 -translate-x-1/2 -top-3 bg-card px-2 text-sm text-muted-foreground">OR</span>
             </div>
-
-            <Button type="button" onClick={handleGoogleSignIn} variant="outline" className="w-full">
-                <Chrome className="mr-2 h-4 w-4" />
-                Sign in with Google
-            </Button>
 
             <p className="text-center text-sm text-muted-foreground">
               {mode === 'login' ? (

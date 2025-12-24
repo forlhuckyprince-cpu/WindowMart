@@ -54,9 +54,7 @@ export async function signup(prevState: any, formData: FormData) {
       data: {
         role: role,
       },
-      // Disable email confirmation for now to avoid email server setup
       emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`,
-      email_confirm: false,
     },
   });
 
@@ -67,7 +65,10 @@ export async function signup(prevState: any, formData: FormData) {
      return { message: signUpError.message };
   }
 
-  return redirect('/dashboard?animation=true');
+  // On successful sign-up with email confirmation, we can't redirect directly.
+  // Instead, we should inform the user to check their email.
+  // A simple way is to redirect to a confirmation page, but for now we'll just go to the login page with a message.
+  return redirect('/login?message=Check your email to confirm your account.');
 }
 
 
