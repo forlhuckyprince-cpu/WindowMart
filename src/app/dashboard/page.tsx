@@ -22,9 +22,8 @@ export default async function DashboardPage() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  // Middleware should protect this page, so user is guaranteed to exist.
-  // But as a fallback, we can redirect.
   if (!user) {
+    // This should be handled by middleware, but as a fallback.
     return redirect('/login');
   }
 
@@ -36,10 +35,9 @@ export default async function DashboardPage() {
 
   if (!profile || !profile.role) {
     // If the profile or role is missing, the user needs to complete their profile.
-    // This can happen if the signup process was interrupted.
     return redirect('/signup/complete-profile');
   }
-
+  
   // The main dashboard now defaults to the consumer view for all roles.
   // Role-specific pages like "My Shop" are accessed via the user menu.
   return (
