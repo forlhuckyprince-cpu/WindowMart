@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
+import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email(),
@@ -56,7 +57,7 @@ export async function signup(prevState: any, formData: FormData) {
       data: {
         role: role,
       },
-      email_confirm: false, 
+      email_confirm: false,
     },
   });
 
@@ -66,6 +67,10 @@ export async function signup(prevState: any, formData: FormData) {
      }
      return { message: signUpError.message };
   }
+  
+  // Create profile for the new user, relying on the trigger.
+  // The function `handle_new_user` will be triggered upon new user creation in `auth.users`
+  // and will create a corresponding row in the `public.profiles` table.
 
   return redirect('/dashboard?animation=true');
 }

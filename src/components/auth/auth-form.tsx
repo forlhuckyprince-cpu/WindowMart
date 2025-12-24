@@ -73,7 +73,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         </CardDescription>
       </CardHeader>
       <Form {...form}>
-        <form action={dispatch}>
+        <form>
           <CardContent className="space-y-4">
              {state?.message && (
                 <Alert variant="destructive">
@@ -155,26 +155,24 @@ export function AuthForm({ mode }: AuthFormProps) {
             )}
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button formAction={dispatch} type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting
                 ? 'Processing...'
                 : mode === 'login'
                 ? 'Sign In'
                 : 'Sign Up'}
             </Button>
-          </CardFooter>
-        </form>
-        <CardFooter className="flex flex-col gap-4 pt-0">
+            
             <div className="relative w-full">
                 <Separator />
                 <span className="absolute left-1/2 -translate-x-1/2 -top-3 bg-card px-2 text-sm text-muted-foreground">OR</span>
             </div>
-            <form action={signInWithGoogle} className="w-full">
-                <Button variant="outline" className="w-full">
-                    <Chrome className="mr-2 h-4 w-4" />
-                    Sign in with Google
-                </Button>
-            </form>
+
+            <Button formAction={signInWithGoogle} variant="outline" className="w-full">
+                <Chrome className="mr-2 h-4 w-4" />
+                Sign in with Google
+            </Button>
+
             <p className="text-center text-sm text-muted-foreground">
               {mode === 'login' ? (
                 <>
@@ -193,6 +191,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               )}
             </p>
           </CardFooter>
+        </form>
       </Form>
     </Card>
   );
