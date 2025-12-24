@@ -2,15 +2,17 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { MyShopForm } from '@/components/dashboard/my-shop-form';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Terminal } from 'lucide-react';
-import { Shop } from '@/lib/types';
+import { Terminal, Package } from 'lucide-react';
+import { Shop, ShopWithProducts } from '@/lib/types';
 import { Suspense } from 'react';
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 
-async function getShopData(userId: string): Promise<Shop | null> {
+async function getShopData(userId: string): Promise<ShopWithProducts | null> {
     const supabase = createClient();
     const { data, error } = await supabase
         .from('shops')
-        .select('*')
+        .select('*, products(*)')
         .eq('owner_id', userId)
         .single();
 
@@ -18,7 +20,7 @@ async function getShopData(userId: string): Promise<Shop | null> {
         console.error('Error fetching shop data:', error);
     }
 
-    return data;
+    return data as ShopWithProducts | null;
 }
 
 function Notice({ notice }: { notice: string | undefined }) {
@@ -72,6 +74,16 @@ export default async function MyShopPage({ searchParams }: { searchParams: { not
             <Suspense fallback={null}>
                 <Notice notice={searchParams.notice} />
             </Suspense>
+
+            <div className="flex justify-end mb-4">
+                <Button asChild variant="outline">
+                    <Link href="/dashboard/my-products">
+                        <Package className="mr-2 h-4 w-4"/>
+                        Manage Products ({shop?.products?.length ?? 0})
+                    </Link>
+                </Button>
+            </div>
+
             <MyShopForm shop={shop} apiKey={apiKey} />
         </div>
     );

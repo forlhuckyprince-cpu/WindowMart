@@ -11,15 +11,24 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User as UserIcon } from 'lucide-react';
+import { LogOut, User as UserIcon, Building } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ToastManager } from '@/components/shared/toast-manager';
+import { Profile } from '@/lib/types';
 
 async function UserMenu() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('role')
+    .eq('id', user!.id)
+    .single() as { data: Pick<Profile, 'role'> | null };
+    
+  const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
 
   const getInitials = (email: string) => {
     return email?.charAt(0).toUpperCase() || '?';
@@ -47,6 +56,17 @@ async function UserMenu() {
           </div>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {isBusinessOwner && (
+          <>
+            <DropdownMenuItem asChild>
+                <Link href="/dashboard/my-shop">
+                    <Building className="mr-2 h-4 w-4" />
+                    <span>My Shop</span>
+                </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <form action={logout}>
           <DropdownMenuItem asChild>
              <button type="submit" className="w-full">
