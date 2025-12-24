@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect } from 'react';
@@ -16,7 +17,7 @@ export default function Home() {
 
       // The middleware now handles the primary redirection logic.
       // This timeout is just to ensure the splash screen is visible for its animation.
-      const redirectPath = session ? '/dashboard' : '/login';
+      const redirectPath = session ? '/home' : '/login';
 
       setTimeout(() => {
         router.replace(redirectPath);

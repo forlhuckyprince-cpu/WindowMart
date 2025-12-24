@@ -14,10 +14,10 @@ export async function middleware(request: NextRequest) {
 
   // If the path is public, let them through.
   if (publicRoutes.includes(pathname)) {
-    // But if a logged-in user tries to see login/signup, redirect to dashboard.
+    // But if a logged-in user tries to see login/signup, redirect to home.
     if (session && (pathname === '/login' || pathname === '/signup')) {
         const url = request.nextUrl.clone()
-        url.pathname = '/dashboard'
+        url.pathname = '/home'
         return NextResponse.redirect(url);
     }
     return response;

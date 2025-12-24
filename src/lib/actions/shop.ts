@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -52,8 +53,8 @@ export async function upsertShop(shopData: z.infer<typeof shopSchema>) {
         return { error: { message: 'There was an issue saving your shop. Please try again.'} };
     }
     
-    revalidatePath('/dashboard');
-    revalidatePath('/dashboard/my-shop');
+    revalidatePath('/home');
+    revalidatePath('/home/my-shop');
     
     return { error: null };
 }

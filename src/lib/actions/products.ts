@@ -1,4 +1,5 @@
 
+
 'use server';
 
 import { z } from 'zod';
@@ -53,7 +54,7 @@ export async function upsertProduct(productData: z.infer<typeof productSchema>) 
         return { error: { message: 'There was a problem saving the product. Please try again.'} };
     }
     
-    revalidatePath('/dashboard/my-products');
+    revalidatePath('/home/my-products');
     revalidatePath(`/shop/${dataToUpsert.shop_id}`);
     
     return { error: null };
@@ -95,7 +96,7 @@ export async function deleteProduct(productId: string) {
         return { error: { message: 'There was a problem deleting the product. Please try again.'} };
     }
 
-    revalidatePath('/dashboard/my-products');
+    revalidatePath('/home/my-products');
     revalidatePath(`/shop/${product.shop_id}`);
 
     return { error: null };
