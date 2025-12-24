@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import Link from 'next/link';
-import { useFormState } from 'react-dom';
+import { useActionState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
@@ -46,7 +46,7 @@ type AuthFormProps = {
 export function AuthForm({ mode }: AuthFormProps) {
   const searchParams = useSearchParams();
   const formAction = mode === 'login' ? login : signup;
-  const [state, dispatch] = useFormState(formAction, { message: '' });
+  const [state, dispatch] = useActionState(formAction, { message: '' });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
