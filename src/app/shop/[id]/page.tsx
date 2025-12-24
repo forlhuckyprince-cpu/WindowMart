@@ -1,3 +1,4 @@
+
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
@@ -5,8 +6,9 @@ import { MapPin, ShoppingBag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { ShopWithProducts } from '@/lib/types';
 
-async function getShop(id: string) {
+async function getShop(id: string): Promise<ShopWithProducts | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('shops')

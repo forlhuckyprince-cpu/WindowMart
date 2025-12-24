@@ -48,7 +48,8 @@ export async function upsertShop(shopData: z.infer<typeof shopSchema>) {
     );
     
     if (error) {
-        return { error };
+        console.error('Error upserting shop:', error);
+        return { error: { message: 'There was an issue saving your shop. Please try again.'} };
     }
     
     revalidatePath('/dashboard');

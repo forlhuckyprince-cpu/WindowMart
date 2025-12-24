@@ -5,6 +5,8 @@ import { Suspense } from 'react';
 import { ConsumerDashboard } from '@/components/dashboard/consumer-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SplashScreen } from '@/components/shared/splash-screen';
+import { RetailerDashboard } from '@/components/dashboard/retailer-dashboard';
+import { WholesalerDashboard } from '@/components/dashboard/wholesaler-dashboard';
 
 function DashboardSkeleton() {
   return (
@@ -21,7 +23,6 @@ function DashboardSkeleton() {
 
 export default async function DashboardPage({ searchParams }: { searchParams: { animation?: string } }) {
   const supabase = createClient();
-
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
@@ -37,14 +38,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
   if (!profile || !profile.role) {
     return redirect('/signup/complete-profile');
   }
-
+  
   if (searchParams.animation === 'true') {
     return <SplashScreen />;
   }
   
+  // Always show consumer dashboard for all roles
   return (
-      <Suspense fallback={<DashboardSkeleton />}>
-        <ConsumerDashboard />
-      </Suspense>
+    <Suspense fallback={<DashboardSkeleton />}>
+      <ConsumerDashboard />
+    </Suspense>
   );
 }

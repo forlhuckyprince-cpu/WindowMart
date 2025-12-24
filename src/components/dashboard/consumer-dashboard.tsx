@@ -133,7 +133,7 @@ export function ConsumerDashboard() {
   return (
     <div className="container mx-auto py-8">
       <div className="mb-8 space-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">Nearby Retailers</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Nearby Shops</h1>
         <div className="flex flex-col gap-4 md:flex-row">
             <Input 
                 placeholder="Search for a shop..." 

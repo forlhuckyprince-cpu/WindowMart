@@ -21,7 +21,6 @@ export async function login(prevState: any, formData: FormData) {
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
-    // Collect all error messages from Zod
     const errorMessage = parsed.error.issues.map(issue => issue.message).join(' ');
     return { message: errorMessage };
   }

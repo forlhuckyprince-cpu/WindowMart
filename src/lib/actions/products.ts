@@ -10,7 +10,10 @@ const productSchema = z.object({
   shop_id: z.string(),
   name: z.string().min(3, 'Product name must be at least 3 characters.'),
   description: z.string().min(10, 'Description must be at least 10 characters.'),
-  price: z.number().positive('Price must be a positive number.'),
+  price: z.preprocess(
+    (a) => parseFloat(z.string().parse(a)),
+    z.number().positive('Price must be a positive number.')
+  ),
   image_url: z.string().url('Please enter a valid URL.').optional().or(z.literal('')),
 });
 
@@ -46,7 +49,8 @@ export async function upsertProduct(productData: z.infer<typeof productSchema>) 
     );
     
     if (error) {
-        return { error };
+        console.error('Error upserting product:', error);
+        return { error: { message: 'There was a problem saving the product. Please try again.'} };
     }
     
     revalidatePath('/dashboard/my-products');
@@ -87,7 +91,8 @@ export async function deleteProduct(productId: string) {
     const { error } = await supabase.from('products').delete().eq('id', productId);
 
     if (error) {
-        return { error };
+        console.error('Error deleting product:', error);
+        return { error: { message: 'There was a problem deleting the product. Please try again.'} };
     }
 
     revalidatePath('/dashboard/my-products');

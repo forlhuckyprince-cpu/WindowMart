@@ -1,3 +1,4 @@
+
 import { Database } from './database.types';
 
 export type UserRole = 'consumer' | 'retailer' | 'wholesaler';

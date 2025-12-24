@@ -2,10 +2,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { createClient } from '@/lib/supabase/client';
 import { useRouter } from 'next/navigation';
 import { Product, ShopWithProducts } from '@/lib/types';
 import Image from 'next/image';
@@ -50,7 +49,7 @@ import {
   SheetClose,
   SheetFooter
 } from '@/components/ui/sheet';
-import { Package, PlusCircle, Trash, Loader2, Edit, X } from 'lucide-react';
+import { Package, PlusCircle, Trash, Loader2, Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { upsertProduct, deleteProduct } from '@/lib/actions/products';
 
