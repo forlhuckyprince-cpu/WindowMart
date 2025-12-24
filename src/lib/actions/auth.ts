@@ -62,11 +62,12 @@ export async function signup(prevState: any, formData: FormData) {
     // Let's check if the user exists anyway, which can happen in that scenario.
     if (signUpError.message.includes('confirmation') || signUpError.message.includes('already registered')) {
         const supabaseAdmin = createAdminClient();
-        const { data: { user }, error: userError } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+        const { data: { users }, error: userError } = await supabaseAdmin.auth.admin.listUsers({ email });
         
-        if (userError && !user) {
+        if (userError && !users.length) {
           return { message: userError.message };
         }
+        const user = users[0];
 
         if (user) {
             const { error: profileError } = await supabase
