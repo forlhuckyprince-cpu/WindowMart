@@ -76,7 +76,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               {state?.message && (
                   <Alert variant="destructive">
                     <Terminal className="h-4 w-4" />
-                    <AlertTitle>Heads up!</AlertTitle>
+                    <AlertTitle>Authentication Error</AlertTitle>
                     <AlertDescription>{state.message}</AlertDescription>
                   </Alert>
                 )}

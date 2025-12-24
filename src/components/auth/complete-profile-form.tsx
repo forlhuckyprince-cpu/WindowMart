@@ -59,7 +59,7 @@ export function CompleteProfileForm() {
              {state?.message && (
                 <Alert variant="destructive">
                   <Terminal className="h-4 w-4" />
-                  <AlertTitle>Heads up!</AlertTitle>
+                  <AlertTitle>Error</AlertTitle>
                   <AlertDescription>{state.message}</AlertDescription>
                 </Alert>
               )}
