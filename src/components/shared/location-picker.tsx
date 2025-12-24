@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import Map, { Marker, MapLayerMouseEvent } from 'react-map-gl';
+import Map, { Marker, MapLayerMouseEvent } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 type LocationPickerProps = {

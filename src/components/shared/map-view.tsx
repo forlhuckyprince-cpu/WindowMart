@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { useLocation } from '@/hooks/use-location';
 import type { Shop } from '@/lib/types';
 import { useState } from 'react';
-import Map, { Marker, Popup } from 'react-map-gl';
+import Map, { Marker, Popup } from 'react-map-gl/maplibre';
 import { Loader2 } from 'lucide-react';
 
 type MapViewProps = {
