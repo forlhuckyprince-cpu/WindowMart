@@ -4,9 +4,6 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ConsumerDashboard } from '@/components/dashboard/consumer-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
-import { SplashScreen } from '@/components/shared/splash-screen';
-import { RetailerDashboard } from '@/components/dashboard/retailer-dashboard';
-import { WholesalerDashboard } from '@/components/dashboard/wholesaler-dashboard';
 
 function DashboardSkeleton() {
   return (
@@ -21,7 +18,7 @@ function DashboardSkeleton() {
   );
 }
 
-export default async function DashboardPage({ searchParams }: { searchParams: { animation?: string } }) {
+export default async function DashboardPage() {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -36,14 +33,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: { 
     .single();
 
   if (!profile || !profile.role) {
+    // This can happen if the profile wasn't created on sign up,
+    // or if the user signed up with an OAuth provider that doesn't trigger the profile creation.
     return redirect('/signup/complete-profile');
   }
   
-  if (searchParams.animation === 'true') {
-    return <SplashScreen />;
-  }
-  
-  // Always show consumer dashboard for all roles
+  // The main dashboard for all users is the consumer-facing shop list.
+  // Role-specific actions are available in the user menu.
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <ConsumerDashboard />
