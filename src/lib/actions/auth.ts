@@ -49,8 +49,7 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { email, password, role } = parsed.data;
 
-  // We now have a trigger that creates the profile, so we just need to pass the role.
-  const { error } = await supabase.auth.signUp({
+  const { error: signUpError } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -60,12 +59,12 @@ export async function signup(prevState: any, formData: FormData) {
     },
   });
 
-  if (error) {
-    return { message: error.message };
+  if (signUpError) {
+     return { message: signUpError.message };
   }
 
-  // Redirect to a page that tells the user to check their email.
-  // We can create this page later. For now, we'll just return a message.
+  // The database trigger will now handle profile creation.
+  // We just need to inform the user to check their email.
   return { message: 'Check your email to confirm your account.' };
 }
 
