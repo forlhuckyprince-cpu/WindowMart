@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile } from '@/lib/types';
 import { ShopCard } from '@/components/shared/shop-card';
-import { Loader2, Map as MapIcon, SlidersHorizontal, ArrowDownUp, DollarSign } from 'lucide-react';
+import { Loader2, Map as MapIcon, SlidersHorizontal, ArrowDownUp, DollarSign, Search, X } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -19,6 +19,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import Link from 'next/link';
+import { Input } from '../ui/input';
+import { ProductCard } from '../shared/product-card';
 
 function ShopListSkeleton() {
     return (
@@ -74,6 +76,12 @@ export function ConsumerDashboard() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('distance');
   const [hasLocation, setHasLocation] = useState(false);
+  
+  const [productSearchTerm, setProductSearchTerm] = useState('');
+  const [productResults, setProductResults] = useState<ProductWithShop[]>([]);
+  const [isSearchingProducts, setIsSearchingProducts] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+
   const supabase = createClient();
 
    useEffect(() => {
@@ -143,6 +151,35 @@ export function ConsumerDashboard() {
     fetchData();
   }, [fetchData]);
 
+  const handleProductSearch = async () => {
+    if (!productSearchTerm.trim()) {
+        setProductResults([]);
+        setHasSearched(false);
+        return;
+    }
+    setIsSearchingProducts(true);
+    setHasSearched(true);
+    const { data, error } = await supabase
+        .from('products')
+        .select('*, shops(*)')
+        .textSearch('name', productSearchTerm, { type: 'websearch' });
+    
+    if (error) {
+        console.error('Error searching products:', error);
+        toast({ variant: 'destructive', title: 'Search Error', description: 'Could not perform product search.'});
+        setProductResults([]);
+    } else {
+        setProductResults(data as ProductWithShop[]);
+    }
+    setIsSearchingProducts(false);
+  };
+  
+  const clearSearch = () => {
+    setProductSearchTerm('');
+    setProductResults([]);
+    setHasSearched(false);
+  }
+
   const sortedAndFilteredShops = useMemo(() => {
     let sorted = [...shops];
     if (sortBy === 'distance') {
@@ -173,42 +210,88 @@ export function ConsumerDashboard() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto p-4 flex items-center gap-2">
-            <Select onValueChange={setSortBy} defaultValue={sortBy}>
-                <SelectTrigger className="w-auto flex-1 sm:flex-none sm:w-[150px] bg-white shadow-sm">
-                    <SelectValue placeholder="Sort by" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="distance"><ArrowDownUp className="mr-2 h-4 w-4 inline-block" /> Distance</SelectItem>
-                    <SelectItem value="price"><DollarSign className="mr-2 h-4 w-4 inline-block" /> Price</SelectItem>
-                </SelectContent>
-            </Select>
+        <div className="container mx-auto p-4 flex flex-col gap-4">
+            <div className="flex items-center gap-2">
+                <div className="relative flex-grow">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
+                    <Input 
+                        placeholder="Search for products..."
+                        className="pl-9 bg-white shadow-sm"
+                        value={productSearchTerm}
+                        onChange={(e) => setProductSearchTerm(e.target.value)}
+                        onKeyDown={(e) => e.key === 'Enter' && handleProductSearch()}
+                    />
+                </div>
+                {hasSearched ? (
+                    <Button variant="ghost" size="icon" onClick={clearSearch}>
+                        <X className="h-5 w-5" />
+                    </Button>
+                ) : (
+                    <Button onClick={handleProductSearch} disabled={isSearchingProducts} className="hidden sm:flex">
+                        {isSearchingProducts ? <Loader2 className="animate-spin"/> : <Search />}
+                        <span className="ml-2 hidden md:inline">Search</span>
+                    </Button>
+                )}
+            </div>
+            {!hasSearched && (
+                <div className="flex items-center gap-2">
+                    <Select onValueChange={setSortBy} defaultValue={sortBy}>
+                        <SelectTrigger className="w-auto flex-1 sm:flex-none sm:w-[150px] bg-white shadow-sm">
+                            <SelectValue placeholder="Sort by" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="distance"><ArrowDownUp className="mr-2 h-4 w-4 inline-block" /> Distance</SelectItem>
+                            <SelectItem value="price"><DollarSign className="mr-2 h-4 w-4 inline-block" /> Price</SelectItem>
+                        </SelectContent>
+                    </Select>
 
-            <Select onValueChange={setSelectedCategory} defaultValue={selectedCategory}>
-                <SelectTrigger className="w-auto flex-1 sm:flex-none sm:w-[180px] bg-white shadow-sm">
-                    <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent>
-                     {categories.map(category => (
-                      <SelectItem key={category} value={category} className="capitalize">
-                          {category === 'all' ? 'All Categories' : category}
-                      </SelectItem>
-                  ))}
-                </SelectContent>
-            </Select>
-            
-            <Button asChild variant="outline" size="icon" className="bg-white shadow-sm">
-              <Link href="/home/shops-map">
-                  <MapIcon />
-                  <span className="sr-only">Map View</span>
-              </Link>
-          </Button>
+                    <Select onValueChange={setSelectedCategory} defaultValue={selectedCategory}>
+                        <SelectTrigger className="w-auto flex-1 sm:flex-none sm:w-[180px] bg-white shadow-sm">
+                            <SelectValue placeholder="All Categories" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {categories.map(category => (
+                            <SelectItem key={category} value={category} className="capitalize">
+                                {category === 'all' ? 'All Categories' : category}
+                            </SelectItem>
+                        ))}
+                        </SelectContent>
+                    </Select>
+                    
+                    <Button asChild variant="outline" size="icon" className="bg-white shadow-sm">
+                    <Link href="/home/shops-map">
+                        <MapIcon />
+                        <span className="sr-only">Map View</span>
+                    </Link>
+                </Button>
+                </div>
+            )}
         </div>
       </header>
 
       <main className="container mx-auto py-4">
-        {loading ? (
+        {isSearchingProducts || (loading && !hasSearched) ? (
           <ShopListSkeleton />
+        ) : hasSearched ? (
+           <div>
+            <h2 className="text-xl font-bold px-4 mb-4">Found {productResults.length} result(s) for "{productSearchTerm}"</h2>
+             {productResults.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 sm:px-0">
+                    {productResults.map((product, index) => (
+                    <div key={product.id} className="fade-in" style={{ animationDelay: `${index * 50}ms`}}>
+                        <ProductCard product={product} />
+                    </div>
+                    ))}
+                </div>
+            ) : (
+                <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg mt-16">
+                    <h3 className="mt-4 text-xl font-semibold">No Products Found</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                    Try a different search term.
+                    </p>
+                </div>
+            )}
+           </div>
         ) : sortedAndFilteredShops.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 px-4 sm:px-0">
             {sortedAndFilteredShops.map((shop, index) => (
