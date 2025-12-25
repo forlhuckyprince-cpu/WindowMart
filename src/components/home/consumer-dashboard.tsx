@@ -228,40 +228,43 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen pb-24">
-      <header className="p-4 space-y-4 sticky top-0 bg-background/80 backdrop-blur-sm z-10">
-        <div className="flex justify-between items-center">
-            <div>
-                 <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground mb-4">
-                    <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
-                </h1>
-                <h2 className="text-2xl font-bold">Hello, {profile?.username || 'Guest'}!</h2>
-                <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    <MapPin className="h-4 w-4 text-primary" />
-                    {locationLoading ? 'Finding location...' : locationText}
-                </p>
-            </div>
-             <Button asChild variant="ghost" size="icon">
-                <Link href="/home/my-profile">
-                    <SlidersHorizontal />
-                </Link>
-            </Button>
+      <header className="sticky top-0 bg-background/80 backdrop-blur-sm z-10">
+        <div className="flex items-center justify-between p-4 h-16 border-b">
+          <div className="w-10"></div>
+          <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
+              <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
+          </h1>
+          <Button asChild variant="ghost" size="icon" className="w-10">
+              <Link href="/home/my-profile">
+                  <SlidersHorizontal />
+              </Link>
+          </Button>
         </div>
-        <form onSubmit={handleProductSearch}>
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
-                <Input 
-                    placeholder="Search products or vendors..."
-                    className="pl-10 bg-card rounded-xl h-12 shadow-sm border-2 border-transparent focus-visible:border-primary focus-visible:ring-0"
-                    value={productSearchTerm}
-                    onChange={(e) => setProductSearchTerm(e.target.value)}
-                />
-            </div>
-        </form>
+        <div className="p-4 pt-0">
+          <form onSubmit={handleProductSearch}>
+              <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
+                  <Input 
+                      placeholder="Search products or vendors..."
+                      className="pl-10 bg-card rounded-xl h-12 shadow-sm border-2 border-transparent focus-visible:border-primary focus-visible:ring-0"
+                      value={productSearchTerm}
+                      onChange={(e) => setProductSearchTerm(e.target.value)}
+                  />
+              </div>
+          </form>
+        </div>
       </header>
 
       <main className="space-y-8">
         {!hasSearched ? (
             <>
+                <div className="px-4 mt-4">
+                  <h2 className="text-2xl font-bold">Hello, {profile?.username || 'Guest'}!</h2>
+                  <p className="text-sm text-muted-foreground flex items-center gap-1">
+                      <MapPin className="h-4 w-4 text-primary" />
+                      {locationLoading ? 'Finding location...' : locationText}
+                  </p>
+                </div>
                 {/* Categories Section */}
                 <section className="px-4">
                     <h2 className="text-lg font-bold mb-3">Categories</h2>
