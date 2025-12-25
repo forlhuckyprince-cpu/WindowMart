@@ -8,7 +8,11 @@ const fileSchema = z.instanceof(File).refine(file => file.size > 0, 'File is req
 
 type BucketName = 'avatars' | 'shops' | 'products';
 
-export async function uploadImage(file: File, bucketName: BucketName) {
+type UploadOptions = {
+    entityId?: string; // e.g., product ID or shop ID
+};
+
+export async function uploadImage(file: File, bucketName: BucketName, options?: UploadOptions) {
   const supabase = createClient();
   
   const validation = fileSchema.safeParse(file);
@@ -23,12 +27,32 @@ export async function uploadImage(file: File, bucketName: BucketName) {
   }
 
   const fileExt = file.name.split('.').pop();
-  // Construct a file path that includes the user's ID for organization and security.
-  const filePath = `${user.id}/${bucketName}/${Date.now()}.${fileExt}`;
+  let filePath: string;
+
+  switch(bucketName) {
+    case 'avatars':
+        filePath = `avatars/${user.id}/avatar.${fileExt}`;
+        break;
+    case 'shops':
+        filePath = `shops/${user.id}/shop-image.${fileExt}`;
+        break;
+    case 'products':
+        // For products, we need an entityId (shopId) and a unique name for the image
+        if (!options?.entityId) {
+             return { status: 'error' as const, message: 'Shop ID is required for product images.' };
+        }
+        filePath = `products/${options.entityId}/${user.id}/${Date.now()}.${fileExt}`;
+        break;
+    default:
+        return { status: 'error' as const, message: 'Invalid bucket name.' };
+  }
+
 
   const { error } = await supabase.storage
     .from(bucketName)
-    .upload(filePath, file);
+    .upload(filePath, file, {
+        upsert: true // This will overwrite existing files, useful for avatars and shop images
+    });
 
   if (error) {
     console.error('Supabase upload error:', error);

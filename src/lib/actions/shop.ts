@@ -42,7 +42,7 @@ export async function saveShop(prevState: any, formData: FormData) {
 
   const { image, ...shopDetails } = parsed.data;
   
-  const shopData: any = {
+  let shopData: any = {
     ...shopDetails,
     owner_id: user.id,
   };

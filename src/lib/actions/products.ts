@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { uploadImage } from './image';
+import { Product } from '../types';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
@@ -51,26 +52,41 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You do not have permission to add products to this shop.' };
     }
 
+    // First, insert the product to get an ID
+    const { data: newProduct, error } = await supabase.from('products').insert(productData).select().single();
+    
+    if (error || !newProduct) {
+        console.error('Error adding product:', error);
+        return { status: 'error', message: 'Failed to add product. Please try again.' };
+    }
+
+
     let imageUrls: string[] = [];
     if (imageFiles && imageFiles.length > 0) {
-        const uploadPromises = imageFiles.map(image => uploadImage(image, 'products'));
+        const uploadPromises = imageFiles.map(image => uploadImage(image, 'products', { entityId: productData.shop_id }));
         const uploadResults = await Promise.all(uploadPromises);
 
         for (const result of uploadResults) {
             if (result.status === 'success' && result.url) {
                 imageUrls.push(result.url);
             } else {
+                // If an image fails, we should probably roll back the product creation...
+                // For now, we'll return an error.
+                await supabase.from('products').delete().eq('id', newProduct.id);
                 return { status: 'error', message: `Image upload failed: ${result.message}`};
             }
         }
     }
 
-    const { error } = await supabase.from('products').insert({ ...productData, image_urls: imageUrls });
-
-    if (error) {
-        console.error('Error adding product:', error);
-        return { status: 'error', message: 'Failed to add product. Please try again.' };
+    // Now update the product with the image URLs
+    if (imageUrls.length > 0) {
+        const { error: updateError } = await supabase.from('products').update({ image_urls: imageUrls }).eq('id', newProduct.id);
+        if (updateError) {
+             await supabase.from('products').delete().eq('id', newProduct.id);
+             return { status: 'error', message: 'Failed to link images to product.' };
+        }
     }
+
 
     revalidatePath('/home/my-products');
     revalidatePath(`/shop/${parsed.data.shop_id}`);
