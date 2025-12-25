@@ -6,7 +6,9 @@ import { z } from 'zod';
 
 const fileSchema = z.instanceof(File).refine(file => file.size > 0, 'File is required.');
 
-export async function uploadImage(file: File, folder = 'uploads') {
+type BucketName = 'avatars' | 'shops' | 'products';
+
+export async function uploadImage(file: File, bucketName: BucketName) {
   const supabase = createClient();
   
   const validation = fileSchema.safeParse(file);
@@ -17,8 +19,9 @@ export async function uploadImage(file: File, folder = 'uploads') {
 
   const fileExt = file.name.split('.').pop();
   const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
-  const filePath = `${folder}/${fileName}`;
-  const bucketName = 'uploads';
+  
+  // The filePath no longer needs a folder prefix as it's handled by the bucket.
+  const filePath = fileName;
 
   const { error } = await supabase.storage
     .from(bucketName)

@@ -25,15 +25,16 @@ export async function saveShop(prevState: any, formData: FormData) {
   
   const existingShopId = formData.get('shop_id') as string | null;
   
-  const formValues: { [key: string]: any } = {};
-  for (const [key, value] of formData.entries()) {
-      if (key === 'image' && value instanceof File && value.size === 0) {
-      } else {
-          formValues[key] = value;
-      }
-  }
+  const imageFile = formData.get('image') as File | null;
+  const parsed = shopSchema.safeParse({
+    shop_name: formData.get('shop_name'),
+    description: formData.get('description'),
+    category: formData.get('category'),
+    latitude: formData.get('latitude'),
+    longitude: formData.get('longitude'),
+    ...(imageFile && imageFile.size > 0 && { image: imageFile }),
+  });
 
-  const parsed = shopSchema.safeParse(formValues);
 
   if (!parsed.success) {
     return { status: 'error', message: 'Invalid form data. Please check your entries.' };

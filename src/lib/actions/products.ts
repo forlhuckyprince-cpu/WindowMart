@@ -22,12 +22,14 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
 
+    const images = formData.getAll('images').filter((f): f is File => f instanceof File && f.size > 0);
+
     const rawData = {
         name: formData.get('name'),
         description: formData.get('description'),
         price: formData.get('price'),
         shop_id: formData.get('shop_id'),
-        images: formData.getAll('images').filter(f => f instanceof File && f.size > 0),
+        images: images,
     };
     
     const parsed = productSchema.safeParse(rawData);
@@ -36,7 +38,7 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'Invalid product data.', errors: parsed.error.flatten().fieldErrors };
     }
     
-    const { images, ...productData } = parsed.data;
+    const { images: imageFiles, ...productData } = parsed.data;
 
     const { data: shop, error: shopError } = await supabase
         .from('shops')
@@ -50,9 +52,9 @@ export async function addProduct(prevState: any, formData: FormData) {
     }
 
     const imageUrls: string[] = [];
-    if (images && images.length > 0) {
-        for (const image of images) {
-            const uploadResult = await uploadImage(image, `products`);
+    if (imageFiles && imageFiles.length > 0) {
+        for (const image of imageFiles) {
+            const uploadResult = await uploadImage(image, 'products');
             if (uploadResult.status === 'success' && uploadResult.url) {
                 imageUrls.push(uploadResult.url);
             } else {

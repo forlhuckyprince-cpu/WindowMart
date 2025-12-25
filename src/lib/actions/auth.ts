@@ -71,6 +71,14 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
   }
 
+  if (avatar) {
+      const uploadResult = await uploadImage(avatar, 'avatars');
+      if (uploadResult.status === 'error') {
+          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
+      }
+      avatar_url = uploadResult.url;
+  }
+
   const { data: { user }, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
@@ -86,16 +94,6 @@ export async function signup(prevState: any, formData: FormData) {
    if (!user) {
     return { status: 'error', message: 'Could not create user. Please try again.' };
    }
-
-   if (avatar) {
-      const uploadResult = await uploadImage(avatar, 'avatars');
-      if (uploadResult.status === 'error') {
-          // Cleanup partially created user
-          await adminSupabase.auth.admin.deleteUser(user.id);
-          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
-      }
-      avatar_url = uploadResult.url;
-  }
 
     const { error: profileError } = await supabase.from('profiles').insert({
         id: user.id,
