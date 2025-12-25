@@ -175,9 +175,21 @@ export function ConsumerDashboard() {
   return (
     <div className="container mx-auto py-8">
       <div className="mb-8 space-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">Discover</h1>
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center space-x-2">
+        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
+            <h1 className="text-3xl font-bold tracking-tight">Discover</h1>
+             <div className="relative w-full md:max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input 
+                    placeholder={`Search for a ${searchType === 'shops' ? 'shop' : 'product'}...`} 
+                    className="pl-10" 
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                />
+            </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row gap-4">
+             <div className="flex items-center space-x-2">
                 <Store />
                 <Switch 
                     id="search-type-switch"
@@ -185,19 +197,13 @@ export function ConsumerDashboard() {
                     onCheckedChange={(checked) => setSearchType(checked ? 'products' : 'shops')}
                 />
                 <ShoppingBag />
-                <Label htmlFor="search-type-switch" className="ml-2">
-                    Searching for <span className="font-bold text-primary">{searchType}</span>
+                <Label htmlFor="search-type-switch" className="ml-2 whitespace-nowrap">
+                    Search <span className="font-bold text-primary">{searchType}</span>
                 </Label>
             </div>
-            <div className="flex flex-col gap-4 md:flex-row">
-                <Input 
-                    placeholder={`Search for a ${searchType === 'shops' ? 'shop' : 'product'}...`} 
-                    className="max-w-sm" 
-                    value={searchTerm}
-                    onChange={e => setSearchTerm(e.target.value)}
-                />
+            <div className="flex items-center gap-4 flex-wrap">
                 <Select onValueChange={setSelectedCategory} defaultValue="all">
-                    <SelectTrigger className="w-full md:w-[180px]">
+                    <SelectTrigger className="w-full sm:w-[180px]">
                         <SelectValue placeholder="All Categories" />
                     </SelectTrigger>
                     <SelectContent>
@@ -209,12 +215,12 @@ export function ConsumerDashboard() {
                     </SelectContent>
                 </Select>
                  {searchType === 'shops' && (
-                    <Button onClick={sortShopsByDistance} disabled={locationLoading || !user}>
+                    <Button onClick={sortShopsByDistance} disabled={locationLoading || !user} className="w-full sm:w-auto">
                         {locationLoading && <Loader2 className="animate-spin" />}
                         Sort by Distance
                     </Button>
                 )}
-                 <Button asChild variant="outline">
+                 <Button asChild variant="outline" className="w-full sm:w-auto">
                     <Link href="/home/shops-map">
                         <MapIcon className="mr-2 h-4 w-4"/>
                         View All on Map
@@ -258,3 +264,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+  
