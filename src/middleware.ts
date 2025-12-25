@@ -18,7 +18,7 @@ export async function middleware(request: NextRequest) {
   const publicContentRoutes = ['/home', '/shop', '/map'];
 
   // 3. Protected routes that require a user to be logged in
-  const protectedRoutes = ['/home/my-shop', '/home/my-products'];
+  const protectedRoutes = ['/home/my-shop', '/home/my-products', '/dashboard'];
 
   // --- Middleware Logic ---
 
@@ -39,6 +39,12 @@ export async function middleware(request: NextRequest) {
     if (isAuthRoute) {
         return NextResponse.redirect(new URL('/home', request.url));
     }
+     // Redirect from old dashboard to new home structure
+    if (pathname.startsWith('/dashboard')) {
+        const newPath = pathname.replace('/dashboard', '/home');
+        return NextResponse.redirect(new URL(newPath, request.url));
+    }
+
   } else {
     // If user is NOT logged in and tries to access a protected route, redirect to login
     if (isProtectedRoute) {
