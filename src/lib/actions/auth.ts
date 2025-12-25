@@ -42,21 +42,18 @@ export async function login(prevState: any, formData: FormData) {
 
 export async function signup(prevState: any, formData: FormData) {
   const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin;
-  const supabase = createClient();
-  
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
-
+  
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];
       return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
   const { email, password, role, username, phone, public_email, avatar } = parsed.data;
-  let avatar_url: string | undefined = undefined;
-  
   const adminSupabase = createAdminClient();
 
-  const { data: existingProfileByUsername } = await supabase
+  // Check if username is already taken
+  const { data: existingProfileByUsername } = await adminSupabase
     .from('profiles')
     .select('username')
     .eq('username', username)
@@ -66,51 +63,60 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'This username is already taken. Please choose another one.' };
   }
   
-  const { data: { users } } = await adminSupabase.auth.admin.listUsers({ email });
-  if (users && users.length > 0) {
+  // Check if email is already taken
+  const { data: existingUser, error: existingUserError } = await adminSupabase.auth.admin.listUsers({ email });
+  if (existingUser?.users.length > 0) {
     return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
   }
+  
+  // Create the user
+  const { data: { user }, error: signUpError } = await adminSupabase.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true, // Set to true to bypass email confirmation for now, or false to require it. For dev, true is easier.
+  });
 
+  if (signUpError) {
+    console.error('Error creating user:', signUpError);
+    return { status: 'error', message: signUpError.message };
+  }
+
+  if (!user) {
+    return { status: 'error', message: 'Could not create user. Please try again.' };
+  }
+
+  // User created, now handle avatar upload
+  let avatar_url: string | undefined = undefined;
   if (avatar) {
       const uploadResult = await uploadImage(avatar, 'avatars');
       if (uploadResult.status === 'error') {
+          // If avatar upload fails, we should delete the created user to avoid orphaned accounts
+          await adminSupabase.auth.admin.deleteUser(user.id);
           return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
       }
       avatar_url = uploadResult.url;
   }
 
-  const { data: { user }, error: signUpError } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/home`,
-    },
+  // Insert profile into the public.profiles table
+  const { error: profileError } = await adminSupabase.from('profiles').insert({
+      id: user.id,
+      username,
+      role,
+      phone,
+      public_email,
+      avatar_url,
   });
 
-   if (signUpError) {
-     return { status: 'error', message: signUpError.message };
-   }
-   
-   if (!user) {
-    return { status: 'error', message: 'Could not create user. Please try again.' };
-   }
+  if (profileError) {
+      console.error('Error creating profile:', profileError);
+      // Clean up by deleting the user if profile creation fails
+      await adminSupabase.auth.admin.deleteUser(user.id);
+      return { status: 'error', message: 'Could not save profile information. Please try again.' };
+  }
 
-    const { error: profileError } = await supabase.from('profiles').insert({
-        id: user.id,
-        username,
-        role,
-        phone,
-        public_email,
-        avatar_url,
-    });
-
-    if (profileError) {
-        console.error('Error creating profile:', profileError);
-        await adminSupabase.auth.admin.deleteUser(user.id);
-        return { status: 'error', message: 'Could not save profile information. Please try again.' };
-    }
-
-  return { status: 'success', message: 'Check your email to confirm your account.' };
+  // Because we created the user with email_confirm: true, we don't need to send a confirmation email.
+  // We can redirect them straight to the login page with a success message.
+  return redirect(`/login?message=${encodeURIComponent("Account created successfully! You can now log in.")}`);
 }
 
 
