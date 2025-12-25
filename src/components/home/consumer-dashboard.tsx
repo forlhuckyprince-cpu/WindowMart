@@ -202,9 +202,9 @@ export function ConsumerDashboard() {
             </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2">
             <Select onValueChange={setSelectedCategory} defaultValue="all">
-                <SelectTrigger className="w-full sm:w-[180px]">
+                <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0">
                     <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
@@ -216,15 +216,14 @@ export function ConsumerDashboard() {
                 </SelectContent>
             </Select>
             {searchType === 'shops' && (
-                <Button onClick={sortShopsByDistance} disabled={locationLoading || !user} variant="outline" className="w-full sm:w-auto">
+                <Button onClick={sortShopsByDistance} disabled={locationLoading || !user} variant="outline" className="w-auto flex-grow sm:flex-grow-0">
                     {locationLoading && <Loader2 className="animate-spin" />}
                     Sort by Distance
                 </Button>
             )}
-            <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Button asChild variant="outline" size="icon" className="w-10">
                 <Link href="/home/shops-map">
-                    <MapIcon className="mr-2 h-4 w-4"/>
-                    View All on Map
+                    <MapIcon className="h-4 w-4"/>
                 </Link>
             </Button>
         </div>
