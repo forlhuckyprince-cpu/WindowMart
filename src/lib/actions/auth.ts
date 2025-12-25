@@ -68,10 +68,8 @@ export async function signup(prevState: any, formData: FormData) {
   
   const redirectURL = `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`;
 
-  // This function now ONLY handles signing up the user with Supabase auth.
-  // The database trigger "on_auth_user_created" will automatically create the
-  // corresponding row in the public.profiles table. This is the correct, reliable pattern.
-  const { data, error: signUpError } = await supabase.auth.signUp({
+  // Step 1: Create the user in the authentication system.
+  const { data: authData, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -86,15 +84,28 @@ export async function signup(prevState: any, formData: FormData) {
     console.error('Signup error:', signUpError);
     return { status: 'error', message: `Could not authenticate user: ${signUpError.message}` };
   }
+
+  if (!authData.user) {
+      return { status: 'error', message: 'User was not created. Please try again.' };
+  }
   
   // This case handles when a user tries to sign up with an email that already exists but isn't confirmed yet.
-  // Supabase sends a new confirmation email in this case.
-  if (data.user && data.user.identities && data.user.identities.length === 0) {
+  // Supabase sends a new confirmation email. We don't need to create a profile since it should already exist.
+  if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
     return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
   }
 
-  if (!data.user) {
-      return { status: 'error', message: 'User was not created. Please try again.' };
+  // Step 2: Immediately create the corresponding profile row.
+  // This runs right after the user is created, linking them by their new ID.
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .insert({ id: authData.user.id });
+
+  if (profileError) {
+      console.error('Error creating profile:', profileError);
+      // Even if profile creation fails, the auth user was created.
+      // Inform the user, but log the error for debugging.
+      return { status: 'error', message: `Your account was created, but we couldn't set up your profile. Error: ${profileError.message}` };
   }
   
   return { status: 'success', message: 'Check your email to continue the sign up process' };
@@ -257,5 +268,7 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
+
+    
 
     
