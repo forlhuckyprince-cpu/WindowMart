@@ -124,7 +124,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             setInitialViewState({
                 longitude: selectedShop.longitude,
                 latitude: selectedShop.latitude,
-                zoom: 14,
+                zoom: 15,
             });
             setPopupInfo(selectedShop);
         }
@@ -188,7 +188,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
         toast({ title: 'Location Found!', description: 'Zooming to your position.' });
         mapRef.current?.easeTo({
           center: [position.coords.longitude, position.coords.latitude],
-          zoom: 14,
+          zoom: 15,
           duration: 1000,
         });
       },
@@ -283,5 +283,3 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     </div>
   );
 }
-
-    
