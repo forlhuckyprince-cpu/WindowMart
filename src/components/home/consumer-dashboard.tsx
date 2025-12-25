@@ -208,10 +208,12 @@ export function ConsumerDashboard() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-muted/40">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-sm border-b">
         <div className="container mx-auto p-4 flex flex-col gap-4">
-            <h1 className="text-2xl font-bold tracking-tight">Discover</h1>
+             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground self-start">
+                <span className="w-fancy-letter">W</span>indo<span className="m-fancy-letter">M</span>art
+            </h1>
             <div className="flex items-center gap-2">
                 <div className="relative flex-grow">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
@@ -305,3 +307,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    

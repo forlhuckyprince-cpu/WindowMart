@@ -32,7 +32,7 @@ export function ShopCard({ shop, user }: ShopCardProps) {
   
   return (
      <div
-      className="bg-white rounded-2xl shadow-sm border border-transparent hover:shadow-lg transition-all duration-300 active:scale-[0.98] active:shadow-md cursor-pointer"
+      className="bg-white rounded-2xl shadow-sm border border-transparent hover:border-primary/50 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 active:scale-[0.98] active:shadow-md cursor-pointer"
       onClick={handleClick}
     >
       <div className="flex items-center p-4 space-x-4">
@@ -83,3 +83,5 @@ export function ShopCard({ shop, user }: ShopCardProps) {
     </div>
   );
 }
+
+    
