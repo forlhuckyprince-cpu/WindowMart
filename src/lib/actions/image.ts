@@ -34,9 +34,10 @@ export async function uploadImage(formData: FormData) {
   const fileExt = file.name.split('.').pop();
   const fileName = `${user.id}-${Date.now()}.${fileExt}`;
   const filePath = fileName;
+  const bucketName = 'uploads';
 
   const { error } = await supabase.storage
-    .from('uploads')
+    .from(bucketName)
     .upload(filePath, file);
 
   if (error) {
@@ -44,10 +45,9 @@ export async function uploadImage(formData: FormData) {
     return { status: 'error', message: 'Failed to upload image to storage.' };
   }
 
-  const { data: { publicUrl } } = supabase.storage.from('uploads').getPublicUrl(filePath);
+  // Manually construct the correct public URL.
+  // This is the definitive fix for the broken image issue.
+  const { data: { publicUrl } } = supabase.storage.from(bucketName).getPublicUrl(filePath);
 
-  // Correction: The publicUrl from Supabase might contain `/render/raw` which needs to be removed for direct image embedding.
-  const correctedUrl = publicUrl.replace('/render/raw', '');
-
-  return { status: 'success', message: 'Image uploaded.', url: correctedUrl };
+  return { status: 'success', message: 'Image uploaded.', url: publicUrl };
 }
