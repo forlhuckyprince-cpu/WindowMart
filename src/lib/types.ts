@@ -1,5 +1,6 @@
 import { Database } from './database.types';
 import { User } from '@supabase/supabase-js';
+import { z } from 'zod';
 
 export type UserRole = 'consumer' | 'retailer' | 'wholesaler';
 
@@ -18,4 +19,20 @@ export type ShopWithProductsAndOwner = Shop & {
 
 export type ProfileWithUser = Profile & { user: User };
 
+export const signupSchema = z.object({
+  username: z.string().min(3).max(20),
+  email: z.string().email(),
+  password: z.string().min(6),
+  role: z.enum(['consumer', 'retailer', 'wholesaler']),
+  phone: z.string().optional(),
+  public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
+}).refine(data => {
+    if ((data.role === 'retailer' || data.role === 'wholesaler') && !data.phone) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'Phone number is required for sellers.',
+    path: ['phone'],
+});
     

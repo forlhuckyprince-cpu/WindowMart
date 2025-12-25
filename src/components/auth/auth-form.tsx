@@ -26,7 +26,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { login, signup, signupSchema } from '@/lib/actions/auth';
+import { login, signup } from '@/lib/actions/auth';
+import { signupSchema } from '@/lib/types';
 import { APP_NAME } from '@/lib/constants';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -265,5 +266,3 @@ export function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
-
-    

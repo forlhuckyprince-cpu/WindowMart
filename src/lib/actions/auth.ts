@@ -6,27 +6,11 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
+import { signupSchema } from '@/lib/types';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
   password: z.string().min(1, { message: 'Password is required.' }),
-});
-
-export const signupSchema = z.object({
-  username: z.string().min(3).max(20),
-  email: z.string().email(),
-  password: z.string().min(6),
-  role: z.enum(['consumer', 'retailer', 'wholesaler']),
-  phone: z.string().optional(),
-  public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
-}).refine(data => {
-    if ((data.role === 'retailer' || data.role === 'wholesaler') && !data.phone) {
-        return false;
-    }
-    return true;
-}, {
-    message: 'Phone number is required for sellers.',
-    path: ['phone'],
 });
 
 export async function login(prevState: any, formData: FormData) {
