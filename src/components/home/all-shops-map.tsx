@@ -56,14 +56,13 @@ const clusterCountLayer: LayerProps = {
   }
 };
 
-// This layer is no longer used for rendering, but the ID is needed for interactivity.
 const unclusteredPointLayer: LayerProps = {
   id: 'unclustered-point',
   type: 'circle',
   source: 'shops',
   filter: ['!', ['has', 'point_count']],
   paint: {
-    'circle-opacity': 0, // Hide the default circle
+    'circle-opacity': 0, 
   },
 };
 
@@ -101,10 +100,9 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   });
 
   useEffect(() => {
-    // Get user's location when component mounts
     getLocation({
         onError: (error, tryAgain) => {
-            if (error.code !== error.PERMISSION_DENIED) { // Don't toast on initial permission denial
+            if (error.code !== error.PERMISSION_DENIED) {
                 toast({
                     variant: 'destructive',
                     title: 'Location Error',
@@ -128,7 +126,6 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             setPopupInfo(selectedShop);
         }
     } else if (userLocation) {
-        // If there's no selected shop, but we have a user location, center on them.
         setInitialViewState({
             longitude: userLocation.coords.longitude,
             latitude: userLocation.coords.latitude,
@@ -155,9 +152,8 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
 
   const handleMapClick = (event: MapLayerMouseEvent) => {
     const features = event.features;
-    router.replace('/home/shops-map', {scroll: false}); // Clear query param on any map interaction
+    router.replace('/home/shops-map', {scroll: false}); 
     if (!features || features.length === 0) {
-        setPopupInfo(null);
         return;
     }
 
@@ -175,13 +171,15 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                 duration: 500,
             });
         });
-    } else {
-        setPopupInfo(feature.properties as Shop);
     }
   }
 
+  const handleMarkerClick = (e: any, shop: Shop) => {
+    e.originalEvent.stopPropagation();
+    setPopupInfo(shop);
+  };
+
   const handleZoomToUser = () => {
-    // This function provides a one-time zoom, separate from the live tracking
     getLocation({
       onSuccess: (position) => {
         toast({ title: 'Location Found!', description: 'Zooming to your position.' });
@@ -211,7 +209,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
         initialViewState={initialViewState}
         style={{ width: '100%', height: '100%' }}
         mapStyle={`https://api.maptiler.com/maps/streets/style.json?key=${apiKey}`}
-        interactiveLayerIds={[clusterLayer.id!, unclusteredPointLayer.id!]}
+        interactiveLayerIds={[clusterLayer.id!]}
         onClick={handleMapClick}
       >
         <Source
@@ -233,12 +231,12 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                 key={feature.properties.id}
                 longitude={feature.geometry.coordinates[0]}
                 latitude={feature.geometry.coordinates[1]}
+                onClick={(e) => handleMarkerClick(e, feature.properties)}
             >
-                <MapPin className="h-8 w-8 text-primary fill-primary/20" />
+                <MapPin className="h-8 w-8 text-primary fill-primary/20 cursor-pointer" />
             </Marker>
         ))}
 
-        {/* User Location Marker */}
         {userLocation && (
             <Marker 
                 longitude={userLocation.coords.longitude} 
