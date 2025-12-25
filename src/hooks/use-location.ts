@@ -32,6 +32,8 @@ export function useLocation() {
     setLoading(true);
     setError(null);
 
+    const tryAgain = () => getLocation(options);
+
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocation(position);
@@ -42,7 +44,7 @@ export function useLocation() {
         setError(geoError);
         setLoading(false);
         console.error("Geolocation error:", geoError);
-        options?.onError?.(geoError, () => getLocation(options));
+        options?.onError?.(geoError, tryAgain);
       },
       {
         enableHighAccuracy: true,

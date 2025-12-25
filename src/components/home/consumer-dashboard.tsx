@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile, Product } from '@/lib/types';
 import { ShopListItem } from '@/components/shared/shop-list-item';
-import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -105,11 +105,15 @@ export function ConsumerDashboard() {
             
             // Auto-fetch location if not available in profile
             if (!profileData?.default_latitude || !profileData?.default_longitude) {
-                getLocation();
+                getLocation({
+                    onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
+                });
             }
         } else {
             // Non-logged-in users can still see shops, try to get location
-            getLocation();
+            getLocation({
+                onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
+            });
         }
     }
     
@@ -182,6 +186,23 @@ export function ConsumerDashboard() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+  
+  const handleRefreshLocation = () => {
+      getLocation({
+          onSuccess: () => {
+              fetchData(); // Refetch data with new location
+              toast({ title: 'Location Updated', description: 'Distances have been recalculated.' });
+          },
+          onError: (err, tryAgain) => {
+              toast({
+                  variant: 'destructive',
+                  title: 'Location Error',
+                  description: `Could not get your location: ${err.message}`,
+                  action: <Button onClick={() => tryAgain()}>Try Again</Button>
+              });
+          }
+      });
+  }
 
   const handleProductSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,11 +280,17 @@ export function ConsumerDashboard() {
         {!hasSearched ? (
             <>
                 <div className="px-4 mt-4">
-                  <h2 className="text-2xl font-bold">Hello, {profile?.username || 'Guest'}!</h2>
-                  <p className="text-sm text-muted-foreground flex items-center gap-1">
-                      <MapPin className="h-4 w-4 text-primary" />
-                      {locationLoading ? 'Finding location...' : locationText}
-                  </p>
+                  <h2 className="text-2xl font-bold mb-4">Hello, {profile?.username || 'Guest'}!</h2>
+                  <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <p className="flex items-center gap-1">
+                        <MapPin className="h-4 w-4 text-primary" />
+                        {locationLoading ? 'Finding location...' : locationText}
+                    </p>
+                     <Button variant="outline" size="sm" onClick={handleRefreshLocation} disabled={locationLoading}>
+                        {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <LocateFixed className="w-4 h-4" />}
+                        <span className="ml-2">Update Location</span>
+                     </Button>
+                  </div>
                 </div>
                 {/* Categories Section */}
                 <section className="px-4">
