@@ -66,12 +66,8 @@ export function AuthForm({ mode }: AuthFormProps) {
         title: 'Authentication Error',
         description: state.message,
       });
-    } else if (state?.status === 'success' && mode === 'signup') {
-        router.push(`/login?message=${encodeURIComponent(state.message)}`);
-    } else if (state?.status === 'success' && mode === 'login') {
-        router.push('/home');
     }
-  }, [state, toast, router, mode]);
+  }, [state, toast]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -85,7 +81,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       role: 'consumer',
       phone: '',
       public_email: '',
-      avatar_url: '',
+      avatar: undefined,
     },
   });
 
@@ -142,16 +138,17 @@ export function AuthForm({ mode }: AuthFormProps) {
                                         <Upload className="h-4 w-4"/>
                                     </label>
                                 </Button>
-                                <input
+                                <Input
                                     id="avatar-upload"
                                     type="file"
                                     accept="image/*"
-                                    name="avatar"
+                                    className="sr-only"
+                                    onBlur={field.onBlur}
+                                    ref={field.ref}
                                     onChange={(e) => {
-                                        field.onChange(e.target.files ? e.target.files[0] : null);
+                                        field.onChange(e.target.files?.[0]);
                                         handleImagePreview(e);
                                     }}
-                                    className="sr-only"
                                 />
                             </div>
                           </FormControl>
@@ -227,7 +224,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                             onValueChange={field.onChange}
                             defaultValue={field.value}
                             className="flex flex-col space-y-1"
-                            name={field.name}
+                            {...field}
                             >
                             <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>

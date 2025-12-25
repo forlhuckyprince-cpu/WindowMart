@@ -41,7 +41,6 @@ export async function login(prevState: any, formData: FormData) {
 }
 
 export async function signup(prevState: any, formData: FormData) {
-  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin;
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
   
   if (!parsed.success) {
@@ -73,16 +72,16 @@ export async function signup(prevState: any, formData: FormData) {
   const { data: { user }, error: signUpError } = await adminSupabase.auth.admin.createUser({
     email,
     password,
-    email_confirm: true, // Set to true to bypass email confirmation for now, or false to require it. For dev, true is easier.
+    email_confirm: true, // Auto-confirm user for simplicity
   });
 
   if (signUpError) {
     console.error('Error creating user:', signUpError);
-    return { status: 'error', message: signUpError.message };
+    return { status: 'error', message: 'Database error creating new user' };
   }
 
   if (!user) {
-    return { status: 'error', message: 'Could not create user. Please try again.' };
+    return { status: 'error', message: 'User creation failed. Please try again.' };
   }
 
   // User created, now handle avatar upload
@@ -114,8 +113,7 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: 'Could not save profile information. Please try again.' };
   }
 
-  // Because we created the user with email_confirm: true, we don't need to send a confirmation email.
-  // We can redirect them straight to the login page with a success message.
+  // Redirect them to the login page with a success message.
   return redirect(`/login?message=${encodeURIComponent("Account created successfully! You can now log in.")}`);
 }
 
@@ -201,7 +199,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
 
     if (avatar) {
-        const uploadResult = await uploadImage(avatar, `avatars`);
+        const uploadResult = await uploadImage(avatar, 'avatars');
         if (uploadResult.status === 'error') {
             return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
         }
