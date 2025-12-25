@@ -111,6 +111,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                     variant: 'destructive',
                     title: 'Location Error',
                     description: 'Could not get your location.',
+                    action: <Button onClick={tryAgain}>Try Again</Button>
                 });
             }
         }
@@ -133,7 +134,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
         setInitialViewState({
             longitude: userLocation.coords.longitude,
             latitude: userLocation.coords.latitude,
-            zoom: 12,
+            zoom: 15,
         });
     }
   }, [selectedShopId, shops, userLocation]);
