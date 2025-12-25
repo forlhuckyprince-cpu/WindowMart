@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -22,9 +21,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { saveShop } from '@/lib/actions/shop';
 import { Shop } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed } from 'lucide-react';
+import { Loader2, LocateFixed, Upload } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
+import Image from 'next/image';
+import { uploadImage } from '@/lib/actions/image';
 
 const shopSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -32,6 +33,7 @@ const shopSchema = z.object({
   category: z.string().optional(),
   latitude: z.coerce.number().optional(),
   longitude: z.coerce.number().optional(),
+  image_url: z.string().optional(),
 });
 
 type MyShopFormProps = {
@@ -43,6 +45,8 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
   const [state, dispatch, isPending] = useActionState(saveShop, { status: '', message: '' });
   const { toast } = useToast();
   const { getLocation, loading: locationLoading } = useLocation();
+  const [imagePreview, setImagePreview] = useState<string | null>(shop?.image_url || null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const initialCenter =
     shop?.latitude && shop?.longitude
@@ -59,6 +63,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
       category: shop?.category || '',
       latitude: shop?.latitude || initialCenter.lat,
       longitude: shop?.longitude || initialCenter.lng,
+      image_url: shop?.image_url || '',
     },
   });
   
@@ -97,6 +102,29 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
         }
     })
   }
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImagePreview(URL.createObjectURL(file));
+    setIsUploading(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const result = await uploadImage(formData);
+
+    if (result.status === 'success' && result.url) {
+        form.setValue('image_url', result.url);
+        setImagePreview(result.url);
+        toast({ title: 'Image Uploaded', description: 'Your shop image has been updated.' });
+    } else {
+        toast({ variant: 'destructive', title: 'Upload Failed', description: result.message });
+        setImagePreview(shop?.image_url || null); // Revert on failure
+    }
+    setIsUploading(false);
+  }
   
   return (
     <Card>
@@ -112,6 +140,50 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                 <CardContent className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-6">
+                            <div>
+                                <FormLabel>Shop Image</FormLabel>
+                                <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
+                                    {imagePreview ? (
+                                        <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
+                                    ) : (
+                                        <div className="text-muted-foreground text-sm">No image</div>
+                                    )}
+                                    {(isUploading) && (
+                                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
+                                            <Loader2 className="animate-spin text-white" />
+                                        </div>
+                                    )}
+                                    <FormField
+                                        control={form.control}
+                                        name="image_url"
+                                        render={({ field }) => (
+                                        <FormItem className="absolute inset-0">
+                                            <FormLabel className="sr-only">Shop Image</FormLabel>
+                                            <FormControl>
+                                            <div className="relative w-full h-full">
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={handleImageUpload}
+                                                    className="opacity-0 w-full h-full cursor-pointer"
+                                                    disabled={isUploading}
+                                                />
+                                                <div className="absolute bottom-2 right-2">
+                                                    <Button type="button" size="sm" asChild>
+                                                        <label htmlFor="file-upload">
+                                                            <Upload className="mr-2 h-4 w-4"/>
+                                                            Upload
+                                                        </label>
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )}
+                                    />
+                                </div>
+                            </div>
                              <FormField
                                 control={form.control}
                                 name="shop_name"
@@ -183,7 +255,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                              <FormField control={form.control} name="longitude" render={({ field }) => <input type="hidden" {...field} />} />
                         </div>
                     </div>
-                     <Button type="submit" disabled={isPending}>
+                     <Button type="submit" disabled={isPending || isUploading}>
                         {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
                     </Button>
                 </CardContent>

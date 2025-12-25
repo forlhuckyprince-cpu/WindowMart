@@ -1,4 +1,3 @@
-
 'use client';
 
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -6,7 +5,8 @@ import { useLocation } from '@/hooks/use-location';
 import type { Shop } from '@/lib/types';
 import { useState } from 'react';
 import Map, { Marker, Popup } from 'react-map-gl/maplibre';
-import { Loader2, MapPin } from 'lucide-react';
+import { Loader2, MapPin, Navigation } from 'lucide-react';
+import { Button } from '../ui/button';
 
 type MapViewProps = {
   apiKey: string;
@@ -14,19 +14,39 @@ type MapViewProps = {
 };
 
 export function MapView({ apiKey, shop }: MapViewProps) {
-  const userLocation = useLocation();
+  const { location, loading: locationLoading, getLocation } = useLocation();
   const [showPopup, setShowPopup] = useState(true);
 
   const shopPosition = { lat: shop.latitude!, lng: shop.longitude! };
   const userPosition =
-    userLocation.latitude && userLocation.longitude
-      ? { lat: userLocation.latitude, lng: userLocation.longitude }
+    location?.coords.latitude && location?.coords.longitude
+      ? { lat: location.coords.latitude, lng: location.coords.longitude }
       : null;
 
   const centerPosition = userPosition ? userPosition : shopPosition;
 
+  const handleGetDirections = () => {
+    getLocation({
+        onSuccess: (position) => {
+            const userLat = position.coords.latitude;
+            const userLng = position.coords.longitude;
+            const shopLat = shop.latitude;
+            const shopLng = shop.longitude;
+            const url = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${shopLat},${shopLng}`;
+            window.open(url, '_blank');
+        },
+        onError: (error) => {
+            // If we can't get location, open with destination only
+            const shopLat = shop.latitude;
+            const shopLng = shop.longitude;
+            const url = `https://www.google.com/maps/dir/?api=1&destination=${shopLat},${shopLng}`;
+            window.open(url, '_blank');
+        }
+    })
+  }
+
   return (
-    <div style={{ height: 'calc(100vh - 4rem)', width: '100%' }}>
+    <div className="relative h-[calc(100vh_-_4rem)] w-full">
       <Map
         initialViewState={{
           longitude: centerPosition.lng,
@@ -59,17 +79,24 @@ export function MapView({ apiKey, shop }: MapViewProps) {
         {/* User Marker */}
         {userPosition && (
           <Marker longitude={userPosition.lng} latitude={userPosition.lat}>
-            <MapPin className="h-6 w-6 text-blue-500" fill="currentColor" />
+            <MapPin className="h-8 w-8 text-blue-500" fill="currentColor" />
           </Marker>
         )}
 
-        {userLocation.loading && (
+      </Map>
+       <div className="absolute top-4 right-4 z-10">
+          <Button onClick={handleGetDirections} disabled={locationLoading}>
+              <Navigation className="mr-2 h-4 w-4"/>
+              Get Directions
+          </Button>
+        </div>
+
+      {locationLoading && (
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-background/80 p-4 rounded-lg shadow-lg flex items-center gap-2">
             <Loader2 className="h-5 w-5 animate-spin" />
             <span>Finding you...</span>
           </div>
         )}
-      </Map>
     </div>
   );
 }

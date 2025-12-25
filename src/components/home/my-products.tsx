@@ -1,11 +1,10 @@
-
 'use client';
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useActionState, useEffect, useState, useTransition } from 'react';
-import { ShopWithProducts } from '@/lib/types';
+import { ShopWithProducts, Product } from '@/lib/types';
 import { addProduct, deleteProduct } from '@/lib/actions/products';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -28,9 +27,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, Trash2 } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2, Upload } from 'lucide-react';
 import Image from 'next/image';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -42,83 +40,146 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { uploadImage } from '@/lib/actions/image';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
-  category: z.string().optional(),
+  image_url: z.string().optional(),
 });
-
-type MyProductsProps = {
-  shop: ShopWithProducts;
-};
 
 function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductAdded: () => void }) {
   const [state, dispatch, isPending] = useActionState(addProduct, { status: '', message: '' });
   const { toast } = useToast();
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const form = useForm<z.infer<typeof productSchema>>({
     resolver: zodResolver(productSchema),
-    defaultValues: { name: '', description: '', price: 0, category: '' },
+    defaultValues: { name: '', description: '', price: 0, image_url: '' },
   });
 
   useEffect(() => {
     if (state.status === 'success') {
       toast({ title: 'Success!', description: state.message as string });
       form.reset();
+      setImagePreview(null);
       onProductAdded();
     } else if (state.status === 'error') {
       toast({ variant: 'destructive', title: 'Error', description: state.message as string });
     }
   }, [state, toast, form, onProductAdded]);
   
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImagePreview(URL.createObjectURL(file));
+    setIsUploading(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const result = await uploadImage(formData);
+
+    if (result.status === 'success' && result.url) {
+        form.setValue('image_url', result.url);
+        setImagePreview(result.url);
+        toast({ title: 'Image Uploaded', description: 'Product image is ready to be saved.' });
+    } else {
+        toast({ variant: 'destructive', title: 'Upload Failed', description: result.message });
+        setImagePreview(null); // Revert on failure
+    }
+    setIsUploading(false);
+  }
+
   return (
     <Card>
         <Form {...form}>
             <form action={dispatch}>
                  <input type="hidden" name="shop_id" value={shopId} />
+                 <input type="hidden" name="image_url" value={form.getValues('image_url')} />
                 <CardHeader>
                     <CardTitle>Add a New Product</CardTitle>
                     <CardDescription>Fill in the details to list a new item in your shop.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <FormField
-                        control={form.control}
-                        name="name"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Product Name</FormLabel>
-                            <FormControl><Input placeholder="e.g., Organic Coffee Beans" {...field} /></FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                     <FormField
-                        control={form.control}
-                        name="price"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Price</FormLabel>
-                            <FormControl><Input type="number" step="0.01" placeholder="e.g., 15.99" {...field} /></FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="description"
-                        render={({ field }) => (
-                            <FormItem>
-                            <FormLabel>Description</FormLabel>
-                            <FormControl><Textarea placeholder="Describe your product..." {...field} /></FormControl>
-                            <FormMessage />
-                            </FormItem>
-                        )}
-                    />
+                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                            <FormField
+                                control={form.control}
+                                name="name"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Product Name</FormLabel>
+                                    <FormControl><Input placeholder="e.g., Organic Coffee Beans" {...field} /></FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="price"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Price</FormLabel>
+                                    <FormControl><Input type="number" step="0.01" placeholder="e.g., 15.99" {...field} /></FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="description"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Description</FormLabel>
+                                    <FormControl><Textarea placeholder="Describe your product..." {...field} /></FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                             <FormLabel>Product Image</FormLabel>
+                             <div className="mt-2 aspect-square w-full relative bg-muted rounded-lg flex items-center justify-center">
+                                {imagePreview ? (
+                                    <Image src={imagePreview} alt="Product preview" fill className="object-cover rounded-lg" />
+                                ) : (
+                                    <div className="text-muted-foreground text-sm">No image</div>
+                                )}
+                                {(isUploading) && (
+                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center rounded-lg">
+                                        <Loader2 className="animate-spin text-white" />
+                                    </div>
+                                )}
+                                 <div className="absolute inset-0">
+                                    <div className="relative w-full h-full">
+                                        <input
+                                            id="product-image-upload"
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={handleImageUpload}
+                                            className="opacity-0 w-full h-full cursor-pointer"
+                                            disabled={isUploading}
+                                        />
+                                        <div className="absolute bottom-2 right-2">
+                                            <Button type="button" size="sm" asChild>
+                                                <label htmlFor="product-image-upload">
+                                                    <Upload className="mr-2 h-4 w-4"/>
+                                                    Upload
+                                                </label>
+                                            </Button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </CardContent>
                 <CardFooter>
-                    <Button type="submit" disabled={isPending}>
+                    <Button type="submit" disabled={isPending || isUploading}>
                         {isPending ? <Loader2 className="animate-spin" /> : <PlusCircle />}
                         {isPending ? 'Adding...' : 'Add Product'}
                     </Button>
@@ -163,7 +224,7 @@ export function MyProducts({ shop }: MyProductsProps) {
     )
 }
 
-function ProductCard({ product }: { product: ShopWithProducts['products'][0] }) {
+function ProductCard({ product }: { product: Product }) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
@@ -177,14 +238,16 @@ function ProductCard({ product }: { product: ShopWithProducts['products'][0] }) 
       }
     });
   };
-
-  const productImage = PlaceHolderImages.find(img => img.id.includes('product')) || PlaceHolderImages[1];
   
   return (
      <Card className="overflow-hidden">
         <CardHeader className="p-0">
-            <div className="relative h-48 w-full">
-                <Image src={product.image_url || productImage.imageUrl} alt={product.name} fill className="object-cover" />
+            <div className="relative h-48 w-full bg-muted">
+                {product.image_url ? (
+                    <Image src={product.image_url} alt={product.name} fill className="object-cover" />
+                ) : (
+                    <div className="h-full w-full flex items-center justify-center text-muted-foreground text-sm">No image</div>
+                )}
             </div>
         </CardHeader>
         <CardContent className="p-4">

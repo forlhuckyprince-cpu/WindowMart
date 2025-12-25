@@ -11,6 +11,7 @@ const shopSchema = z.object({
   category: z.string().optional(),
   latitude: z.coerce.number().optional(),
   longitude: z.coerce.number().optional(),
+  image_url: z.string().optional(),
 });
 
 export async function saveShop(prevState: any, formData: FormData) {
@@ -26,7 +27,7 @@ export async function saveShop(prevState: any, formData: FormData) {
   const parsed = shopSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
-    return { status: 'error', message: parsed.error.flatten().fieldErrors };
+    return { status: 'error', message: 'Invalid form data. Please check your entries.' };
   }
 
   const shopData = {
@@ -58,5 +59,6 @@ export async function saveShop(prevState: any, formData: FormData) {
 
   revalidatePath('/home/my-shop');
   revalidatePath('/home');
+  revalidatePath('/shop/.*');
   return { status: 'success', message: 'Shop saved successfully!' };
 }

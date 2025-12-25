@@ -82,6 +82,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          image_url: string | null
           latitude: number | null
           longitude: number | null
           owner_id: string
@@ -92,6 +93,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          image_url?: string | null
           latitude?: number | null
           longitude?: number | null
           owner_id: string
@@ -102,6 +104,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          image_url?: string | null
           latitude?: number | null
           longitude?: number | null
           owner_id?: string

@@ -9,7 +9,7 @@ const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
-  category: z.string().optional(),
+  image_url: z.string().optional(),
   shop_id: z.string(),
 });
 
@@ -86,4 +86,3 @@ export async function deleteProduct(productId: string) {
     revalidatePath(`/shop/${product.shop_id}`);
     return { status: 'success', message: 'Product deleted.' };
 }
-

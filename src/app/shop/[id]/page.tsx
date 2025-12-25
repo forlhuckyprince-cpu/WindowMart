@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { MapPin, ShoppingBag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ShopWithProducts } from '@/lib/types';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -31,12 +30,16 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
     notFound();
   }
   
-  const shopImage = PlaceHolderImages[0];
-  
   return (
     <div className="container mx-auto py-8">
-      <div className="relative h-64 md:h-80 rounded-lg overflow-hidden mb-8 shadow-lg">
-          <Image src={shopImage.imageUrl} alt={shop.shop_name} fill className="object-cover" data-ai-hint="storefront" />
+      <div className="relative h-64 md:h-80 rounded-lg overflow-hidden mb-8 shadow-lg bg-muted">
+          {shop.image_url ? (
+            <Image src={shop.image_url} alt={shop.shop_name} fill className="object-cover" />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                <ShoppingBag className="w-16 h-16"/>
+            </div>
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           <div className="absolute bottom-0 left-0 p-8">
               <h1 className="text-4xl md:text-5xl font-bold text-white">{shop.shop_name}</h1>
@@ -50,12 +53,17 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
              {shop.products.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                     {shop.products.map(product => {
-                        const productImage = PlaceHolderImages.find(img => img.id.includes('product')) || PlaceHolderImages[1];
                         return (
                              <Card key={product.id} className="overflow-hidden">
                                 <CardHeader className="p-0">
-                                    <div className="relative h-48 w-full">
-                                        <Image src={product.image_url || productImage.imageUrl} alt={product.name} fill className="object-cover" data-ai-hint="product item" />
+                                    <div className="relative h-48 w-full bg-muted">
+                                        {product.image_url ? (
+                                            <Image src={product.image_url} alt={product.name} fill className="object-cover" />
+                                        ) : (
+                                           <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                                                <ShoppingBag className="w-10 h-10"/>
+                                           </div>
+                                        )}
                                     </div>
                                 </CardHeader>
                                 <CardContent className="p-4">

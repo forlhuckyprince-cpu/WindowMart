@@ -13,7 +13,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { Shop } from '@/lib/types';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 type ShopCardProps = {
   shop: Shop & { distance: number };
@@ -21,19 +20,23 @@ type ShopCardProps = {
 };
 
 export function ShopCard({ shop, showDistance }: ShopCardProps) {
-  const image = PlaceHolderImages[Math.floor(Math.random() * PlaceHolderImages.length)];
   
   return (
     <Card className="overflow-hidden flex flex-col h-full shadow-md hover:shadow-xl transition-shadow duration-300">
       <CardHeader className="p-0">
-        <div className="relative h-48 w-full">
-          <Image
-            src={image.imageUrl}
-            alt={shop.shop_name}
-            fill
-            className="object-cover"
-            data-ai-hint="storefront commercial"
-          />
+        <div className="relative h-48 w-full bg-muted">
+          {shop.image_url ? (
+             <Image
+                src={shop.image_url}
+                alt={shop.shop_name}
+                fill
+                className="object-cover"
+              />
+          ) : (
+            <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+              <ShoppingBag className="h-12 w-12" />
+            </div>
+          )}
         </div>
       </CardHeader>
       <CardContent className="p-4 flex-grow">
