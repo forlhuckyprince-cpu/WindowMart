@@ -152,9 +152,10 @@ export function ConsumerDashboard() {
   }, [user, getLocation]);
 
   const categories = useMemo(() => {
-    const cats = new Set(shops.map((shop) => shop.category).filter(Boolean));
+    const allItems = searchType === 'shops' ? shops : products.map(p => p.shops).filter(Boolean);
+    const cats = new Set(allItems.map((item) => item?.category).filter(Boolean));
     return ['all', ...Array.from(cats)] as string[];
-  }, [shops]);
+  }, [shops, products, searchType]);
   
   const filteredShops = useMemo(() => {
     return shops.filter(shop => {
@@ -174,69 +175,68 @@ export function ConsumerDashboard() {
 
   return (
     <div className="container mx-auto py-8">
-        <div className="bg-primary/10 p-4 rounded-lg mb-8">
-            <div className="relative">
+        <div className="bg-primary/10 p-4 rounded-lg mb-8 flex flex-col md:flex-row items-center gap-4">
+            <div className="relative flex-grow w-full">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-primary/80" />
                 <Input 
-                    placeholder={`Search for a ${searchType === 'shops' ? 'shop' : 'product'}...`} 
-                    className="pl-10 bg-background rounded-full placeholder:text-center" 
+                    placeholder={`Search for ${searchType}...`} 
+                    className="pl-10 bg-background rounded-full placeholder:text-center w-full" 
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                 />
             </div>
-        </div>
-      <div className="mb-8 space-y-4">
-        <div className="flex flex-wrap items-center gap-4">
-             <RadioGroup 
-                defaultValue="shops" 
-                className="flex items-center space-x-1 bg-muted p-1 rounded-lg"
-                onValueChange={(value: 'shops' | 'products') => setSearchType(value)}
-                value={searchType}
-              >
-                <RadioGroupItem value="shops" id="shops" className="sr-only" />
-                <Label 
-                    htmlFor="shops" 
-                    className="px-3 py-1.5 text-sm rounded-md cursor-pointer data-[state=checked]:bg-background data-[state=checked]:shadow-sm data-[state=checked]:font-semibold data-[state=checked]:text-foreground"
-                    data-state={searchType === 'shops' ? 'checked' : 'unchecked'}
+            <div className="flex-shrink-0">
+                <RadioGroup 
+                    defaultValue="shops" 
+                    className="flex items-center space-x-1 bg-primary/20 p-1 rounded-full"
+                    onValueChange={(value: 'shops' | 'products') => setSearchType(value)}
+                    value={searchType}
                 >
-                    Shops
-                </Label>
-                
-                <RadioGroupItem value="products" id="products" className="sr-only" />
-                <Label 
-                    htmlFor="products" 
-                    className="px-3 py-1.5 text-sm rounded-md cursor-pointer data-[state=checked]:bg-background data-[state=checked]:shadow-sm data-[state=checked]:font-semibold data-[state=checked]:text-foreground"
-                    data-state={searchType === 'products' ? 'checked' : 'unchecked'}
-                >
-                    Products
-                </Label>
-            </RadioGroup>
-        
-            <Select onValueChange={setSelectedCategory} defaultValue="all">
-                <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0 shrink">
-                    <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent>
-                    {categories.map(category => (
-                        <SelectItem key={category} value={category} className="capitalize">
-                            {category}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            {searchType === 'shops' && (
-                <Button onClick={sortShopsByDistance} disabled={locationLoading || !user} variant="outline" className="w-auto flex-grow sm:flex-grow-0">
-                    {locationLoading && <Loader2 className="animate-spin" />}
-                    Sort by Distance
-                </Button>
-            )}
-            <Button asChild variant="outline" size="icon" className="w-10">
-                <Link href="/home/shops-map">
-                    <MapIcon className="h-4 w-4"/>
-                    <span className="sr-only">View all on map</span>
-                </Link>
-            </Button>
+                    <RadioGroupItem value="shops" id="shops" className="sr-only" />
+                    <Label 
+                        htmlFor="shops" 
+                        className="px-4 py-1.5 text-sm rounded-full cursor-pointer data-[state=checked]:bg-background data-[state=checked]:shadow-sm data-[state=checked]:font-semibold data-[state=checked]:text-foreground"
+                        data-state={searchType === 'shops' ? 'checked' : 'unchecked'}
+                    >
+                        Shops
+                    </Label>
+                    
+                    <RadioGroupItem value="products" id="products" className="sr-only" />
+                    <Label 
+                        htmlFor="products" 
+                        className="px-4 py-1.5 text-sm rounded-full cursor-pointer data-[state=checked]:bg-background data-[state=checked]:shadow-sm data-[state=checked]:font-semibold data-[state=checked]:text-foreground"
+                        data-state={searchType === 'products' ? 'checked' : 'unchecked'}
+                    >
+                        Products
+                    </Label>
+                </RadioGroup>
+            </div>
         </div>
+      <div className="mb-8 flex flex-wrap items-center gap-4">
+          <Select onValueChange={setSelectedCategory} defaultValue="all">
+              <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0 shrink">
+                  <SelectValue placeholder="All Categories" />
+              </SelectTrigger>
+              <SelectContent>
+                  {categories.map(category => (
+                      <SelectItem key={category} value={category} className="capitalize">
+                          {category}
+                      </SelectItem>
+                  ))}
+              </SelectContent>
+          </Select>
+          {searchType === 'shops' && (
+              <Button onClick={sortShopsByDistance} disabled={locationLoading || !user} variant="outline" className="w-auto flex-grow sm:flex-grow-0">
+                  {locationLoading && <Loader2 className="animate-spin" />}
+                  Sort by Distance
+              </Button>
+          )}
+          <Button asChild variant="outline" className="w-auto flex-grow sm:flex-grow-0">
+              <Link href="/home/shops-map">
+                  <MapIcon className="mr-2 h-4 w-4"/>
+                  Map
+              </Link>
+          </Button>
       </div>
       
       {loading ? (
@@ -273,3 +273,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
