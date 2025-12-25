@@ -47,8 +47,7 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
-  const [state, dispatch] = useActionState(formAction, { status: '', message: '' });
-  const [isPending, setIsPending] = useState(false);
+  const [state, dispatch, isPending] = useActionState(formAction, { status: '', message: '' });
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
@@ -64,6 +63,8 @@ export function AuthForm({ mode }: AuthFormProps) {
       });
     } else if (state?.status === 'success' && mode === 'signup') {
         router.push(`/login?message=${encodeURIComponent(state.message)}`);
+    } else if (state?.status === 'success' && mode === 'login') {
+        router.push('/home?login_success=true');
     }
   }, [state, toast, router, mode]);
 
@@ -89,10 +90,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   
   const isSeller = role === 'retailer' || role === 'wholesaler';
 
-  const onSubmit = async (data: FormData) => {
-    setIsPending(true);
-    await dispatch(data);
-    setIsPending(false);
+  const onSubmit = (data: z.infer<typeof formSchema>) => {
+    const formData = new FormData();
+    for (const key in data) {
+        formData.append(key, (data as any)[key]);
+    }
+    dispatch(formData);
   }
 
   return (
@@ -109,7 +112,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       </CardHeader>
       
         <Form {...form}>
-          <form action={onSubmit}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
               {mode === 'signup' && (
                   <FormField

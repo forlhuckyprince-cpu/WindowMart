@@ -20,7 +20,7 @@ export async function login(prevState: any, formData: FormData) {
 
   if (!parsed.success) {
     const errorMessage = parsed.error.issues.map(issue => issue.message).join(' ');
-    return { message: errorMessage };
+    return { status: 'error', message: errorMessage };
   }
 
   const { email, password } = parsed.data;
@@ -32,12 +32,12 @@ export async function login(prevState: any, formData: FormData) {
 
   if (error) {
     if (error.message.includes('Invalid login credentials')) {
-      return { message: 'The email or password you entered is incorrect. Please try again.' };
+      return { status: 'error', message: 'The email or password you entered is incorrect. Please try again.' };
     }
-    return { message: error.message };
+    return { status: 'error', message: error.message };
   }
 
-  redirect('/home?login_success=true');
+  return { status: 'success' };
 }
 
 export async function signup(prevState: any, formData: FormData) {
