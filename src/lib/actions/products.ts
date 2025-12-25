@@ -65,7 +65,6 @@ export async function addProduct(prevState: any, formData: FormData) {
     if (imageFiles && imageFiles.length > 0) {
         for (const image of imageFiles) {
             const fileExt = image.name.split('.').pop();
-            // Unique file path using product ID
             const filePath = `${user.id}/${newProduct.id}/${Date.now()}.${fileExt}`;
             
             const { error: uploadError } = await supabase.storage
@@ -73,15 +72,12 @@ export async function addProduct(prevState: any, formData: FormData) {
                 .upload(filePath, image);
 
             if (uploadError) {
-                // If upload fails, it's best to inform the user. The product entry was created, but without an image.
                 console.error('Product image upload failed:', uploadError);
-                // We can continue and save the product without this image, or return an error.
-                // For now, let's return an error to keep it simple.
                 return { status: 'error', message: `Image upload failed: ${uploadError.message}`};
             }
             
             const { data: urlData } = supabase.storage.from('products').getPublicUrl(filePath);
-            imageUrls.push(urlData.publicUrl);
+            imageUrls.push(`${urlData.publicUrl}?t=${new Date().getTime()}`);
         }
 
         // Now update the product with the image URLs
@@ -92,7 +88,6 @@ export async function addProduct(prevState: any, formData: FormData) {
 
         if (imageUpdateError) {
             console.error('Error updating product with images:', imageUpdateError);
-            // The product was created, but images couldn't be linked.
             return { status: 'error', message: 'Product was created, but failed to save images.' };
         }
     }
