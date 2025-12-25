@@ -22,16 +22,18 @@ async function getShop(id: string): Promise<ShopWithDetails | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('shops')
-    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles(*), favorites(user_id)')
+    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles:owner_id(*), favorites(user_id)')
     .eq('id', id)
     .maybeSingle();
 
   if (error) {
     console.error('Error fetching shop:', error);
+    // Return null or handle error as appropriate
+    return null;
   }
   
   if (!data) {
-    return null;
+    notFound();
   }
   
   // Supabase types can be tricky. We manually cast here.
