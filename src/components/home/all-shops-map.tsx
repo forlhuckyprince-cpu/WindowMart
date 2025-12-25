@@ -234,7 +234,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                 longitude={feature.geometry.coordinates[0]}
                 latitude={feature.geometry.coordinates[1]}
             >
-                <MapPin className="h-6 w-6 text-primary fill-primary/20" />
+                <MapPin className="h-8 w-8 text-primary fill-primary/20" />
             </Marker>
         ))}
 
