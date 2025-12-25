@@ -49,6 +49,14 @@ function ReviewForm({ shopId, onReviewSubmitted }: { shopId: string, onReviewSub
       toast({ variant: 'destructive', title: 'Error', description: state.message as string });
     }
   }, [state, toast, form, onReviewSubmitted]);
+  
+  const handleFormSubmit = (data: z.infer<typeof reviewSchema>) => {
+    const formData = new FormData();
+    formData.append('shop_id', shopId);
+    formData.append('rating', data.rating.toString());
+    formData.append('comment', data.comment || '');
+    dispatch(formData);
+  }
 
   return (
     <Card>
@@ -58,8 +66,7 @@ function ReviewForm({ shopId, onReviewSubmitted }: { shopId: string, onReviewSub
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form action={dispatch} className="space-y-4">
-            <input type="hidden" name="shop_id" value={shopId} />
+          <form onSubmit={form.handleSubmit(handleFormSubmit)} className="space-y-4">
             <FormField
               control={form.control}
               name="rating"
@@ -67,21 +74,24 @@ function ReviewForm({ shopId, onReviewSubmitted }: { shopId: string, onReviewSub
                 <FormItem>
                   <FormLabel>Your Rating</FormLabel>
                   <FormControl>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <Star
-                          key={star}
-                          className={cn(
-                            'h-8 w-8 cursor-pointer transition-colors',
-                            (hoveredRating >= star || currentRating >= star)
-                              ? 'text-yellow-400 fill-yellow-400'
-                              : 'text-gray-300'
-                          )}
-                          onMouseEnter={() => setHoveredRating(star)}
-                          onMouseLeave={() => setHoveredRating(0)}
-                          onClick={() => field.onChange(star)}
-                        />
-                      ))}
+                    <div>
+                        <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                            <Star
+                            key={star}
+                            className={cn(
+                                'h-8 w-8 cursor-pointer transition-colors',
+                                (hoveredRating >= star || currentRating >= star)
+                                ? 'text-yellow-400 fill-yellow-400'
+                                : 'text-gray-300'
+                            )}
+                            onMouseEnter={() => setHoveredRating(star)}
+                            onMouseLeave={() => setHoveredRating(0)}
+                            onClick={() => field.onChange(star)}
+                            />
+                        ))}
+                        </div>
+                        <input type="hidden" {...field} />
                     </div>
                   </FormControl>
                   <FormMessage />
