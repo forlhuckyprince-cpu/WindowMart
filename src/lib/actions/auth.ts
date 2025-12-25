@@ -202,7 +202,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     const { avatar, ...profileData } = parsed.data;
-    let updatePayload: any = { ...profileData };
+    const updatePayload: { [key: string]: any } = { ...profileData };
 
     // Username uniqueness check
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
@@ -222,7 +222,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
         const supabaseAdmin = createAdminClient();
         const fileExt = avatar.name.split('.').pop();
         const filePath = `${user.id}/avatar.${fileExt}`;
-
+        
         const buffer = Buffer.from(await avatar.arrayBuffer());
 
         const { error: uploadError } = await supabaseAdmin.storage
