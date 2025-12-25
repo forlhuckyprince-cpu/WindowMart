@@ -23,29 +23,6 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const { location: userLocation, getLocation, loading: locationLoading } = useLocation();
   const router = useRouter();
 
-  useEffect(() => {
-    // Automatically get location when map loads.
-    getLocation({
-        onError: (error, tryAgain) => {
-            // Only show toast if permission wasn't denied, as that's a user choice.
-            if (error.code !== error.PERMISSION_DENIED) {
-                 toast({
-                    variant: 'destructive',
-                    title: 'Location Error',
-                    description: 'Could not get your location.',
-                    action: (
-                        <Button onClick={tryAgain} disabled={locationLoading}>
-                            {locationLoading ? <Loader2 className="animate-spin" /> : null}
-                            Try Again
-                        </Button>
-                    ),
-                    duration: 10000 // Give user time to click
-                });
-            }
-        }
-    });
-  }, [getLocation, locationLoading]); // Add locationLoading to re-render toast with loader
-
   const handleMapClick = (e: MapLayerMouseEvent) => {
     // Clicks on the map canvas itself are not used to open popups.
     // Popups are opened by clicking the markers directly.

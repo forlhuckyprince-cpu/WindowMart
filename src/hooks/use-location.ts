@@ -24,27 +24,30 @@ export function useLocation() {
     
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       console.error(geoError.message);
-      setError(geoError);
-      options?.onError?.(geoError, () => getLocation(options));
+      if(options?.onError) {
+        options.onError(geoError, () => getLocation(options));
+      }
       return;
     }
     
     setLoading(true);
     setError(null);
 
-    const tryAgain = () => getLocation(options);
-
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocation(position);
         setLoading(false);
-        options?.onSuccess?.(position);
+        if(options?.onSuccess) {
+            options.onSuccess(position);
+        }
       },
       (geoError) => {
         setError(geoError);
         setLoading(false);
         console.error("Geolocation error:", geoError);
-        options?.onError?.(geoError, tryAgain);
+        if(options?.onError) {
+            options.onError(geoError, () => getLocation(options));
+        }
       },
       {
         enableHighAccuracy: true,
@@ -56,5 +59,3 @@ export function useLocation() {
 
   return { getLocation, loading, location, error };
 }
-
-    
