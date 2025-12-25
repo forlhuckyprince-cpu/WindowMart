@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
+import { createAdminClient } from '@/lib/supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -102,10 +103,14 @@ const completeProfileSchema = z.object({
 
 export async function completeProfile(prevState: any, formData: FormData) {
     const supabase = createClient();
+    
+    // The user has just verified their email, so they are now logged in.
     const { data: { user } } = await supabase.auth.getUser();
 
+    // Although the user is now logged in, we double-check just in case.
     if (!user) {
-        return { status: 'error', message: 'You must be logged in to complete your profile.' };
+        // This case is unlikely but good to handle.
+        return { status: 'error', message: 'User not found. Please try logging in again.' };
     }
 
     const parsed = completeProfileSchema.safeParse(Object.fromEntries(formData));
@@ -117,38 +122,20 @@ export async function completeProfile(prevState: any, formData: FormData) {
 
     const { username, role, phone, public_email } = parsed.data;
 
-    const { data: existingProfile } = await supabase.from('profiles').select('username').eq('username', username).single();
+    const { data: existingProfile } = await supabase.from('profiles').select('username').eq('username', username).not('id', 'eq', user.id).single();
     if (existingProfile) {
         return { status: 'error', message: 'This username is already taken. Please choose another one.' };
     }
     
-    // Since RLS is disabled, we can now just update the profile record directly.
-    // The `handle_new_user` trigger in the database should have already created a
-    // profile entry with the user's ID.
+    // The `handle_new_user` trigger already created a profile row, so we just update it.
     const { error } = await supabase
         .from('profiles')
-        .update({ username, role, phone, public_email, id: user.id })
+        .update({ username, role, phone, public_email })
         .eq('id', user.id);
     
     if (error) {
-        // If the update fails (e.g., the trigger didn't run and no row exists),
-        // we can try to insert it as a fallback.
-        if (error.code === 'PGRST204') { // PostgREST error for "No rows found"
-             const { error: insertError } = await supabase.from('profiles').insert({
-                id: user.id,
-                username,
-                role,
-                phone,
-                public_email
-             });
-             if (insertError) {
-                console.error("Error inserting profile:", insertError);
-                return { status: 'error', message: 'Could not save your profile. Please try again.' };
-             }
-        } else {
-            console.error("Error updating profile:", error);
-            return { status: 'error', message: 'Could not save your profile. Please try again.' };
-        }
+        console.error("Error updating profile:", error);
+        return { status: 'error', message: 'Could not save your profile. Please try again.' };
     }
 
     redirect('/home');
