@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -187,7 +186,6 @@ export function ConsumerDashboard() {
         </div>
       <div className="mb-8 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <h1 className="text-2xl font-bold tracking-tight">Discover</h1>
              <div className="flex items-center space-x-2">
                 <Store />
                 <Switch 
