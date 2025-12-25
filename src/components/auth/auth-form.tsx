@@ -63,8 +63,6 @@ export function AuthForm({ mode }: AuthFormProps) {
       });
     } else if (state?.status === 'success' && mode === 'signup') {
         router.push(`/login?message=${encodeURIComponent(state.message)}`);
-    } else if (state?.status === 'success' && mode === 'login') {
-        router.push('/home?login_success=true');
     }
   }, [state, toast, router, mode]);
 
