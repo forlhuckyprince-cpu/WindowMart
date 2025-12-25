@@ -68,6 +68,9 @@ export async function signup(prevState: any, formData: FormData) {
   
   const redirectURL = `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`;
 
+  // This function now ONLY handles signing up the user with Supabase auth.
+  // The database trigger "on_auth_user_created" will automatically create the
+  // corresponding row in the public.profiles table.
   const { data, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
@@ -84,26 +87,16 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: `Could not authenticate user: ${signUpError.message}` };
   }
   
+  // This case handles when a user tries to sign up with an email that already exists but isn't confirmed yet.
+  // Supabase sends a new confirmation email in this case.
   if (data.user && data.user.identities && data.user.identities.length === 0) {
-    return { status: 'error', message: 'A user with this email is already registered. Please check your email to verify your account or try logging in.' };
+    return { status: 'error', message: 'A user with this email already exists. Please check your email to verify your account or try logging in.' };
   }
 
   if (!data.user) {
       return { status: 'error', message: 'User was not created. Please try again.' };
   }
-
-  // Directly insert into the public profiles table.
-  // This is now allowed because RLS has been disabled.
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .insert({ id: data.user.id });
-
-  if (profileError) {
-    console.error('Database error saving new user:', profileError);
-    // Even if this fails, we don't want to block the user from seeing the "check your email" message.
-    // The core issue is creating the auth user, which succeeded.
-  }
-
+  
   return { status: 'success', message: 'Check your email to continue the sign up process' };
 }
 
@@ -264,7 +257,5 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
-
-    
 
     
