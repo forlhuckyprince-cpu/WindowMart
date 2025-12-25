@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef } from 'react';
@@ -24,7 +25,7 @@ const clusterLayer: LayerProps = {
     'circle-color': [
       'step',
       ['get', 'point_count'],
-      'hsl(var(--primary))',
+      'hsl(231, 48%, 48%)', // Replaced hsl(var(--primary))
       10,
       '#f28cb1',
       20,
@@ -45,7 +46,7 @@ const clusterCountLayer: LayerProps = {
     'text-size': 12,
   },
   paint: {
-      'text-color': 'hsl(var(--primary-foreground))'
+      'text-color': 'hsl(0, 0%, 98%)' // Replaced hsl(var(--primary-foreground))
   }
 };
 
@@ -55,7 +56,7 @@ const unclusteredPointLayer: LayerProps = {
   source: 'shops',
   filter: ['!', ['has', 'point_count']],
   paint: {
-    'circle-color': 'hsl(var(--primary))',
+    'circle-color': 'hsl(231, 48%, 48%)', // Replaced hsl(var(--primary))
     'circle-radius': 8,
     'circle-stroke-width': 2,
     'circle-stroke-color': '#fff',
