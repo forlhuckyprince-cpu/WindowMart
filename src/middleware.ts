@@ -1,3 +1,4 @@
+
 import { type NextRequest, NextResponse } from 'next/server';
 import { createMiddlewareClient } from '@/lib/supabase/server';
 
@@ -5,57 +6,47 @@ export async function middleware(request: NextRequest) {
   const { supabase, response } = createMiddlewareClient(request);
 
   // Refresh session if expired - this will refresh the token and update the cookie
-  await supabase.auth.getSession();
+  const { data: { session } } = await supabase.auth.getSession();
 
   const { pathname } = request.nextUrl;
   
   // --- Define Route Categories ---
-
-  // 1. Auth routes are for logging in and signing up.
   const authRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
-
-  // 2. Protected routes that require a user to be logged in.
-  const protectedRoutes = [
-    '/home', 
-    '/shop', 
-    '/map',
-    '/dashboard' // Legacy, will be redirected
-  ];
-
-  // --- Middleware Logic ---
-
+  const protectedRoutes = ['/home', '/shop', '/map'];
   const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
   const isRoot = pathname === '/';
 
-  // Allow access to the root page (landing page)
-  if (isRoot) {
-    return response;
-  }
-  
-  const { data: { session } } = await supabase.auth.getSession();
-
-  if (session) {
-    // If user is logged in, redirect them from auth routes to home
-    if (isAuthRoute) {
-        return NextResponse.redirect(new URL('/home', request.url));
+  if (!session) {
+    // If user is not logged in:
+    // Allow access to the root landing page.
+    if (isRoot) {
+      return response;
     }
-     // Redirect from old dashboard to new home structure
-    if (pathname.startsWith('/dashboard')) {
-        const newPath = pathname.replace('/dashboard', '/home');
-        return NextResponse.redirect(new URL(newPath, request.url));
-    }
-
-  } else {
-    // If user is NOT logged in and tries to access a protected route, redirect to login
+    // If they try to access a protected route, redirect them to login.
     if (isProtectedRoute) {
         const redirectUrl = new URL('/login', request.url);
         redirectUrl.searchParams.set('next', pathname); // Remember where they wanted to go
         return NextResponse.redirect(redirectUrl);
     }
+  } else {
+    // If user is logged in:
+    // Redirect them from auth routes to the main app dashboard.
+    if (isAuthRoute) {
+        return NextResponse.redirect(new URL('/home', request.url));
+    }
+    // If they visit the root landing page, redirect them into the app.
+    if (isRoot) {
+        return NextResponse.redirect(new URL('/home', request.url));
+    }
+    // Legacy dashboard redirect
+    if (pathname.startsWith('/dashboard')) {
+        const newPath = pathname.replace('/dashboard', '/home');
+        return NextResponse.redirect(new URL(newPath, request.url));
+    }
   }
 
-  // Allow access to all other routes (e.g. public API endpoints if any are added)
+  // Allow all other paths (e.g., public API routes, static assets)
   return response;
 }
 
