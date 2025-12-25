@@ -49,6 +49,8 @@ function AvatarForm({ profile }: { profile: Profile }) {
     defaultValues: { avatar: undefined }
   });
 
+  const { ref: fileInputRef, ...rest } = form.register("avatar");
+
   useEffect(() => {
     if (state.status === 'success') {
       toast({ title: 'Success!', description: state.message as string });
@@ -61,13 +63,13 @@ function AvatarForm({ profile }: { profile: Profile }) {
     const file = event.target.files?.[0];
     if (file) {
       setImagePreview(URL.createObjectURL(file));
-      form.setValue('avatar', file);
+      // Manually trigger form's onChange for the field
+      form.setValue('avatar', file, { shouldValidate: true });
     }
   };
 
   return (
-    <Form {...form}>
-      <form action={dispatch} className="space-y-4">
+    <form action={dispatch} className="space-y-4">
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20 border-2 border-primary">
             <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
@@ -75,37 +77,33 @@ function AvatarForm({ profile }: { profile: Profile }) {
               {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
             </AvatarFallback>
           </Avatar>
-           <FormField
-            control={form.control}
-            name="avatar"
-            render={({ field }) => (
-                <FormItem>
-                    <FormControl>
-                        <Button type="button" variant="outline" asChild>
-                           <label htmlFor="avatar-upload" className="cursor-pointer">
-                            Choose Image
-                            <Input
-                                id="avatar-upload"
-                                type="file"
-                                accept="image/*"
-                                className="sr-only"
-                                onChange={handleFileChange}
-                                name="avatar"
-                            />
-                           </label>
-                        </Button>
-                    </FormControl>
-                    <FormMessage />
-                </FormItem>
-            )}
-           />
+           
+            <FormItem>
+                <FormControl>
+                    <Button type="button" variant="outline" asChild>
+                       <label htmlFor="avatar-upload" className="cursor-pointer">
+                        Choose Image
+                        <Input
+                            id="avatar-upload"
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            {...rest}
+                            ref={fileInputRef}
+                            onChange={handleFileChange}
+                        />
+                       </label>
+                    </Button>
+                </FormControl>
+                <FormMessage>{form.formState.errors.avatar?.message}</FormMessage>
+            </FormItem>
+         
           <Button type="submit" disabled={isPending || !form.formState.isValid}>
             {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
             Upload Picture
           </Button>
         </div>
       </form>
-    </Form>
   )
 }
 
@@ -273,5 +271,3 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
     </Card>
   );
 }
-
-    
