@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm, useFieldArray } from 'react-hook-form';
+import { useForm, useFieldArray, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useActionState, useEffect, useState, useTransition } from 'react';
@@ -50,11 +50,12 @@ const productSchema = z.object({
   images: z.array(z.instanceof(File)).max(3, 'You can upload a maximum of 3 images.').optional(),
 });
 
-type MyProductsProps = {
-  shop: ShopWithProducts;
-};
+type AddProductFormProps = { 
+  shopId: string;
+  onProductAdded: () => void;
+}
 
-function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductAdded: () => void }) {
+function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
   const [state, dispatch, isPending] = useActionState(addProduct, { status: '', message: '' });
   const { toast } = useToast();
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -82,20 +83,23 @@ function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductA
   
   const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
-    if (!files || (fields.length + files.length) > 3) {
+    if (!files) return;
+    
+    const currentAndNewFiles = fields.length + files.length;
+    if (currentAndNewFiles > 3) {
         toast({ variant: 'destructive', title: 'Too many images', description: 'You can upload a maximum of 3 images.'});
         return;
     };
 
-    const newPreviews: string[] = [];
-    for (const file of Array.from(files)) {
-        append(file);
-        newPreviews.push(URL.createObjectURL(file));
-    }
+    const newFiles = Array.from(files);
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+
+    newFiles.forEach(file => append(file));
     setImagePreviews(prev => [...prev, ...newPreviews]);
   }
   
   const removeImage = (index: number) => {
+    URL.revokeObjectURL(imagePreviews[index]); // Clean up memory
     remove(index);
     setImagePreviews(previews => previews.filter((_, i) => i !== index));
   }
@@ -158,29 +162,30 @@ function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductA
                                     </div>
                                 ))}
                                 {fields.length < 3 && (
-                                     <FormField
-                                        control={form.control}
-                                        name="images"
-                                        render={({ field }) => (
-                                        <FormItem>
-                                            <FormControl>
-                                                <div className="aspect-square w-full relative bg-muted rounded-lg flex items-center justify-center">
-                                                    <div className="text-muted-foreground text-sm text-center p-2">
-                                                        Add Image(s)
-                                                    </div>
-                                                    <Input
-                                                        type="file"
-                                                        accept="image/*"
-                                                        multiple
-                                                        onChange={handleImageChange}
-                                                        className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
-                                                        />
+                                     <FormItem>
+                                        <FormControl>
+                                            <label htmlFor="product-images-upload" className="aspect-square w-full relative bg-muted rounded-lg flex items-center justify-center cursor-pointer">
+                                                <div className="text-muted-foreground text-sm text-center p-2">
+                                                    Add Image(s)
                                                 </div>
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                        )}
-                                    />
+                                                <Controller
+                                                    control={form.control}
+                                                    name="images"
+                                                    render={({ field }) => (
+                                                        <Input
+                                                            id="product-images-upload"
+                                                            type="file"
+                                                            accept="image/*"
+                                                            multiple
+                                                            className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
+                                                            onChange={handleImageChange}
+                                                        />
+                                                    )}
+                                                />
+                                            </label>
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
                                 )}
                             </div>
                             <FormDescription>You can upload up to 3 images.</FormDescription>
@@ -188,8 +193,8 @@ function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductA
                     </div>
                 </CardContent>
                 <CardFooter>
-                    <Button type="submit" disabled={isPending}>
-                        {isPending ? <Loader2 className="animate-spin" /> : <PlusCircle />}
+                    <Button type="submit" disabled={isPending || !form.formState.isValid}>
+                        {isPending ? <Loader2 className="animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
                         {isPending ? 'Adding...' : 'Add Product'}
                     </Button>
                 </CardFooter>
@@ -284,7 +289,7 @@ function ProductCard({ product }: { product: Product }) {
              <AlertDialog>
                 <AlertDialogTrigger asChild>
                     <Button variant="destructive" size="sm" className="w-full" disabled={isPending}>
-                        {isPending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+                        {isPending ? <Loader2 className="animate-spin" /> : <Trash2 className="mr-2 h-4 w-4" />}
                         {isPending ? 'Deleting...' : 'Delete'}
                     </Button>
                 </AlertDialogTrigger>

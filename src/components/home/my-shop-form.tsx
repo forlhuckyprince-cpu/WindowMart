@@ -50,7 +50,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
   const initialCenter =
     shop?.latitude && shop?.longitude
       ? { lat: shop.latitude, lng: shop.longitude }
-      : { lat: 37.7749, lng: -122.4194 };
+      : { lat: 5.6037, lng: -0.1870 }; // Default to Accra
   
   const [location, setLocation] = useState(initialCenter);
 
@@ -60,8 +60,8 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
       shop_name: shop?.shop_name || '',
       description: shop?.description || '',
       category: shop?.category || '',
-      latitude: shop?.latitude || initialCenter.lat,
-      longitude: shop?.longitude || initialCenter.lng,
+      latitude: shop?.latitude || undefined,
+      longitude: shop?.longitude || undefined,
       image: undefined,
     },
   });
@@ -72,6 +72,9 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
         title: 'Success!',
         description: state.message as string,
       });
+      if (state.imageUrl) {
+        setImagePreview(state.imageUrl);
+      }
     } else if (state.status === 'error') {
       toast({
         variant: 'destructive',
@@ -102,12 +105,14 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
     })
   }
   
-  const handleImagePreview = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
         setImagePreview(URL.createObjectURL(file));
+        form.setValue('image', file, { shouldValidate: true });
     } else {
         setImagePreview(shop?.image_url || null);
+        form.setValue('image', undefined);
     }
   }
   
@@ -125,45 +130,38 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                 <CardContent className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-6">
-                           <FormField
-                              control={form.control}
-                              name="image"
-                              render={({ field }) => (
-                                <FormItem>
-                                  <FormLabel>Shop Image</FormLabel>
-                                  <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
-                                      {imagePreview ? (
-                                          <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
-                                      ) : (
-                                          <div className="text-muted-foreground text-sm">No image</div>
-                                      )}
-                                      <div className="absolute inset-0">
-                                          <div className="relative w-full h-full">
+                           <FormItem>
+                              <FormLabel>Shop Image</FormLabel>
+                              <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
+                                  {imagePreview ? (
+                                      <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
+                                  ) : (
+                                      <div className="text-muted-foreground text-sm">No image</div>
+                                  )}
+                                  <div className="absolute inset-0">
+                                      <div className="relative w-full h-full">
+                                            <div className="absolute bottom-2 right-2">
+                                              <Button type="button" size="sm" asChild>
+                                                  <label htmlFor="shop-image-upload" className="cursor-pointer">
+                                                      <Upload className="mr-2 h-4 w-4"/>
+                                                      Upload
+                                                  </label>
+                                              </Button>
+                                            </div>
+                                            <FormControl>
                                                 <Input
                                                     id="shop-image-upload"
                                                     type="file"
                                                     accept="image/*"
                                                     className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
-                                                    onChange={(e) => {
-                                                        field.onChange(e.target.files ? e.target.files[0] : null);
-                                                        handleImagePreview(e);
-                                                    }}
+                                                    {...form.register('image', { onChange: handleImageChange })}
                                                 />
-                                              <div className="absolute bottom-2 right-2">
-                                                  <Button type="button" size="sm" asChild>
-                                                      <label htmlFor="shop-image-upload" className="cursor-pointer">
-                                                          <Upload className="mr-2 h-4 w-4"/>
-                                                          Upload
-                                                      </label>
-                                                  </Button>
-                                              </div>
-                                          </div>
+                                            </FormControl>
                                       </div>
                                   </div>
-                                   <FormMessage />
-                                </FormItem>
-                              )}
-                            />
+                              </div>
+                               <FormMessage />
+                            </FormItem>
                              <FormField
                                 control={form.control}
                                 name="shop_name"
@@ -235,10 +233,12 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                              <FormField control={form.control} name="longitude" render={({ field }) => <input type="hidden" {...field} />} />
                         </div>
                     </div>
-                     <Button type="submit" disabled={isPending}>
+                </CardContent>
+                <CardFooter>
+                     <Button type="submit" disabled={isPending || !form.formState.isDirty}>
                         {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
                     </Button>
-                </CardContent>
+                </CardFooter>
             </form>
         </Form>
     </Card>
