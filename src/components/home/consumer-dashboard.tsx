@@ -112,8 +112,10 @@ export function ConsumerDashboard() {
 
         const { data, error } = await query;
         
-        if (error || !data) {
+        if (error && error.message) {
           console.error('Error fetching shops:', error);
+          setShops([]);
+        } else if (!data) {
           setShops([]);
         } else {
           // We cast because the join with profiles is not automatically typed
@@ -131,7 +133,7 @@ export function ConsumerDashboard() {
         const { data, error } = await query;
 
         if (error || !data) {
-          console.error('Error fetching products:', error);
+          if (error && error.message) console.error('Error fetching products:', error);
           setProducts([]);
         } else {
           // The nested selects can be complex for TS, so we cast.
@@ -302,5 +304,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
