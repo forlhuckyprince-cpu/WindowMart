@@ -59,6 +59,7 @@ export async function signup(prevState: any, formData: FormData) {
   const { email, password } = parsed.data;
 
   // The redirect URL will take the user to the page where they complete their profile
+  // This is handled on the client-side in the callback route
   const redirectURL = '/auth/callback?next=/signup/complete-profile';
 
 
@@ -235,3 +236,6 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
+
+
+    
