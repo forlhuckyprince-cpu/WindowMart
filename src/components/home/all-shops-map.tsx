@@ -12,7 +12,7 @@ import { MapLayerMouseEvent } from 'maplibre-gl';
 import type { LayerProps } from 'react-map-gl';
 import { useLocation } from '@/hooks/use-location';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed } from 'lucide-react';
+import { Loader2, LocateFixed, MapPin } from 'lucide-react';
 import { useSearchParams, useRouter } from 'next/navigation';
 
 type AllShopsMapProps = {
@@ -29,7 +29,7 @@ const clusterLayer: LayerProps = {
     'circle-color': [
       'step',
       ['get', 'point_count'],
-      'hsl(231, 48%, 48%)',
+      'hsl(250, 60%, 55%)',
       10,
       '#f28cb1',
       20,
@@ -62,7 +62,7 @@ const unclusteredPointLayer: LayerProps = {
   source: 'shops',
   filter: ['!', ['has', 'point_count']],
   paint: {
-    'circle-color': 'hsl(231, 48%, 48%)',
+    'circle-color': 'hsl(250, 60%, 55%)',
     'circle-radius': 6,
     'circle-stroke-width': 2,
     'circle-stroke-color': '#fff',
@@ -92,7 +92,7 @@ const unclusteredPointLabel: LayerProps = {
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
   const mapRef = useRef<MapRef>(null);
-  const { getLocation, loading: locationLoading } = useLocation();
+  const { location: userLocation, getLocation, loading: locationLoading } = useLocation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const selectedShopId = searchParams.get('selected');
@@ -101,6 +101,29 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
       latitude: 5.603717,
       zoom: 6,
   });
+
+  useEffect(() => {
+    // Fetch user's location when component mounts
+    getLocation({
+        onSuccess: (position) => {
+            // Only set initial view if not already focused on a selected shop
+            if (!selectedShopId) {
+                setInitialViewState({
+                    longitude: position.coords.longitude,
+                    latitude: position.coords.latitude,
+                    zoom: 12,
+                });
+            }
+        },
+        onError: () => {
+            toast({
+                variant: 'destructive',
+                title: 'Location Error',
+                description: 'Could not get your location. Map will default to a wide view.',
+            });
+        }
+    });
+  }, []); // Empty dependency array means this runs once on mount
 
   useEffect(() => {
     if (selectedShopId) {
@@ -205,6 +228,17 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
           <Layer {...unclusteredPointLayer} />
           <Layer {...unclusteredPointLabel} />
         </Source>
+
+        {/* User Location Marker */}
+        {userLocation && (
+            <Marker 
+                longitude={userLocation.coords.longitude} 
+                latitude={userLocation.coords.latitude}
+            >
+                 <div className="h-4 w-4 rounded-full bg-blue-500 ring-4 ring-blue-500/30" />
+            </Marker>
+        )}
+
         {popupInfo && (
             <Popup
                 longitude={popupInfo.longitude!}
