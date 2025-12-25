@@ -97,6 +97,7 @@ export async function updateShopImage(shopId: string, url: string) {
 
         revalidatePath('/home/my-shop');
         revalidatePath(`/shop/${shopId}`);
+        revalidatePath('/home');
         return { status: 'success', message: 'Shop image updated successfully!' };
     } catch (error: any) {
         console.error('Error updating shop image:', error);

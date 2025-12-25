@@ -30,6 +30,15 @@ export type ShopWithProducts = Shop & {
     products: Product[];
 }
 
+export type ShopWithPrice = Shop & {
+    distance: number;
+    price_level: 'Cheaper' | 'Average' | 'Expensive';
+    average_price: number;
+    is_open: boolean; // Placeholder for open status
+    favorites?: { user_id: string }[];
+};
+
+
 export const signupSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters.").max(20, "Username cannot be more than 20 characters."),
   email: z.string().email(),
@@ -46,5 +55,3 @@ export const signupSchema = z.object({
     message: 'Phone number is required for sellers.',
     path: ['phone'],
 });
-
-    
