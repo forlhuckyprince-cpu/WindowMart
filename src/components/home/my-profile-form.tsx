@@ -36,7 +36,7 @@ const profileSchema = z.object({
 });
 
 const avatarSchema = z.object({
-  avatar: z.instanceof(File).optional(),
+  avatar: z.instanceof(File).refine(file => file.size > 0, 'Please select an image.'),
 });
 
 function AvatarForm({ profile }: { profile: Profile }) {
@@ -44,7 +44,11 @@ function AvatarForm({ profile }: { profile: Profile }) {
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(profile.avatar_url);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
+  
+  const form = useForm<z.infer<typeof avatarSchema>>({
+    resolver: zodResolver(avatarSchema),
+    defaultValues: { avatar: undefined }
+  });
 
   useEffect(() => {
     if (state.status === 'success') {
@@ -58,12 +62,16 @@ function AvatarForm({ profile }: { profile: Profile }) {
     const file = event.target.files?.[0];
     if (file) {
       setImagePreview(URL.createObjectURL(file));
+      form.setValue('avatar', file); // Manually set file in react-hook-form
     }
   };
 
   return (
-    <Form {...useForm({ resolver: zodResolver(avatarSchema) })}>
-      <form action={dispatch} ref={formRef} className="space-y-4">
+    <Form {...form}>
+      <form
+        action={dispatch}
+        className="space-y-4"
+      >
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20 border-2 border-primary">
             <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
@@ -71,23 +79,32 @@ function AvatarForm({ profile }: { profile: Profile }) {
               {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
             </AvatarFallback>
           </Avatar>
-          <input
-            type="file"
+          <FormField
+            control={form.control}
             name="avatar"
-            accept="image/*"
-            ref={fileInputRef}
-            className="sr-only"
-            onChange={handleFileChange}
-          />
+            render={({ field }) => (
+                <FormItem>
+                    <FormControl>
+                        <Input
+                            type="file"
+                            accept="image/*"
+                            ref={fileInputRef}
+                            className="sr-only"
+                            onChange={handleFileChange}
+                            name="avatar"
+                        />
+                    </FormControl>
+                    <FormMessage />
+                </FormItem>
+            )}
+           />
           <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
             Choose Image
           </Button>
-          {imagePreview !== profile.avatar_url && (
-            <Button type="submit" disabled={isPending}>
-              {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
-              Upload Picture
-            </Button>
-          )}
+          <Button type="submit" disabled={isPending || !form.formState.isValid}>
+            {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
+            Upload Picture
+          </Button>
         </div>
       </form>
     </Form>
@@ -173,59 +190,62 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
             </TabsList>
             
             <TabsContent value="profile" className="mt-6">
-                <Form {...form}>
-                    <form action={dispatch} className="space-y-8">
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                           <div className="space-y-6 md:col-span-1">
-                                <FormItem>
-                                    <FormLabel>Profile Picture</FormLabel>
-                                    <AvatarForm profile={profile} />
-                                </FormItem>
-                                
-                                <FormField
-                                    control={form.control}
-                                    name="username"
-                                    render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Username</FormLabel>
-                                        <FormControl>
-                                        <Input placeholder="your_username" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
-                                    )}
-                                />
-                            </div>
+                <div className="space-y-8">
+                    {/* Avatar Form is now outside the main profile form */}
+                    <div className="space-y-2">
+                        <Label>Profile Picture</Label>
+                        <AvatarForm profile={profile} />
+                    </div>
 
-                            <div className="space-y-2 md:col-span-2">
-                                 <div className="flex justify-between items-center">
-                                    <div>
-                                        <FormLabel>My Default Location</FormLabel>
-                                        <FormDescription>
-                                            Set a default location for distance-based searches.
-                                        </FormDescription>
-                                    </div>
-                                    <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
-                                        {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
-                                        Use Current Location
-                                    </Button>
-                                 </div>
-                                 <Card className="h-64 overflow-hidden">
-                                    <LocationPicker 
-                                        apiKey={apiKey}
-                                        center={location}
-                                        onLocationChange={handleLocationChange}
+                    <Form {...form}>
+                        <form action={dispatch} className="space-y-8">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                               <div className="space-y-6 md:col-span-1">
+                                    <FormField
+                                        control={form.control}
+                                        name="username"
+                                        render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel>Username</FormLabel>
+                                            <FormControl>
+                                            <Input placeholder="your_username" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                        )}
                                     />
-                                 </Card>
-                                 <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
-                                 <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
+                                </div>
+
+                                <div className="space-y-2 md:col-span-2">
+                                     <div className="flex justify-between items-center">
+                                        <div>
+                                            <FormLabel>My Default Location</FormLabel>
+                                            <FormDescription>
+                                                Set a default location for distance-based searches.
+                                            </FormDescription>
+                                        </div>
+                                        <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
+                                            {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+                                            Use Current Location
+                                        </Button>
+                                     </div>
+                                     <Card className="h-64 overflow-hidden">
+                                        <LocationPicker 
+                                            apiKey={apiKey}
+                                            center={location}
+                                            onLocationChange={handleLocationChange}
+                                        />
+                                     </Card>
+                                     <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
+                                     <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
+                                </div>
                             </div>
-                        </div>
-                         <Button type="submit" disabled={isPending}>
-                            {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
-                        </Button>
-                    </form>
-                </Form>
+                             <Button type="submit" disabled={isPending}>
+                                {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
+                            </Button>
+                        </form>
+                    </Form>
+                </div>
             </TabsContent>
 
             <TabsContent value="security" className="mt-6">
