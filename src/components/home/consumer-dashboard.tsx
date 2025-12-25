@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
-import { ShopWithPrice, ProductWithShop, Profile } from '@/lib/types';
+import { ShopWithPrice, ProductWithShop, Profile, Product } from '@/lib/types';
 import { ShopCard } from '@/components/shared/shop-card';
 import { Loader2, SlidersHorizontal, ArrowDownUp, DollarSign, Search, X } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
@@ -66,6 +66,8 @@ const calculatePriceLevel = (avgPrice: number, globalMin: number, globalMax: num
     return 'Expensive';
 }
 
+type ShopWithProductsAndFavorites = (ShopWithPrice['shops'] & { products: Product[], favorites: {user_id: string}[] });
+
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -119,24 +121,39 @@ export function ConsumerDashboard() {
       if (!profile) return;
       setLoading(true);
       
-      // Changed to a stored procedure for performance
-      const { data, error } = await supabase.rpc('get_shops_with_details');
-      
+      const { data, error } = await supabase
+        .from('shops')
+        .select('*, products(*), favorites(user_id)');
+
       if (error) {
         console.error('Error fetching shops:', error);
         setShops([]);
       } else if (data) {
-        const allAvgPrices = data.map(s => s.average_price).filter(p => p > 0);
+        const shopsWithProducts = data as any[];
+
+        const allAvgPrices: number[] = shopsWithProducts.map(s => {
+            if (!s.products || s.products.length === 0) return 0;
+            const total = s.products.reduce((acc: number, p: Product) => acc + p.price, 0);
+            return total / s.products.length;
+        }).filter((p: number) => p > 0);
+
         const minPrice = Math.min(...allAvgPrices);
         const maxPrice = Math.max(...allAvgPrices);
         
-        const shopsWithDetails = data.map(shop => ({
-            ...(shop as any), // Cast to any to handle RPC return type
-            distance: (profile.default_latitude && profile.default_longitude && shop.latitude && shop.longitude)
-                ? getDistance(profile.default_latitude, profile.default_longitude, shop.latitude, shop.longitude)
-                : Infinity,
-            price_level: calculatePriceLevel(shop.average_price, minPrice, maxPrice),
-        })).sort((a,b) => a.distance - b.distance);
+        const shopsWithDetails: ShopWithPrice[] = shopsWithProducts.map(shop => {
+            const avgPrice = (!shop.products || shop.products.length === 0) ? 0 : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
+
+            return {
+                ...shop,
+                distance: (profile.default_latitude && profile.default_longitude && shop.latitude && shop.longitude)
+                    ? getDistance(profile.default_latitude, profile.default_longitude, shop.latitude, shop.longitude)
+                    : Infinity,
+                average_price: avgPrice,
+                price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
+                is_open: true, // Placeholder
+                shop_type: null, // Placeholder
+            };
+        }).sort((a,b) => a.distance - b.distance);
 
         setShops(shopsWithDetails);
       } else {
@@ -145,6 +162,7 @@ export function ConsumerDashboard() {
 
       setLoading(false);
   }, [profile, supabase]);
+
 
   useEffect(() => {
     fetchData();
@@ -307,3 +325,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
