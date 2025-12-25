@@ -92,7 +92,7 @@ const unclusteredPointLabel: LayerProps = {
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
   const mapRef = useRef<MapRef>(null);
-  const { location: userLocation, getLocation, watchLocation, stopWatching, loading: locationLoading } = useLocation();
+  const { location: userLocation, getLocation, loading: locationLoading } = useLocation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const selectedShopId = searchParams.get('selected');
@@ -103,24 +103,19 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   });
 
   useEffect(() => {
-    // Start watching user's location when component mounts
-    watchLocation({
+    // Get user's location when component mounts
+    getLocation({
         onError: (error, tryAgain) => {
             if (error.code !== error.PERMISSION_DENIED) { // Don't toast on initial permission denial
                 toast({
                     variant: 'destructive',
                     title: 'Location Error',
-                    description: 'Could not get your location. Live tracking is off.',
+                    description: 'Could not get your location.',
                 });
             }
         }
     });
-
-    // Stop watching when the component unmounts
-    return () => {
-        stopWatching();
-    };
-  }, [watchLocation, stopWatching]);
+  }, [getLocation]);
 
   useEffect(() => {
     if (selectedShopId) {
@@ -288,3 +283,5 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     </div>
   );
 }
+
+    
