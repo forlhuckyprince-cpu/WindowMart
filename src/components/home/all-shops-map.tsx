@@ -60,6 +60,11 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     });
   };
 
+  useEffect(() => {
+    // Automatically get the user's location and zoom to it when the map loads.
+    handleZoomToUser();
+  }, []);
+
   const initialViewState = {
       longitude: -0.186964,
       latitude: 5.603717,
