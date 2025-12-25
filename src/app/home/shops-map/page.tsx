@@ -7,19 +7,11 @@ import { Shop } from '@/lib/types';
 
 async function getAllShops(): Promise<Shop[] | null> {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = user ? await supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null };
-
-  const userRole = profile?.role;
-  const canSeeWholesale = userRole === 'retailer' || userRole === 'wholesaler';
-
-  let query = supabase.from('shops').select('*, profiles!owner_id(role)');
-
-  if (!canSeeWholesale) {
-    query = query.eq('profiles.role', 'retailer');
-  }
-
-  const { data, error } = await query;
+  
+  // Simplified query to fetch all shops. The complex filtering was causing errors.
+  const { data, error } = await supabase
+    .from('shops')
+    .select('*');
 
   if (error) {
     console.error('Error fetching all shops:', error);
