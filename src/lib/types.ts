@@ -1,3 +1,4 @@
+
 import { Database } from './database.types';
 import { User } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -30,12 +31,13 @@ export type ShopWithProducts = Shop & {
 }
 
 export const signupSchema = z.object({
-  username: z.string().min(3).max(20),
+  username: z.string().min(3, "Username must be at least 3 characters.").max(20, "Username cannot be more than 20 characters."),
   email: z.string().email(),
   password: z.string().min(6),
   role: z.enum(['consumer', 'retailer', 'wholesaler']),
   phone: z.string().optional(),
   public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
+  avatar_url: z.string().url().optional().or(z.literal('')),
 }).refine(data => {
     if ((data.role === 'retailer' || data.role === 'wholesaler') && !data.phone) {
         return false;
@@ -45,4 +47,3 @@ export const signupSchema = z.object({
     message: 'Phone number is required for sellers.',
     path: ['phone'],
 });
-    

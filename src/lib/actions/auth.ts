@@ -8,6 +8,7 @@ import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
 import { signupSchema } from '@/lib/types';
 import { NextRequest } from 'next/server';
+import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -50,7 +51,9 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
-  const { email, password, role, username, phone, public_email } = parsed.data;
+  const { email, password, role, username, phone, public_email, avatar_url } = parsed.data;
+  
+  const adminSupabase = createAdminClient();
 
   // Check if username is already taken
   const { data: existingProfile, error: usernameError } = await supabase
@@ -62,29 +65,48 @@ export async function signup(prevState: any, formData: FormData) {
   if (existingProfile) {
     return { status: 'error', message: 'This username is already taken. Please choose another one.' };
   }
+  
+  // Check if email already exists
+  const { data: existingUser, error: emailError } = await adminSupabase.auth.admin.getUserByEmail(email);
+  if(existingUser) {
+    return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
+  }
 
-  const { error: signUpError } = await supabase.auth.signUp({
+  const { data: { user }, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      data: {
-        role: role,
-        username: username,
-        phone: phone,
-        public_email: public_email,
-      },
-      emailRedirectTo: `${origin}/auth/callback?next=/home/my-profile`,
+      emailRedirectTo: `${origin}/auth/callback?next=/home`,
     },
   });
 
    if (signUpError) {
-     if (signUpError.message.includes('already registered')) {
-        return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
-     }
      return { status: 'error', message: signUpError.message };
-  }
+   }
+   
+   if (!user) {
+    return { status: 'error', message: 'Could not create user. Please try again.' };
+   }
 
-  return { status: 'success', message: 'Check your email to confirm your account and complete your profile.' };
+   // Insert profile into public.profiles table
+    const { error: profileError } = await supabase.from('profiles').insert({
+        id: user.id,
+        username,
+        role,
+        phone,
+        public_email,
+        avatar_url,
+    });
+
+    if (profileError) {
+        console.error('Error creating profile:', profileError);
+        // If profile creation fails, we should probably delete the auth user
+        // to allow them to try signing up again.
+        await adminSupabase.auth.admin.deleteUser(user.id);
+        return { status: 'error', message: 'Could not save profile information. Please try again.' };
+    }
+
+  return { status: 'success', message: 'Check your email to confirm your account.' };
 }
 
 
@@ -206,4 +228,17 @@ export async function updateAvatar(formData: FormData) {
     revalidatePath('/home/my-profile');
 
     return { status: 'success', message: 'Avatar updated successfully!', url: imageResult.url };
+}
+
+export async function uploadAvatar(formData: FormData) {
+    const file = formData.get('file');
+    // For signup, user doesn't exist yet, so we can't use user.id in path.
+    // The image is uploaded to a generic path and the URL is passed to the signup action.
+    const imageResult = await uploadImage(formData, 'avatars');
+
+    if (imageResult.status === 'error') {
+        return imageResult;
+    }
+    
+    return { status: 'success', message: 'Avatar ready.', url: imageResult.url };
 }

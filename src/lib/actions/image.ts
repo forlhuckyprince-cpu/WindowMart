@@ -9,13 +9,8 @@ const imageSchema = z.object({
       .refine(file => file.size > 0, 'File is required.'),
 });
 
-export async function uploadImage(formData: FormData) {
+export async function uploadImage(formData: FormData, folder = 'uploads') {
   const supabase = createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { status: 'error', message: 'You must be logged in to upload images.' };
-  }
   
   const file = formData.get('file') as File;
   const validation = imageSchema.safeParse({ file });
@@ -29,8 +24,8 @@ export async function uploadImage(formData: FormData) {
   }
 
   const fileExt = file.name.split('.').pop();
-  const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-  const filePath = fileName;
+  const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
+  const filePath = `${folder}/${fileName}`;
   const bucketName = 'uploads';
 
   const { error } = await supabase.storage

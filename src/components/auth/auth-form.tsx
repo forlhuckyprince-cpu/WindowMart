@@ -15,6 +15,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,12 +27,14 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { login, signup } from '@/lib/actions/auth';
+import { login, signup, uploadAvatar } from '@/lib/actions/auth';
 import { signupSchema } from '@/lib/types';
 import { APP_NAME } from '@/lib/constants';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Upload, User as UserIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+
 
 const loginFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -51,6 +54,9 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
+
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const formSchema = mode === 'login' ? loginFormSchema : signupSchema;
 
@@ -78,6 +84,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       role: 'consumer',
       phone: '',
       public_email: '',
+      avatar_url: '',
     },
   });
 
@@ -87,6 +94,27 @@ export function AuthForm({ mode }: AuthFormProps) {
   });
   
   const isSeller = role === 'retailer' || role === 'wholesaler';
+
+  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const result = await uploadAvatar(formData);
+
+    if (result.status === 'success' && result.url) {
+        form.setValue('avatar_url', result.url);
+        setImagePreview(result.url);
+        toast({ title: 'Avatar Ready', description: 'Avatar will be saved upon signup.' });
+    } else {
+        toast({ variant: 'destructive', title: 'Upload Failed', description: result.message });
+    }
+    setIsUploading(false);
+  }
 
   const onSubmit = (data: z.infer<typeof formSchema>) => {
     const formData = new FormData();
@@ -113,19 +141,46 @@ export function AuthForm({ mode }: AuthFormProps) {
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <CardContent className="space-y-4">
               {mode === 'signup' && (
-                  <FormField
-                    control={form.control}
-                    name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Username</FormLabel>
-                        <FormControl>
-                          <Input placeholder="your_username" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <>
+                    <div className="space-y-2 flex flex-col items-center">
+                        <FormLabel>Profile Picture (Optional)</FormLabel>
+                        <div className="relative">
+                            <Avatar className="h-24 w-24 border-2 border-primary">
+                                <AvatarImage src={imagePreview ?? undefined} />
+                                <AvatarFallback className="bg-muted">
+                                    <UserIcon className="h-10 w-10 text-muted-foreground" />
+                                </AvatarFallback>
+                            </Avatar>
+                            <Button type="button" size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full" asChild>
+                                <label htmlFor="avatar-upload" className="cursor-pointer">
+                                    {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4"/>}
+                                </label>
+                            </Button>
+                        </div>
+                        <input
+                            id="avatar-upload"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleImageUpload}
+                            className="sr-only"
+                            disabled={isUploading}
+                        />
+                         <FormField control={form.control} name="avatar_url" render={({ field }) => <input type="hidden" {...field} />} />
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="username"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Username</FormLabel>
+                          <FormControl>
+                            <Input placeholder="your_username" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </>
               )}
               <FormField
                 control={form.control}
@@ -162,6 +217,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
+                     {mode === 'signup' && <FormDescription>Password must be at least 6 characters.</FormDescription>}
                     <FormMessage />
                   </FormItem>
                 )}
@@ -245,7 +301,7 @@ export function AuthForm({ mode }: AuthFormProps) {
               )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-              <Button type="submit" className="w-full" disabled={isPending}>
+              <Button type="submit" className="w-full" disabled={isPending || isUploading}>
                 {isPending && <Loader2 className="animate-spin" />}
                 {isPending
                   ? 'Processing...'
