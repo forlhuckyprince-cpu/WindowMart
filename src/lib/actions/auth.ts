@@ -97,7 +97,7 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { error: profileError } = await supabase
     .from('profiles')
-    .insert({ id: authData.user.id, role: null, username: null });
+    .insert({ id: authData.user.id });
 
   if (profileError) {
       console.error('Error creating profile:', profileError);
