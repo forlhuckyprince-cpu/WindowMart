@@ -15,19 +15,21 @@ import { Badge } from '@/components/ui/badge';
 import type { Shop } from '@/lib/types';
 import { User } from '@supabase/supabase-js';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
+import { FavoriteButton } from './favorite-button';
 
 type ShopCardProps = {
-  shop: Shop & { distance: number };
+  shop: Shop & { distance: number; favorites?: { user_id: string }[] };
   showDistance: boolean;
   user: User | null;
 };
 
 export function ShopCard({ shop, showDistance, user }: ShopCardProps) {
   const isLocationAvailable = shop.latitude && shop.longitude;
+  const isFavorited = !!user && !!shop.favorites?.some(fav => fav.user_id === user.id);
   
   return (
     <Card className="overflow-hidden flex flex-col h-full shadow-md hover:shadow-xl transition-shadow duration-300">
-      <CardHeader className="p-0">
+      <CardHeader className="p-0 relative">
         <Link href={`/shop/${shop.id}`}>
             <div className="relative h-48 w-full bg-muted">
             {shop.image_url ? (
@@ -44,6 +46,9 @@ export function ShopCard({ shop, showDistance, user }: ShopCardProps) {
             )}
             </div>
         </Link>
+        <div className="absolute top-2 right-2">
+            <FavoriteButton shopId={shop.id} isFavorited={isFavorited} user={user} />
+        </div>
       </CardHeader>
       <CardContent className="p-4 flex-grow">
         <div className="flex justify-between items-start">
@@ -54,7 +59,7 @@ export function ShopCard({ shop, showDistance, user }: ShopCardProps) {
       </CardContent>
       <CardFooter className="p-4 bg-muted/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="flex-grow">
-        {showDistance && user && (
+        {showDistance && user && isFinite(shop.distance) && (
           <p className="text-sm font-medium text-primary">
             {shop.distance.toFixed(1)} km away
           </p>

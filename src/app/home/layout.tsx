@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, Building, LogIn, LayoutDashboard, User as UserIcon } from 'lucide-react';
+import { LogOut, Building, LogIn, LayoutDashboard, User as UserIcon, Heart } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -69,6 +69,12 @@ async function AuthButton() {
           <Link href="/home/my-profile">
               <UserIcon className="mr-2 h-4 w-4" />
               <span>My Profile</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/home/favorites">
+              <Heart className="mr-2 h-4 w-4" />
+              <span>My Favorites</span>
           </Link>
         </DropdownMenuItem>
         {isBusinessOwner && (

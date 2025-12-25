@@ -7,17 +7,23 @@ export type UserRole = 'consumer' | 'retailer' | 'wholesaler';
 export type Profile = Database['public']['Tables']['profiles']['Row'];
 export type Shop = Database['public']['Tables']['shops']['Row'];
 export type Product = Database['public']['Tables']['products']['Row'];
+export type Review = Database['public']['Tables']['reviews']['Row'];
+export type Favorite = Database['public']['Tables']['favorites']['Row'];
 
-export type ShopWithProducts = Shop & {
-  products: Product[];
-};
-
-export type ShopWithProductsAndOwner = Shop & {
-    products: Product[];
-    profiles: Profile | null;
+export type ReviewWithAuthor = Review & {
+  profiles: Profile | null;
 }
 
-export type ProfileWithUser = Profile & { user: User };
+export type ShopWithDetails = Shop & {
+  products: Product[];
+  profiles: Profile | null; // Owner profile
+  reviews: ReviewWithAuthor[];
+  favorites: { user_id: string }[];
+};
+
+export type ProductWithShop = Product & {
+    shops: Shop | null;
+}
 
 export const signupSchema = z.object({
   username: z.string().min(3).max(20),

@@ -2,28 +2,47 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { MapPin, ShoppingBag, LogIn, Phone, Mail } from 'lucide-react';
+import { MapPin, ShoppingBag, LogIn, Phone, Mail, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShopWithProductsAndOwner } from '@/lib/types';
+import { ShopWithDetails } from '@/lib/types';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Reviews } from '@/components/shared/reviews';
+import { FavoriteButton } from '@/components/shared/favorite-button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
-async function getShop(id: string): Promise<ShopWithProductsAndOwner | null> {
+async function getShop(id: string): Promise<ShopWithDetails | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('shops')
-    .select('*, products(*), profiles(*)')
+    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles(*), favorites(user_id)')
     .eq('id', id)
     .single();
 
   if (error || !data) {
+    console.error('Error fetching shop:', error);
     return null;
   }
-  return data;
+  
+  // Supabase types can be tricky. We manually cast here.
+  const shop: any = data;
+
+  return {
+    ...shop,
+    products: shop.products || [],
+    reviews: shop.reviews || [],
+    profiles: shop.profiles || null,
+    favorites: shop.favorites || [],
+  };
 }
 
-function ProductsSection({ products, isLoggedIn }: { products: ShopWithProductsAndOwner['products'], isLoggedIn: boolean }) {
+function ProductsSection({ products, isLoggedIn }: { products: ShopWithDetails['products'], isLoggedIn: boolean }) {
     if (!isLoggedIn) {
         return (
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm">
@@ -40,6 +59,7 @@ function ProductsSection({ products, isLoggedIn }: { products: ShopWithProductsA
     if (products.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm">
+                <ShoppingBag className="w-12 h-12 text-muted-foreground mb-4" />
                 <h3 className="mt-4 text-xl font-semibold">No Products Yet</h3>
                 <p className="mt-1 text-sm text-muted-foreground">This shop hasn't added any products.</p>
             </div>
@@ -84,10 +104,14 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
   }
   
   const ownerProfile = shop.profiles;
+  const isFavorited = !!user && shop.favorites.some(fav => fav.user_id === user.id);
+  const averageRating = shop.reviews.length > 0
+    ? shop.reviews.reduce((acc, review) => acc + review.rating, 0) / shop.reviews.length
+    : 0;
 
   return (
-    <div className="container mx-auto py-8">
-      <div className="relative h-64 md:h-80 rounded-lg overflow-hidden mb-8 shadow-lg bg-muted">
+    <div className="container mx-auto py-8 space-y-8">
+      <div className="relative h-64 md:h-80 rounded-lg overflow-hidden shadow-lg bg-muted">
           {shop.image_url ? (
             <Image src={shop.image_url} alt={shop.shop_name} fill className="object-cover" />
           ) : (
@@ -98,14 +122,32 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           <div className="absolute bottom-0 left-0 p-8">
               <h1 className="text-4xl md:text-5xl font-bold text-white">{shop.shop_name}</h1>
-              {shop.category && <Badge className="mt-2 text-sm">{shop.category}</Badge>}
+              <div className="flex items-center gap-4 mt-2">
+                {shop.category && <Badge className="text-sm">{shop.category}</Badge>}
+                {shop.reviews.length > 0 && (
+                    <div className="flex items-center gap-1 text-yellow-300 font-bold">
+                        <Star className="w-5 h-5 fill-current" />
+                        <span>{averageRating.toFixed(1)} ({shop.reviews.length})</span>
+                    </div>
+                )}
+              </div>
+          </div>
+          <div className="absolute top-4 right-4">
+            <FavoriteButton shopId={shop.id} isFavorited={isFavorited} user={user} />
           </div>
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="md:col-span-2">
-            <h2 className="text-2xl font-bold tracking-tight mb-4 flex items-center gap-2"><ShoppingBag className="h-6 w-6 text-primary"/> Products</h2>
-             <ProductsSection products={shop.products} isLoggedIn={!!user} />
+            <div className="space-y-8">
+                <div>
+                    <h2 className="text-2xl font-bold tracking-tight mb-4 flex items-center gap-2"><ShoppingBag className="h-6 w-6 text-primary"/> Products</h2>
+                    <ProductsSection products={shop.products} isLoggedIn={!!user} />
+                </div>
+                <div>
+                    <Reviews shop={shop} user={user} />
+                </div>
+            </div>
           </div>
           <div>
               <Card>
@@ -124,11 +166,22 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
                                 (user ? 'Location set on map.' : 'Log in to view location.') 
                                 : 'Location not set.'}
                         </p>
-                         {shop.latitude && shop.longitude && (
-                            <Button asChild size="sm" className="mt-2" disabled={!user}>
-                                <Link href={user ? `/map/${shop.id}` : '/login'}>View on Map</Link>
-                            </Button>
-                        )}
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="inline-block mt-2">
+                                <Button asChild size="sm" disabled={!user || !shop.latitude}>
+                                    <Link href={user ? `/map/${shop.id}` : `/login?next=/shop/${shop.id}`}>View on Map</Link>
+                                </Button>
+                              </div>
+                            </TooltipTrigger>
+                            {!user && shop.latitude && (
+                               <TooltipContent>
+                                <p>Log in to view map</p>
+                              </TooltipContent>
+                            )}
+                          </Tooltip>
+                        </TooltipProvider>
                     </div>
                     {(ownerProfile?.phone || ownerProfile?.public_email) && (
                         <div>
@@ -156,5 +209,3 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
-
-    

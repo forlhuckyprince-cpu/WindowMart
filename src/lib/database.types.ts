@@ -10,6 +10,42 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      favorites: {
+        Row: {
+          created_at: string
+          id: string
+          shop_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          shop_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          shop_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorites_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category: string | null
@@ -53,37 +89,37 @@ export type Database = {
       }
       profiles: {
         Row: {
-          id: string
-          role: Database["public"]["Enums"]["user_role"]
-          updated_at: string | null
           avatar_url: string | null
-          username: string | null
           default_latitude: number | null
           default_longitude: number | null
+          id: string
           phone: string | null
           public_email: string | null
+          role: Database["public"]["Enums"]["user_role"]
+          updated_at: string | null
+          username: string | null
         }
         Insert: {
+          avatar_url?: string | null
+          default_latitude?: number | null
+          default_longitude?: number | null
           id: string
+          phone?: string | null
+          public_email?: string | null
           role: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
-          avatar_url?: string | null
           username?: string | null
-          default_latitude?: number | null
-          default_longitude?: number | null
-          phone?: string | null
-          public_email?: string | null
         }
         Update: {
-          id?: string
-          role?: Database["public"]["Enums"]["user_role"]
-          updated_at?: string | null
           avatar_url?: string | null
-          username?: string | null
           default_latitude?: number | null
           default_longitude?: number | null
+          id?: string
           phone?: string | null
           public_email?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
+          updated_at?: string | null
+          username?: string | null
         }
         Relationships: [
           {
@@ -91,6 +127,58 @@ export type Database = {
             columns: ["id"]
             isOneToOne: true
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          id: string
+          product_id: string | null
+          rating: number
+          shop_id: string | null
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          product_id?: string | null
+          rating: number
+          shop_id?: string | null
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          id?: string
+          product_id?: string | null
+          rating?: number
+          shop_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -234,5 +322,4 @@ export type Enums<
   : PublicEnumNameOrOptions extends keyof Database["public"]["Enums"]
     ? Database["public"]["Enums"][PublicEnumNameOrOptions]
     : never
-
     

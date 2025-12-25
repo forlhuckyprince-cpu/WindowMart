@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
-import { Shop } from '@/lib/types';
+import { Shop, ProductWithShop } from '@/lib/types';
 import { ShopCard } from '@/components/shared/shop-card';
 import { Input } from '@/components/ui/input';
 import {
@@ -14,13 +14,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Map as MapIcon, Search, ShoppingBag, Store } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
 import { toast } from '@/hooks/use-toast';
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { ProductCard } from '@/components/shared/product-card';
+import Link from 'next/link';
 
-function ShopListSkeleton() {
+function ListSkeleton() {
     return (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -58,10 +62,12 @@ export function ConsumerDashboard() {
   const [authChecked, setAuthChecked] = useState(false);
   const { getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<(Shop & { distance: number })[]>([]);
-  const [loadingShops, setLoadingShops] = useState(true);
+  const [products, setProducts] = useState<ProductWithShop[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [hasLocation, setHasLocation] = useState(false);
+  const [searchType, setSearchType] = useState<'shops' | 'products'>('shops');
 
   useEffect(() => {
     const supabase = createClient();
@@ -80,24 +86,36 @@ export function ConsumerDashboard() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const fetchShops = useCallback(async () => {
-      setLoadingShops(true);
+  const fetchData = useCallback(async () => {
+      setLoading(true);
       const supabase = createClient();
-      const { data, error } = await supabase.from('shops').select('*');
       
-      if (error || !data) {
-        console.error('Error fetching shops:', error);
-        setShops([]);
-      } else {
-        const shopsWithoutDistance = data.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
-        setShops(shopsWithoutDistance);
+      if (searchType === 'shops') {
+        const { data, error } = await supabase.from('shops').select('*, favorites(user_id)');
+        if (error || !data) {
+          console.error('Error fetching shops:', error);
+          setShops([]);
+        } else {
+          const shopsWithFavorites = data as (Shop & { favorites: { user_id: string }[] })[];
+          const shopsWithoutDistance = shopsWithFavorites.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+          setShops(shopsWithoutDistance);
+        }
+      } else { // products
+        const { data, error } = await supabase.from('products').select('*, shops(*)');
+        if (error || !data) {
+          console.error('Error fetching products:', error);
+          setProducts([]);
+        } else {
+          setProducts(data as ProductWithShop[]);
+        }
       }
-      setLoadingShops(false);
-  }, []);
+
+      setLoading(false);
+  }, [searchType]);
 
   useEffect(() => {
-    fetchShops();
-  }, [fetchShops]);
+    fetchData();
+  }, [fetchData]);
 
   const sortShopsByDistance = useCallback(() => {
     if (!user) {
@@ -146,51 +164,96 @@ export function ConsumerDashboard() {
     });
   }, [shops, searchTerm, selectedCategory]);
 
+  const filteredProducts = useMemo(() => {
+    return products.filter(product => {
+        const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = selectedCategory === 'all' || product.shops?.category === selectedCategory;
+        return matchesSearch && matchesCategory;
+    });
+  }, [products, searchTerm, selectedCategory]);
+
   return (
     <div className="container mx-auto py-8">
       <div className="mb-8 space-y-4">
-        <h1 className="text-3xl font-bold tracking-tight">Discover Shops</h1>
-        <div className="flex flex-col gap-4 md:flex-row">
-            <Input 
-                placeholder="Search for a shop..." 
-                className="max-w-sm" 
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-            />
-            <Select onValueChange={setSelectedCategory} defaultValue="all">
-                <SelectTrigger className="w-full md:w-[180px]">
-                    <SelectValue placeholder="All Categories" />
-                </SelectTrigger>
-                <SelectContent>
-                    {categories.map(category => (
-                        <SelectItem key={category} value={category} className="capitalize">
-                            {category}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-            <Button onClick={sortShopsByDistance} disabled={locationLoading || !user}>
-                {locationLoading && <Loader2 className="animate-spin" />}
-                Sort by Distance
-            </Button>
+        <h1 className="text-3xl font-bold tracking-tight">Discover</h1>
+        <div className="flex flex-col gap-4">
+            <div className="flex items-center space-x-2">
+                <Store />
+                <Switch 
+                    id="search-type-switch"
+                    checked={searchType === 'products'}
+                    onCheckedChange={(checked) => setSearchType(checked ? 'products' : 'shops')}
+                />
+                <ShoppingBag />
+                <Label htmlFor="search-type-switch" className="ml-2">
+                    Searching for <span className="font-bold text-primary">{searchType}</span>
+                </Label>
+            </div>
+            <div className="flex flex-col gap-4 md:flex-row">
+                <Input 
+                    placeholder={`Search for a ${searchType === 'shops' ? 'shop' : 'product'}...`} 
+                    className="max-w-sm" 
+                    value={searchTerm}
+                    onChange={e => setSearchTerm(e.target.value)}
+                />
+                <Select onValueChange={setSelectedCategory} defaultValue="all">
+                    <SelectTrigger className="w-full md:w-[180px]">
+                        <SelectValue placeholder="All Categories" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {categories.map(category => (
+                            <SelectItem key={category} value={category} className="capitalize">
+                                {category}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                 {searchType === 'shops' && (
+                    <Button onClick={sortShopsByDistance} disabled={locationLoading || !user}>
+                        {locationLoading && <Loader2 className="animate-spin" />}
+                        Sort by Distance
+                    </Button>
+                )}
+                 <Button asChild variant="outline">
+                    <Link href="/home/shops-map">
+                        <MapIcon className="mr-2 h-4 w-4"/>
+                        View All on Map
+                    </Link>
+                </Button>
+            </div>
         </div>
       </div>
       
-      {loadingShops ? (
-        <ShopListSkeleton />
-      ) : filteredShops.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredShops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} showDistance={hasLocation && isFinite(shop.distance)} user={user} />
-          ))}
-        </div>
-      ) : (
-         <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm mt-16">
-            <h3 className="mt-4 text-xl font-semibold">No Shops Found</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-                We couldn't find any shops matching your search. Try a different term or category.
-            </p>
-        </div>
+      {loading ? (
+        <ListSkeleton />
+      ) : searchType === 'shops' ? (
+         filteredShops.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredShops.map((shop) => (
+                <ShopCard key={shop.id} shop={{...shop, distance: shop.distance}} showDistance={hasLocation && isFinite(shop.distance)} user={user} />
+            ))}
+            </div>
+        ) : (
+            <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm mt-16">
+                <h3 className="mt-4 text-xl font-semibold">No Shops Found</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    We couldn't find any shops matching your search. Try a different term or category.
+                </p>
+            </div>
+        )
+      ) : ( // Products view
+         filteredProducts.length > 0 ? (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {filteredProducts.map(product => <ProductCard key={product.id} product={product} />)}
+            </div>
+         ) : (
+            <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm mt-16">
+                <h3 className="mt-4 text-xl font-semibold">No Products Found</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                    We couldn't find any products matching your search.
+                </p>
+            </div>
+         )
       )}
     </div>
   );
