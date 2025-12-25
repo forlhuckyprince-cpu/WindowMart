@@ -39,6 +39,14 @@ export async function login(prevState: any, formData: FormData) {
     return { status: 'error', message: error.message };
   }
 
+  // This check will be handled by middleware, but good to have a fallback.
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user!.id).single();
+
+  if (!profile || !profile.role) {
+    redirect('/signup/complete-profile');
+  }
+
   redirect('/home?login_success=true');
 }
 
@@ -59,9 +67,9 @@ export async function signup(prevState: any, formData: FormData) {
   const { email, password } = parsed.data;
   
   // The redirect URL will take the user to the page where they complete their profile AFTER verification.
-  const redirectURL = '/auth/callback?next=/signup/complete-profile';
+  const redirectURL = '/auth/callback';
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -75,6 +83,10 @@ export async function signup(prevState: any, formData: FormData) {
     }
     console.error('Signup error:', error);
     return { status: 'error', message: `Could not authenticate user: ${error.message}` };
+  }
+  
+  if (data.user && data.user.identities && data.user.identities.length === 0) {
+    return { status: 'error', message: 'A user with this email is already registered. Please try logging in.' };
   }
 
   return { status: 'success', message: 'Check your email to continue the sign up process' };
@@ -109,9 +121,7 @@ export async function completeProfile(prevState: any, formData: FormData) {
     // The user has just verified their email, so they are now logged in.
     const { data: { user } } = await supabase.auth.getUser();
 
-    // Although the user is now logged in, we double-check just in case.
     if (!user) {
-        // This case is unlikely but good to handle.
         return { status: 'error', message: 'User not found. Please try logging in again.' };
     }
 

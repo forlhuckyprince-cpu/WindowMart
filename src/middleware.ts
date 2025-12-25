@@ -15,10 +15,20 @@ export async function middleware(request: NextRequest) {
     '/', // The root landing page
     '/login',
     '/signup',
-    '/signup/complete-profile',
     '/auth/callback',
     // Any other public pages like /about, /contact, etc. would go here
   ];
+
+  // The complete profile page is a special case. We allow access to it,
+  // but the page itself should protect against unauthenticated users
+  // trying to complete a profile for someone else.
+  if (pathname === '/signup/complete-profile') {
+    if (!session) {
+      // If no session, they can't complete a profile, so send to login.
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    return response;
+  }
 
   const isPublicRoute = publicRoutes.includes(pathname);
 
@@ -30,6 +40,14 @@ export async function middleware(request: NextRequest) {
   // If the route is public, allow access for everyone.
   if (isPublicRoute) {
     return response;
+  }
+  
+  if (session) {
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
+      if (!profile?.role && pathname !== '/signup/complete-profile') {
+          // If the user is logged in but has no role, they must complete their profile.
+          return NextResponse.redirect(new URL('/signup/complete-profile', request.url));
+      }
   }
 
   // If the user is not logged in and trying to access a non-public (protected) route,
