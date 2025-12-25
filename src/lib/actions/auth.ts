@@ -197,7 +197,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     const parsed = profileUpdateSchema.safeParse(rawData);
 
     if (!parsed.success) {
-        return { status: 'error', message: `Invalid form data: ${parsed.error.flatten().fieldErrors}` };
+        return { status: 'error', message: `Invalid form data: ${JSON.stringify(parsed.error.flatten().fieldErrors)}` };
     }
     
     const { avatar, ...profileData } = parsed.data;
@@ -211,15 +211,15 @@ export async function updateProfile(prevState: any, formData: FormData) {
             .upload(filePath, avatar, { upsert: true });
 
         if (uploadError) {
-          console.error('Upload error:', uploadError);
+          console.error('Avatar upload error:', uploadError);
           return { status: 'error', message: `Image upload failed: ${uploadError.message}` };
         }
 
-        const { data } = supabase.storage
+        const { data: urlData } = supabase.storage
             .from('avatars')
             .getPublicUrl(filePath);
         
-        updatePayload.avatar_url = `${data.publicUrl}?t=${new Date().getTime()}`;
+        updatePayload.avatar_url = `${urlData.publicUrl}?t=${new Date().getTime()}`;
     }
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
@@ -250,4 +250,3 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
-

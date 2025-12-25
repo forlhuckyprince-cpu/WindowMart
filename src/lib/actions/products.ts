@@ -50,34 +50,51 @@ export async function addProduct(prevState: any, formData: FormData) {
     if (shopError || !shop) {
         return { status: 'error', message: 'You do not have permission to add products to this shop.' };
     }
+
+    // Insert product text data first to get a product ID
+    const { data: newProduct, error: productInsertError } = await supabase.from('products').insert({
+        ...productData,
+    }).select('id').single();
+
+    if (productInsertError || !newProduct) {
+        console.error('Error adding product text data:', productInsertError);
+        return { status: 'error', message: 'Failed to add product. Please try again.' };
+    }
     
     let imageUrls: string[] = [];
     if (imageFiles && imageFiles.length > 0) {
         for (const image of imageFiles) {
             const fileExt = image.name.split('.').pop();
-            const filePath = `products/${user.id}/${Date.now()}.${fileExt}`;
+            // Unique file path using product ID
+            const filePath = `${user.id}/${newProduct.id}/${Date.now()}.${fileExt}`;
             
             const { error: uploadError } = await supabase.storage
                 .from('products')
                 .upload(filePath, image);
 
             if (uploadError) {
+                // If upload fails, it's best to inform the user. The product entry was created, but without an image.
+                console.error('Product image upload failed:', uploadError);
+                // We can continue and save the product without this image, or return an error.
+                // For now, let's return an error to keep it simple.
                 return { status: 'error', message: `Image upload failed: ${uploadError.message}`};
             }
             
             const { data: urlData } = supabase.storage.from('products').getPublicUrl(filePath);
-            imageUrls.push(`${urlData.publicUrl}?t=${new Date().getTime()}`);
+            imageUrls.push(urlData.publicUrl);
         }
-    }
 
-    const { error } = await supabase.from('products').insert({
-        ...productData,
-        image_urls: imageUrls,
-    });
-    
-    if (error) {
-        console.error('Error adding product:', error);
-        return { status: 'error', message: 'Failed to add product. Please try again.' };
+        // Now update the product with the image URLs
+        const { error: imageUpdateError } = await supabase
+            .from('products')
+            .update({ image_urls: imageUrls })
+            .eq('id', newProduct.id);
+
+        if (imageUpdateError) {
+            console.error('Error updating product with images:', imageUpdateError);
+            // The product was created, but images couldn't be linked.
+            return { status: 'error', message: 'Product was created, but failed to save images.' };
+        }
     }
 
     revalidatePath('/home/my-products');
@@ -115,6 +132,9 @@ export async function deleteProduct(productId: string) {
     if (error) {
         return { status: 'error', message: 'Failed to delete product.' };
     }
+    
+    // Note: This does not delete the images from storage to avoid complexity.
+    // A more robust solution might involve a cron job or function to clean up orphaned images.
 
     revalidatePath('/home/my-products');
     revalidatePath(`/shop/${product.shop_id}`);

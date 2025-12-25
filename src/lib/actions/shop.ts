@@ -48,7 +48,7 @@ export async function saveShop(prevState: any, formData: FormData) {
 
   if (image) {
       const fileExt = image.name.split('.').pop();
-      const filePath = `shops/${user.id}/shop-image.${fileExt}`;
+      const filePath = `${user.id}/shop-image.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from('shops')
@@ -98,4 +98,3 @@ export async function saveShop(prevState: any, formData: FormData) {
   }
   return { status: 'success', message: 'Shop saved successfully!' };
 }
-
