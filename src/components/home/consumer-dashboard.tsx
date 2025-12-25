@@ -112,7 +112,7 @@ export function ConsumerDashboard() {
       if (!profile) return;
       setLoading(true);
       
-      const { data, error } = await supabase.rpc('get_shops_with_avg_price');
+      const { data, error } = await supabase.from('shop_with_avg_price').select('*');
       
       if (error) {
         console.error('Error fetching shops:', error);
