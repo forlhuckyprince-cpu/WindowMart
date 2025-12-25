@@ -46,5 +46,8 @@ export async function uploadImage(formData: FormData) {
 
   const { data: { publicUrl } } = supabase.storage.from('uploads').getPublicUrl(filePath);
 
-  return { status: 'success', message: 'Image uploaded.', url: publicUrl };
+  // Correction: The publicUrl from Supabase might contain `/render/raw` which needs to be removed for direct image embedding.
+  const correctedUrl = publicUrl.replace('/render/raw', '');
+
+  return { status: 'success', message: 'Image uploaded.', url: correctedUrl };
 }
