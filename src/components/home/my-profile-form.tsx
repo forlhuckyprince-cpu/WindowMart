@@ -48,10 +48,18 @@ function AvatarForm({ profile }: { profile: Profile }) {
     resolver: zodResolver(avatarSchema),
     defaultValues: { avatar: undefined }
   });
+  
+  const { register, ...rest } = form;
 
-  const { ref: fileInputRef, ...rest } = form.register("avatar");
-
-  useEffect(() => {
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setImagePreview(URL.createObjectURL(file));
+      form.setValue('avatar', file, { shouldValidate: true });
+    }
+  };
+  
+    useEffect(() => {
     if (state.status === 'success') {
       toast({ title: 'Success!', description: state.message as string });
     } else if (state.status === 'error') {
@@ -59,51 +67,52 @@ function AvatarForm({ profile }: { profile: Profile }) {
     }
   }, [state, toast]);
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setImagePreview(URL.createObjectURL(file));
-      // Manually trigger form's onChange for the field
-      form.setValue('avatar', file, { shouldValidate: true });
-    }
-  };
-
   return (
-    <form action={dispatch} className="space-y-4">
-        <div className="flex items-center gap-4">
-          <Avatar className="h-20 w-20 border-2 border-primary">
-            <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
-            <AvatarFallback className="bg-primary text-primary-foreground">
-              {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
-            </AvatarFallback>
-          </Avatar>
+    <Form {...form}>
+      <form action={dispatch} className="space-y-4">
+          <div className="flex items-center gap-4">
+            <Avatar className="h-20 w-20 border-2 border-primary">
+              <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
+              <AvatarFallback className="bg-primary text-primary-foreground">
+                {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
+              </AvatarFallback>
+            </Avatar>
            
-            <FormItem>
-                <FormControl>
-                    <Button type="button" variant="outline" asChild>
-                       <label htmlFor="avatar-upload" className="cursor-pointer">
-                        Choose Image
-                        <Input
-                            id="avatar-upload"
-                            type="file"
-                            accept="image/*"
-                            className="sr-only"
-                            {...rest}
-                            ref={fileInputRef}
-                            onChange={handleFileChange}
-                        />
-                       </label>
-                    </Button>
-                </FormControl>
-                <FormMessage>{form.formState.errors.avatar?.message}</FormMessage>
-            </FormItem>
+            <FormField
+              control={form.control}
+              name="avatar"
+              render={({ field }) => (
+                <FormItem>
+                  <FormControl>
+                      <Button type="button" variant="outline" asChild>
+                        <label htmlFor="avatar-upload" className="cursor-pointer">
+                          Choose Image
+                          <Input
+                              id="avatar-upload"
+                              type="file"
+                              accept="image/*"
+                              className="sr-only"
+                              name="avatar"
+                              onChange={(e) => {
+                                field.onChange(e.target.files ? e.target.files[0] : null);
+                                handleFileChange(e);
+                              }}
+                          />
+                        </label>
+                      </Button>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
          
-          <Button type="submit" disabled={isPending || !form.formState.isValid}>
-            {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
-            Upload Picture
-          </Button>
-        </div>
-      </form>
+            <Button type="submit" disabled={isPending || !form.formState.isValid}>
+              {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
+              Upload Picture
+            </Button>
+          </div>
+        </form>
+    </Form>
   )
 }
 
