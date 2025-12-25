@@ -84,7 +84,6 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: `Could not authenticate user: ${signUpError.message}` };
   }
   
-  // Handle case where user is already registered but not confirmed
   if (data.user && data.user.identities && data.user.identities.length === 0) {
     return { status: 'error', message: 'A user with this email is already registered. Please check your email to verify your account or try logging in.' };
   }
@@ -93,15 +92,18 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'Could not create user. Please try again.' };
   }
 
-  // With public access, we can now insert the profile directly after signup
+  // Directly insert the profile after successful signup.
+  // This runs with the user's session, but because the 'profiles' table is public, this will succeed.
   const { error: profileError } = await supabase
     .from('profiles')
     .insert({ id: data.user.id });
   
   if (profileError) {
       console.error('Error creating profile after signup:', profileError);
-      // Even if profile creation fails, the user is signed up. They will be prompted to complete it on next login.
-      // This is a graceful failure.
+      // This is a critical failure now, as the middleware depends on this record existing.
+      // We should roll back or notify the user of a more serious issue.
+      // For now, we will return a generic error.
+      return { status: 'error', message: 'Your account was created, but we failed to set up your profile. Please contact support.' };
   }
 
   return { status: 'success', message: 'Check your email to continue the sign up process' };
@@ -119,6 +121,8 @@ const completeProfileSchema = z.object({
   role: z.enum(['consumer', 'retailer', 'wholesaler']),
   phone: z.string().optional(),
   public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
+  default_latitude: z.coerce.number().optional(),
+  default_longitude: z.coerce.number().optional(),
 }).refine(data => {
     if ((data.role === 'retailer' || data.role === 'wholesaler') && !data.phone) {
         return false;
@@ -146,7 +150,7 @@ export async function completeProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
     }
 
-    const { username, role, phone, public_email } = parsed.data;
+    const { username, role, phone, public_email, default_latitude, default_longitude } = parsed.data;
 
     const { data: existingProfile } = await supabase.from('profiles').select('username').eq('username', username).not('id', 'eq', user.id).single();
     if (existingProfile) {
@@ -155,7 +159,7 @@ export async function completeProfile(prevState: any, formData: FormData) {
     
     const { error } = await supabase
         .from('profiles')
-        .update({ username, role, phone, public_email })
+        .update({ username, role, phone, public_email, default_latitude, default_longitude })
         .eq('id', user.id);
     
     if (error) {
