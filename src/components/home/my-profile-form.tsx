@@ -21,14 +21,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { updateProfile, updateAvatar } from '@/lib/actions/auth';
 import { Profile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed, Upload, User as UserIcon, Moon, Sun, KeyRound } from 'lucide-react';
+import { Loader2, LocateFixed, Upload, User as UserIcon, KeyRound } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from '../ui/label';
-import { Switch } from '../ui/switch';
 import Link from 'next/link';
 
 const profileSchema = z.object({
@@ -42,39 +41,6 @@ type MyProfileFormProps = {
   profile: Profile;
   apiKey: string;
 };
-
-function ThemeToggle() {
-    const [isDarkMode, setIsDarkMode] = useState(false);
-
-    useEffect(() => {
-        const isDark = document.documentElement.classList.contains('dark');
-        setIsDarkMode(isDark);
-    }, []);
-
-    const toggleTheme = (checked: boolean) => {
-        if (checked) {
-            document.documentElement.classList.add('dark');
-            localStorage.setItem('theme', 'dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-            localStorage.setItem('theme', 'light');
-        }
-        setIsDarkMode(checked);
-    };
-
-    return (
-        <div className="flex items-center space-x-2">
-            <Sun className="h-5 w-5" />
-            <Switch
-                id="theme-switch"
-                checked={isDarkMode}
-                onCheckedChange={toggleTheme}
-            />
-            <Moon className="h-5 w-5" />
-        </div>
-    );
-}
-
 
 export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
   const [state, dispatch, isPending] = useActionState(updateProfile, { status: '', message: '' });
@@ -163,15 +129,14 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
       <CardHeader>
           <CardTitle>My Profile & Settings</CardTitle>
           <CardDescription>
-              Update your public profile, account settings, and application preferences.
+              Update your public profile and account settings.
           </CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="profile" className="w-full">
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="profile">Profile</TabsTrigger>
                 <TabsTrigger value="security">Security</TabsTrigger>
-                <TabsTrigger value="appearance">Appearance</TabsTrigger>
             </TabsList>
             
             <TabsContent value="profile" className="mt-6">
@@ -271,26 +236,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
                                     <KeyRound className="mr-2 h-4 w-4"/> Change Password
                                 </Link>
                             </Button>
-                        </div>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-
-             <TabsContent value="appearance" className="mt-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Appearance</CardTitle>
-                        <CardDescription>Customize the look and feel of the application.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="flex items-center justify-between rounded-lg border p-4">
-                             <div className="space-y-0.5">
-                                <Label className="text-base">Theme</Label>
-                                <div className="text-sm text-muted-foreground">
-                                    Select a light or dark theme for the application.
-                                </div>
-                            </div>
-                            <ThemeToggle />
                         </div>
                     </CardContent>
                 </Card>
