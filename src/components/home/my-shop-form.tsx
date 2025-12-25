@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { saveShop } from '@/lib/actions/shop';
 import { Shop } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
@@ -75,6 +75,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
       if (state.imageUrl) {
         setImagePreview(state.imageUrl);
       }
+      form.reset(form.getValues()); // Mark form as not dirty
     } else if (state.status === 'error') {
       toast({
         variant: 'destructive',
@@ -82,18 +83,19 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
         description: state.message as string,
       });
     }
-  }, [state, toast]);
+  }, [state, toast, form]);
 
   const handleLocationChange = (lat: number, lng: number) => {
     setLocation({ lat, lng });
-    form.setValue('latitude', lat);
-    form.setValue('longitude', lng);
+    form.setValue('latitude', lat, { shouldDirty: true });
+    form.setValue('longitude', lng, { shouldDirty: true });
   };
 
   const handleGetCurrentLocation = () => {
     getLocation({
         onSuccess: (position) => {
             handleLocationChange(position.coords.latitude, position.coords.longitude);
+            toast({ title: "Location Updated", description: "Your shop's location has been set."})
         },
         onError: (error) => {
             toast({
@@ -109,7 +111,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
     const file = event.target.files?.[0];
     if (file) {
         setImagePreview(URL.createObjectURL(file));
-        form.setValue('image', file, { shouldValidate: true });
+        form.setValue('image', file, { shouldValidate: true, shouldDirty: true });
     } else {
         setImagePreview(shop?.image_url || null);
         form.setValue('image', undefined);
@@ -160,7 +162,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                                       </div>
                                   </div>
                               </div>
-                               <FormMessage />
+                               <FormMessage>{form.formState.errors.image?.message}</FormMessage>
                             </FormItem>
                              <FormField
                                 control={form.control}
