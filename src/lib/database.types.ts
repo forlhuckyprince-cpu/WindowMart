@@ -1,3 +1,4 @@
+
 export type Json =
   | string
   | number
@@ -55,16 +56,19 @@ export type Database = {
           id: string
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
+          avatar_url: string | null
         }
         Insert: {
           id: string
           role: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
+          avatar_url?: string | null
         }
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
+          avatar_url?: string | null
         }
         Relationships: [
           {

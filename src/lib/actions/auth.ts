@@ -4,6 +4,8 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
+import { uploadImage } from './image';
+import { revalidatePath } from 'next/cache';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -109,4 +111,35 @@ export async function completeProfile(prevState: any, formData: FormData) {
     }
 
     redirect('/home');
+}
+
+export async function updateAvatar(formData: FormData) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { status: 'error', message: 'You must be logged in.' };
+    }
+
+    const imageResult = await uploadImage(formData);
+
+    if (imageResult.status === 'error') {
+        return imageResult;
+    }
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: imageResult.url })
+        .eq('id', user.id);
+
+    if (error) {
+        console.error("Error updating avatar:", error);
+        return { status: 'error', message: 'Failed to update your avatar.' };
+    }
+    
+    // Revalidate paths where avatar is shown
+    revalidatePath('/home');
+    revalidatePath('/dashboard');
+
+    return { status: 'success', message: 'Avatar updated successfully!' };
 }

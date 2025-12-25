@@ -1,6 +1,5 @@
 
 import { createClient } from '@/lib/supabase/server';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -10,12 +9,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, User as UserIcon, Building, LogIn, LayoutDashboard } from 'lucide-react';
+import { LogOut, Building, LogIn, LayoutDashboard } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { ToastManager } from '@/components/shared/toast-manager';
 import { Profile } from '@/lib/types';
+import { UserAvatar } from '@/components/shared/user-avatar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 async function AuthButton() {
   const supabase = createClient();
@@ -34,26 +35,17 @@ async function AuthButton() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('*')
     .eq('id', user.id)
-    .single() as { data: Pick<Profile, 'role'> | null };
+    .single() as { data: Profile | null };
     
   const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
-
-  const getInitials = (email: string) => {
-    return email?.charAt(0).toUpperCase() || '?';
-  }
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-          <Avatar className="h-10 w-10 border-2 border-primary">
-            <AvatarImage src={user?.user_metadata.avatar_url} alt="User avatar" />
-            <AvatarFallback className="bg-primary text-primary-foreground">
-              {user?.email ? getInitials(user.email) : <UserIcon/>}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar user={user} profile={profile} />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>
@@ -61,7 +53,7 @@ async function AuthButton() {
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none">My Account</p>
             <p className="text-xs leading-none text-muted-foreground truncate">
-              {user?.email}
+              {user.email}
             </p>
           </div>
         </DropdownMenuLabel>
@@ -111,7 +103,7 @@ export default function HomeLayout({
             </h1>
         </Link>
         <div className="ml-auto">
-          <Suspense fallback={<Button variant="ghost" size="icon" className="h-10 w-10 rounded-full" disabled/>}>
+          <Suspense fallback={<Skeleton className="h-10 w-10 rounded-full" />}>
             <AuthButton />
           </Suspense>
         </div>
