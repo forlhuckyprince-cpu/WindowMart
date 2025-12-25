@@ -43,7 +43,6 @@ function AvatarForm({ profile }: { profile: Profile }) {
   const [state, dispatch, isPending] = useActionState(updateAvatar, { status: '', message: '' });
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(profile.avatar_url);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const form = useForm<z.infer<typeof avatarSchema>>({
     resolver: zodResolver(avatarSchema),
@@ -62,16 +61,13 @@ function AvatarForm({ profile }: { profile: Profile }) {
     const file = event.target.files?.[0];
     if (file) {
       setImagePreview(URL.createObjectURL(file));
-      form.setValue('avatar', file); // Manually set file in react-hook-form
+      form.setValue('avatar', file);
     }
   };
 
   return (
     <Form {...form}>
-      <form
-        action={dispatch}
-        className="space-y-4"
-      >
+      <form action={dispatch} className="space-y-4">
         <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20 border-2 border-primary">
             <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
@@ -79,28 +75,30 @@ function AvatarForm({ profile }: { profile: Profile }) {
               {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
             </AvatarFallback>
           </Avatar>
-          <FormField
+           <FormField
             control={form.control}
             name="avatar"
             render={({ field }) => (
                 <FormItem>
                     <FormControl>
-                        <Input
-                            type="file"
-                            accept="image/*"
-                            ref={fileInputRef}
-                            className="sr-only"
-                            onChange={handleFileChange}
-                            name="avatar"
-                        />
+                        <Button type="button" variant="outline" asChild>
+                           <label htmlFor="avatar-upload" className="cursor-pointer">
+                            Choose Image
+                            <Input
+                                id="avatar-upload"
+                                type="file"
+                                accept="image/*"
+                                className="sr-only"
+                                onChange={handleFileChange}
+                                name="avatar"
+                            />
+                           </label>
+                        </Button>
                     </FormControl>
                     <FormMessage />
                 </FormItem>
             )}
            />
-          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
-            Choose Image
-          </Button>
           <Button type="submit" disabled={isPending || !form.formState.isValid}>
             {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
             Upload Picture
@@ -191,7 +189,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
             
             <TabsContent value="profile" className="mt-6">
                 <div className="space-y-8">
-                    {/* Avatar Form is now outside the main profile form */}
                     <div className="space-y-2">
                         <Label>Profile Picture</Label>
                         <AvatarForm profile={profile} />
@@ -276,3 +273,5 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
     </Card>
   );
 }
+
+    
