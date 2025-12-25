@@ -91,6 +91,8 @@ export function ConsumerDashboard() {
         } else {
             setProfile(null);
         }
+        // Ensure auth is checked after state changes
+        setAuthChecked(true);
     });
 
     return () => subscription.unsubscribe();
@@ -112,16 +114,16 @@ export function ConsumerDashboard() {
 
         const { data, error } = await query;
         
-        if (error && error.message) {
-          console.error('Error fetching shops:', error);
+        if (error) {
+          if (error.message) console.error('Error fetching shops:', error);
           setShops([]);
-        } else if (!data) {
-          setShops([]);
-        } else {
+        } else if (data) {
           // We cast because the join with profiles is not automatically typed
           const visibleShops = data as unknown as (Shop & { favorites: { user_id: string }[], profiles: { role: string } })[];
           const shopsWithoutDistance = visibleShops.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
           setShops(shopsWithoutDistance);
+        } else {
+          setShops([]);
         }
       } else { // products
         let query = supabase.from('products').select('*, shops!inner(*, profiles!inner(role))');
@@ -132,12 +134,14 @@ export function ConsumerDashboard() {
 
         const { data, error } = await query;
 
-        if (error || !data) {
-          if (error && error.message) console.error('Error fetching products:', error);
+        if (error) {
+          if (error.message) console.error('Error fetching products:', error);
           setProducts([]);
-        } else {
+        } else if (data) {
           // The nested selects can be complex for TS, so we cast.
           setProducts(data as unknown as ProductWithShop[]);
+        } else {
+          setProducts([]);
         }
       }
 
