@@ -111,7 +111,7 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
 
   return (
     <div className="container mx-auto py-8 space-y-8">
-      <div className="relative h-64 md:h-80 rounded-lg overflow-hidden shadow-lg bg-muted">
+      <div className="relative h-60 md:h-80 rounded-lg overflow-hidden shadow-lg bg-muted">
           {shop.image_url ? (
             <Image src={shop.image_url} alt={shop.shop_name} fill className="object-cover" />
           ) : (
@@ -120,8 +120,8 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-          <div className="absolute bottom-0 left-0 p-8">
-              <h1 className="text-4xl md:text-5xl font-bold text-white">{shop.shop_name}</h1>
+          <div className="absolute bottom-0 left-0 p-4 md:p-8">
+              <h1 className="text-3xl md:text-5xl font-bold text-white">{shop.shop_name}</h1>
               <div className="flex items-center gap-4 mt-2">
                 {shop.category && <Badge className="text-sm">{shop.category}</Badge>}
                 {shop.reviews.length > 0 && (
@@ -137,19 +137,8 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
           </div>
       </div>
       
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div className="md:col-span-2">
-            <div className="space-y-8">
-                <div>
-                    <h2 className="text-2xl font-bold tracking-tight mb-4 flex items-center gap-2"><ShoppingBag className="h-6 w-6 text-primary"/> Products</h2>
-                    <ProductsSection products={shop.products} isLoggedIn={!!user} />
-                </div>
-                <div>
-                    <Reviews shop={shop} user={user} />
-                </div>
-            </div>
-          </div>
-          <div>
+      <div className="flex flex-col md:flex-row md:gap-8">
+          <div className="w-full md:w-1/3 md:order-2 mb-8 md:mb-0">
               <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><MapPin className="h-5 w-5 text-primary"/>Shop Info</CardTitle>
@@ -204,6 +193,17 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
                     )}
                 </CardContent>
               </Card>
+          </div>
+          <div className="w-full md:w-2/3 md:order-1">
+            <div className="space-y-8">
+                <div>
+                    <h2 className="text-2xl font-bold tracking-tight mb-4 flex items-center gap-2"><ShoppingBag className="h-6 w-6 text-primary"/> Products</h2>
+                    <ProductsSection products={shop.products} isLoggedIn={!!user} />
+                </div>
+                <div>
+                    <Reviews shop={shop} user={user} />
+                </div>
+            </div>
           </div>
       </div>
     </div>
