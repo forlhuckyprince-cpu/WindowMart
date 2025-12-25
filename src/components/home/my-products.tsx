@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useActionState, useEffect, useState, useTransition } from 'react';
@@ -65,10 +65,8 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
     defaultValues: { name: '', description: '', price: 0, images: [] },
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "images"
-  });
+  const { control, watch, setValue } = form;
+  const images = watch('images') || [];
 
   useEffect(() => {
     if (state.status === 'success') {
@@ -85,23 +83,29 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
     const files = event.target.files;
     if (!files) return;
     
-    const currentAndNewFiles = fields.length + files.length;
-    if (currentAndNewFiles > 3) {
+    const currentFiles = images;
+    const newFiles = Array.from(files);
+
+    if (currentFiles.length + newFiles.length > 3) {
         toast({ variant: 'destructive', title: 'Too many images', description: 'You can upload a maximum of 3 images.'});
         return;
     };
 
-    const newFiles = Array.from(files);
-    const newPreviews = newFiles.map(file => URL.createObjectURL(file));
+    const updatedFiles = [...currentFiles, ...newFiles];
+    setValue('images', updatedFiles, { shouldValidate: true });
 
-    newFiles.forEach(file => append(file));
+    const newPreviews = newFiles.map(file => URL.createObjectURL(file));
     setImagePreviews(prev => [...prev, ...newPreviews]);
   }
   
   const removeImage = (index: number) => {
     URL.revokeObjectURL(imagePreviews[index]); // Clean up memory
-    remove(index);
-    setImagePreviews(previews => previews.filter((_, i) => i !== index));
+    
+    const updatedImages = images.filter((_, i) => i !== index);
+    setValue('images', updatedImages, { shouldValidate: true });
+
+    const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
+    setImagePreviews(updatedPreviews);
   }
 
   return (
@@ -151,7 +155,7 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
                             />
                         </div>
                         <div className="space-y-2">
-                             <FormLabel>Product Images ({fields.length}/3)</FormLabel>
+                             <FormLabel>Product Images ({images.length}/3)</FormLabel>
                              <div className="mt-2 grid grid-cols-3 gap-2">
                                 {imagePreviews.map((preview, index) => (
                                     <div key={index} className="relative aspect-square">
@@ -161,26 +165,20 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
                                         </Button>
                                     </div>
                                 ))}
-                                {fields.length < 3 && (
+                                {images.length < 3 && (
                                      <FormItem>
                                         <FormControl>
-                                            <label htmlFor="product-images-upload" className="aspect-square w-full relative bg-muted rounded-lg flex items-center justify-center cursor-pointer">
+                                            <label htmlFor="product-images-upload" className="aspect-square w-full relative bg-muted rounded-lg flex items-center justify-center cursor-pointer hover:bg-muted/80">
                                                 <div className="text-muted-foreground text-sm text-center p-2">
                                                     Add Image(s)
                                                 </div>
-                                                <Controller
-                                                    control={form.control}
-                                                    name="images"
-                                                    render={({ field }) => (
-                                                        <Input
-                                                            id="product-images-upload"
-                                                            type="file"
-                                                            accept="image/*"
-                                                            multiple
-                                                            className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
-                                                            onChange={handleImageChange}
-                                                        />
-                                                    )}
+                                                <Input
+                                                    id="product-images-upload"
+                                                    type="file"
+                                                    accept="image/*"
+                                                    multiple
+                                                    className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
+                                                    {...form.register("images", { onChange: handleImageChange })}
                                                 />
                                             </label>
                                         </FormControl>
@@ -202,6 +200,10 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
         </Form>
     </Card>
   )
+}
+
+type MyProductsProps = {
+    shop: ShopWithProducts;
 }
 
 export function MyProducts({ shop }: MyProductsProps) {
