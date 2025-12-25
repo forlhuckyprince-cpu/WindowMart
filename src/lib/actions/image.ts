@@ -1,7 +1,6 @@
 
 'use server';
 
-import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 
@@ -36,10 +35,7 @@ export async function uploadImage(formData: FormData) {
   const fileName = `${user.id}-${Date.now()}.${fileExt}`;
   const filePath = fileName;
 
-  // Use the admin client to bypass RLS for bucket uploads
-  const supabaseAdmin = createAdminClient();
-
-  const { error } = await supabaseAdmin.storage
+  const { error } = await supabase.storage
     .from('images')
     .upload(filePath, file);
 
