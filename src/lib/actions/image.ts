@@ -45,8 +45,9 @@ export async function uploadImage(formData: FormData) {
     return { status: 'error', message: 'Failed to upload image to storage.' };
   }
 
-  // Manually construct the correct public URL.
-  // This is the definitive fix for the broken image issue.
+  // This is the definitive fix.
+  // Use the getPublicUrl method from the Supabase client library.
+  // This method correctly constructs the URL needed to access the file publicly.
   const { data: { publicUrl } } = supabase.storage.from(bucketName).getPublicUrl(filePath);
 
   return { status: 'success', message: 'Image uploaded.', url: publicUrl };
