@@ -4,7 +4,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { uploadImage } from './image';
 
 const shopSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -48,11 +47,20 @@ export async function saveShop(prevState: any, formData: FormData) {
   };
 
   if (image) {
-      const uploadResult = await uploadImage(image, 'shops');
-      if (uploadResult.status === 'error') {
-          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
+      const fileExt = image.name.split('.').pop();
+      const filePath = `shops/${user.id}/shop-image.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('shops')
+        .upload(filePath, image, { upsert: true });
+
+      if (uploadError) {
+        console.error('Shop image upload error:', uploadError);
+        return { status: 'error', message: `Image upload failed: ${uploadError.message}` };
       }
-      shopData.image_url = uploadResult.url;
+
+      const { data: urlData } = supabase.storage.from('shops').getPublicUrl(filePath);
+      shopData.image_url = `${urlData.publicUrl}?t=${new Date().getTime()}`;
   }
   
   let error;
@@ -90,3 +98,4 @@ export async function saveShop(prevState: any, formData: FormData) {
   }
   return { status: 'success', message: 'Shop saved successfully!' };
 }
+

@@ -4,7 +4,6 @@
 import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
 
 const loginSchema = z.object({
@@ -198,13 +197,13 @@ export async function updateProfile(prevState: any, formData: FormData) {
     const parsed = profileUpdateSchema.safeParse(rawData);
 
     if (!parsed.success) {
-        return { status: 'error', message: 'Invalid form data.' };
+        return { status: 'error', message: `Invalid form data: ${parsed.error.flatten().fieldErrors}` };
     }
     
     const { avatar, ...profileData } = parsed.data;
     let updatePayload: any = { ...profileData };
 
-    if (avatar) {
+     if (avatar) {
         const fileExt = avatar.name.split('.').pop();
         const filePath = `${user.id}/avatar.${fileExt}`;
         const { error: uploadError } = await supabase.storage
@@ -251,3 +250,4 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
+
