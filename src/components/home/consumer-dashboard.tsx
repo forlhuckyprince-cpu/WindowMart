@@ -100,35 +100,21 @@ export function ConsumerDashboard() {
       if (!profile) return; // Don't fetch if profile isn't loaded yet
       setLoading(true);
       
-      const userRole = profile.role;
-      const canSeeWholesale = userRole === 'retailer' || userRole === 'wholesaler';
-      
       if (searchType === 'shops') {
-        let query = supabase.from('shops').select('*, favorites(user_id), profiles!owner_id(role)');
-
-        if (!canSeeWholesale) {
-            query = query.eq('profiles.role', 'retailer');
-        }
-
-        const { data, error } = await query;
+        // Using the simplified query as suggested
+        const { data, error } = await supabase.from('shops').select('*, favorites(user_id)');
         
         if (error) {
           console.error('Error fetching shops:', error);
           setShops([]);
         } else if (data) {
-          const visibleShops = data.map(s => ({...s, profiles: Array.isArray(s.profiles) ? s.profiles[0] : s.profiles})) as unknown as (Shop & { favorites: { user_id: string }[], profiles: { role: string } })[];
-          const shopsWithoutDistance = visibleShops.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+          const shopsWithoutDistance = data.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
           setShops(shopsWithoutDistance);
         } else {
           setShops([]);
         }
       } else { // products
-        let query = supabase.from('products').select('*, shops!inner(*, profiles!owner_id(role))');
-
-        if (!canSeeWholesale) {
-            query = query.eq('shops.profiles.role', 'retailer');
-        }
-
+        let query = supabase.from('products').select('*, shops!inner(*)');
         const { data, error } = await query;
 
         if (error) {
