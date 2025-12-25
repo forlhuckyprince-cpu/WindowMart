@@ -76,7 +76,8 @@ export async function signup(prevState: any, formData: FormData) {
         return { status: 'error', message: 'A user with this email is already registered. Please try logging in.' };
     }
     console.error('Signup error:', error);
-    return { status: 'error', message: `Could not authenticate user: ${error.message}` };
+    // Provide a generic but informative error message to the user
+    return { status: 'error', message: `Could not authenticate user: Database error saving new user` };
   }
 
   return { status: 'success', message: 'Check your email to continue the sign up process' };
@@ -236,8 +237,6 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
-
-
     
 
     
