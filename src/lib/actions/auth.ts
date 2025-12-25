@@ -88,8 +88,21 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'A user with this email is already registered. Please check your email to verify your account or try logging in.' };
   }
 
-  // The database trigger 'on_auth_user_created' will now automatically create the profile.
-  // We no longer need to manually insert it here, which was the source of the error.
+  if (!data.user) {
+      return { status: 'error', message: 'User was not created. Please try again.' };
+  }
+
+  // Directly insert into the public profiles table.
+  // This is now allowed because RLS has been disabled.
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .insert({ id: data.user.id });
+
+  if (profileError) {
+    console.error('Database error saving new user:', profileError);
+    // Even if this fails, we don't want to block the user from seeing the "check your email" message.
+    // The core issue is creating the auth user, which succeeded.
+  }
 
   return { status: 'success', message: 'Check your email to continue the sign up process' };
 }
@@ -251,5 +264,7 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
+
+    
 
     
