@@ -46,7 +46,8 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
-  const [state, dispatch, isPending] = useActionState(formAction, { message: '' });
+  const [state, dispatch] = useActionState(formAction, { message: '' });
+  const [isPending, setIsPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
 
@@ -84,6 +85,12 @@ export function AuthForm({ mode }: AuthFormProps) {
   
   const isSeller = role === 'retailer' || role === 'wholesaler';
 
+  const onSubmit = async (data: FormData) => {
+    setIsPending(true);
+    await dispatch(data);
+    setIsPending(false);
+  }
+
   return (
     <Card className="w-full max-w-md shadow-2xl">
       <CardHeader className="text-center">
@@ -98,7 +105,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       </CardHeader>
       
         <Form {...form}>
-          <form action={dispatch}>
+          <form action={onSubmit}>
             <CardContent className="space-y-4">
               {mode === 'signup' && (
                   <FormField

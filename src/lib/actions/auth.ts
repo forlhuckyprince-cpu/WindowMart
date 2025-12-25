@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
 import { signupSchema } from '@/lib/types';
+import { NextRequest } from 'next/server';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -36,10 +37,11 @@ export async function login(prevState: any, formData: FormData) {
     return { message: error.message };
   }
 
-  return redirect('/home?login_success=true');
+  redirect('/home?login_success=true');
 }
 
 export async function signup(prevState: any, formData: FormData) {
+  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin;
   const supabase = createClient();
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
 
@@ -71,7 +73,7 @@ export async function signup(prevState: any, formData: FormData) {
         phone: phone,
         public_email: public_email,
       },
-      emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback?next=/home/my-profile`,
+      emailRedirectTo: `${origin}/auth/callback?next=/home/my-profile`,
     },
   });
 
@@ -82,7 +84,7 @@ export async function signup(prevState: any, formData: FormData) {
      return { message: signUpError.message };
   }
 
-  return redirect('/login?message=Check your email to confirm your account and complete your profile.');
+  redirect('/login?message=Check your email to confirm your account and complete your profile.');
 }
 
 
@@ -205,5 +207,3 @@ export async function updateAvatar(formData: FormData) {
 
     return { status: 'success', message: 'Avatar updated successfully!', url: imageResult.url };
 }
-
-    
