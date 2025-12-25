@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, Building, LogIn, LayoutDashboard } from 'lucide-react';
+import { LogOut, Building, LogIn, LayoutDashboard, User as UserIcon } from 'lucide-react';
 import { logout } from '@/lib/actions/auth';
 import Link from 'next/link';
 import { Suspense } from 'react';
@@ -40,6 +40,7 @@ async function AuthButton() {
     .single() as { data: Profile | null };
     
   const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
+  const displayName = profile?.username || user.email;
 
   return (
     <DropdownMenu>
@@ -51,9 +52,9 @@ async function AuthButton() {
       <DropdownMenuContent className="w-56" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
-            <p className="text-sm font-medium leading-none">My Account</p>
+            <p className="text-sm font-medium leading-none truncate">{displayName}</p>
             <p className="text-xs leading-none text-muted-foreground truncate">
-              {user.email}
+              {profile?.role && profile.role.charAt(0).toUpperCase() + profile.role.slice(1)}
             </p>
           </div>
         </DropdownMenuLabel>
@@ -64,9 +65,14 @@ async function AuthButton() {
               <span>Home</span>
           </Link>
         </DropdownMenuItem>
+         <DropdownMenuItem asChild>
+          <Link href="/home/my-profile">
+              <UserIcon className="mr-2 h-4 w-4" />
+              <span>My Profile</span>
+          </Link>
+        </DropdownMenuItem>
         {isBusinessOwner && (
           <>
-            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
                 <Link href="/home/my-shop">
                     <Building className="mr-2 h-4 w-4" />

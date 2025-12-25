@@ -57,18 +57,27 @@ export type Database = {
           role: Database["public"]["Enums"]["user_role"]
           updated_at: string | null
           avatar_url: string | null
+          username: string | null
+          default_latitude: number | null
+          default_longitude: number | null
         }
         Insert: {
           id: string
           role: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
           avatar_url?: string | null
+          username?: string | null
+          default_latitude?: number | null
+          default_longitude?: number | null
         }
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["user_role"]
           updated_at?: string | null
           avatar_url?: string | null
+          username?: string | null
+          default_latitude?: number | null
+          default_longitude?: number | null
         }
         Relationships: [
           {
@@ -192,6 +201,7 @@ export type TablesUpdate<
     | { schema: keyof Database },
   TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
     ? keyof Database[PublicTableNameOrOptions["schema"]]["Tables"]
+    SAPPHIRE
     : never = never,
 > = PublicTableNameOrOptions extends { schema: keyof Database }
   ? Database[PublicTableNameOrOptions["schema"]]["Tables"][TableName] extends {

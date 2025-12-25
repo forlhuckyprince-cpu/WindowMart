@@ -13,6 +13,7 @@ const loginSchema = z.object({
 });
 
 const signupSchema = z.object({
+  username: z.string().min(3).max(20),
   email: z.string().email(),
   password: z.string().min(6),
   role: z.enum(['consumer', 'retailer', 'wholesaler']),
@@ -49,10 +50,22 @@ export async function signup(prevState: any, formData: FormData) {
   const parsed = signupSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
-    return { message: 'Invalid form data. Please check your entries and try again.' };
+      const firstError = parsed.error.issues[0];
+      return { message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
-  const { email, password, role } = parsed.data;
+  const { email, password, role, username } = parsed.data;
+
+  // Check if username is already taken
+  const { data: existingProfile, error: usernameError } = await supabase
+    .from('profiles')
+    .select('username')
+    .eq('username', username)
+    .single();
+
+  if (existingProfile) {
+    return { message: 'This username is already taken. Please choose another one.' };
+  }
 
   const { error: signUpError } = await supabase.auth.signUp({
     email,
@@ -60,8 +73,9 @@ export async function signup(prevState: any, formData: FormData) {
     options: {
       data: {
         role: role,
+        username: username,
       },
-      emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`,
+      emailRedirectTo: `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback?next=/home/my-profile`,
     },
   });
 
@@ -72,7 +86,7 @@ export async function signup(prevState: any, formData: FormData) {
      return { message: signUpError.message };
   }
 
-  return redirect('/login?message=Check your email to confirm your account.');
+  return redirect('/login?message=Check your email to confirm your account and complete your profile.');
 }
 
 
@@ -113,6 +127,59 @@ export async function completeProfile(prevState: any, formData: FormData) {
     redirect('/home');
 }
 
+const profileUpdateSchema = z.object({
+    username: z.string().min(3, 'Username must be at least 3 characters.').max(20, 'Username must be 20 characters or less.'),
+    avatar_url: z.string().optional(),
+    default_latitude: z.coerce.number().optional(),
+    default_longitude: z.coerce.number().optional(),
+});
+
+export async function updateProfile(prevState: any, formData: FormData) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { status: 'error', message: 'You must be logged in.' };
+    }
+
+    const parsed = profileUpdateSchema.safeParse(Object.fromEntries(formData));
+
+    if (!parsed.success) {
+        return { status: 'error', message: 'Invalid form data.' };
+    }
+    
+    const { username, ...profileData } = parsed.data;
+
+    // Check if username is being changed and if the new one is taken
+    const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
+    if (currentProfile?.username !== username) {
+        const { data: existingProfile } = await supabase
+            .from('profiles')
+            .select('username')
+            .eq('username', username)
+            .single();
+        if (existingProfile) {
+            return { status: 'error', message: 'This username is already taken.' };
+        }
+    }
+
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ username, ...profileData })
+        .eq('id', user.id);
+
+    if (error) {
+        console.error("Error updating profile:", error);
+        return { status: 'error', message: 'Failed to update your profile.' };
+    }
+    
+    revalidatePath('/home/my-profile');
+    revalidatePath('/home');
+
+    return { status: 'success', message: 'Profile updated successfully!' };
+}
+
 export async function updateAvatar(formData: FormData) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -137,9 +204,8 @@ export async function updateAvatar(formData: FormData) {
         return { status: 'error', message: 'Failed to update your avatar.' };
     }
     
-    // Revalidate paths where avatar is shown
     revalidatePath('/home');
-    revalidatePath('/dashboard');
+    revalidatePath('/home/my-profile');
 
-    return { status: 'success', message: 'Avatar updated successfully!' };
+    return { status: 'success', message: 'Avatar updated successfully!', url: imageResult.url };
 }

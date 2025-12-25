@@ -1,4 +1,5 @@
 import { Database } from './database.types';
+import { User } from '@supabase/supabase-js';
 
 export type UserRole = 'consumer' | 'retailer' | 'wholesaler';
 
@@ -9,3 +10,5 @@ export type Product = Database['public']['Tables']['products']['Row'];
 export type ShopWithProducts = Shop & {
   products: Product[];
 };
+
+export type ProfileWithUser = Profile & { user: User };

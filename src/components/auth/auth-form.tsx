@@ -31,13 +31,22 @@ import { APP_NAME } from '@/lib/constants';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-const formSchema = z.object({
+const signupFormSchema = z.object({
+  username: z.string().min(3, { message: 'Username must be at least 3 characters.'}).max(20, { message: 'Username must be 20 characters or less.'}),
   email: z.string().email({ message: 'Please enter a valid email address.' }),
   password: z
     .string()
     .min(6, { message: 'Password must be at least 6 characters.' }),
-  role: z.enum(['consumer', 'retailer', 'wholesaler']).optional(),
+  role: z.enum(['consumer', 'retailer', 'wholesaler']),
 });
+
+const loginFormSchema = z.object({
+  email: z.string().email({ message: 'Please enter a valid email address.' }),
+  password: z
+    .string()
+    .min(1, { message: 'Password is required.' }),
+});
+
 
 type AuthFormProps = {
   mode: 'login' | 'signup';
@@ -48,6 +57,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [state, dispatch, isPending] = useActionState(formAction, { message: '' });
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
+
+  const formSchema = mode === 'login' ? loginFormSchema : signupFormSchema;
 
   useEffect(() => {
     if (state?.message) {
@@ -61,7 +72,11 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
+    defaultValues: mode === 'login' ? {
+      email: '',
+      password: '',
+    } : {
+      username: '',
       email: '',
       password: '',
       role: 'consumer',
@@ -84,6 +99,21 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Form {...form}>
           <form action={dispatch}>
             <CardContent className="space-y-4">
+              {mode === 'signup' && (
+                  <FormField
+                    control={form.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Username</FormLabel>
+                        <FormControl>
+                          <Input placeholder="your_username" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+              )}
               <FormField
                 control={form.control}
                 name="email"
