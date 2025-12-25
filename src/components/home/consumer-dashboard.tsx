@@ -213,7 +213,7 @@ export function ConsumerDashboard() {
             </RadioGroup>
         
             <Select onValueChange={setSelectedCategory} defaultValue="all">
-                <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0">
+                <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0 shrink">
                     <SelectValue placeholder="All Categories" />
                 </SelectTrigger>
                 <SelectContent>
