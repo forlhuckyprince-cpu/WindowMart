@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
-import { signupSchema } from '@/lib/types';
 import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
@@ -31,6 +30,9 @@ export async function login(prevState: any, formData: FormData) {
   });
 
   if (error) {
+    if (error.message.includes('Email not confirmed')) {
+      return { status: 'error', message: 'Please confirm your email address before logging in.' };
+    }
     if (error.message.includes('Invalid login credentials')) {
       return { status: 'error', message: 'The email or password you entered is incorrect. Please try again.' };
     }
@@ -40,68 +42,44 @@ export async function login(prevState: any, formData: FormData) {
   redirect('/home?login_success=true');
 }
 
+const simpleSignupSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6, "Password must be at least 6 characters."),
+});
+
 export async function signup(prevState: any, formData: FormData) {
-  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
-  
+  const supabase = createClient();
+  const parsed = simpleSignupSchema.safeParse(Object.fromEntries(formData));
+
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];
       return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
-  const { email, password, role, username, phone, public_email } = parsed.data;
-  const adminSupabase = createAdminClient();
+  const { email, password } = parsed.data;
 
-  // Check if username is already taken
-  const { data: existingProfileByUsername } = await adminSupabase
-    .from('profiles')
-    .select('username')
-    .eq('username', username)
-    .single();
+  // The redirect URL will take the user to the page where they complete their profile
+  const redirectURL = new URL('/auth/callback', process.env.NEXT_PUBLIC_SITE_URL);
+  redirectURL.searchParams.set('next', '/signup/complete-profile');
 
-  if (existingProfileByUsername) {
-    return { status: 'error', message: 'This username is already taken. Please choose another one.' };
-  }
-  
-  // Check if email is already taken
-  const { data: existingUser, error: existingUserError } = await adminSupabase.auth.admin.listUsers({ email });
-  if (existingUser?.users.length > 0) {
-    return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
-  }
-  
-  // Create the user
-  const { data: { user }, error: signUpError } = await adminSupabase.auth.admin.createUser({
+
+  const { error } = await supabase.auth.signUp({
     email,
     password,
-    email_confirm: true, // Auto-confirm user for simplicity
+    options: {
+      emailRedirectTo: redirectURL.toString(),
+    }
   });
 
-  if (signUpError) {
-    console.error('Error creating user:', signUpError);
-    return { status: 'error', message: 'Database error creating new user' };
+  if (error) {
+    if (error.message.includes('User already registered')) {
+        return { status: 'error', message: 'A user with this email is already registered. Please try logging in.' };
+    }
+    console.error('Signup error:', error);
+    return { status: 'error', message: `Could not authenticate user: ${error.message}` };
   }
 
-  if (!user) {
-    return { status: 'error', message: 'User creation failed. Please try again.' };
-  }
-
-  // Insert profile into the public.profiles table
-  const { error: profileError } = await adminSupabase.from('profiles').insert({
-      id: user.id,
-      username,
-      role,
-      phone,
-      public_email,
-  });
-
-  if (profileError) {
-      console.error('Error creating profile:', profileError);
-      // Clean up by deleting the user if profile creation fails
-      await adminSupabase.auth.admin.deleteUser(user.id);
-      return { status: 'error', message: 'Could not save profile information. Please try again.' };
-  }
-
-  // Redirect them to the login page with a success message.
-  return redirect(`/login?message=${encodeURIComponent("Account created successfully! You can now log in.")}`);
+  return { status: 'success', message: 'Check your email to continue the sign up process' };
 }
 
 
@@ -111,32 +89,52 @@ export async function logout() {
   redirect('/login');
 }
 
+const completeProfileSchema = z.object({
+  username: z.string().min(3, "Username must be at least 3 characters.").max(20, "Username cannot be more than 20 characters."),
+  role: z.enum(['consumer', 'retailer', 'wholesaler']),
+  phone: z.string().optional(),
+  public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
+}).refine(data => {
+    if ((data.role === 'retailer' || data.role === 'wholesaler') && !data.phone) {
+        return false;
+    }
+    return true;
+}, {
+    message: 'Phone number is required for sellers.',
+    path: ['phone'],
+});
+
+
 export async function completeProfile(prevState: any, formData: FormData) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-        return redirect('/login');
+        return { status: 'error', message: 'You must be logged in to complete your profile.' };
     }
 
-    const parsed = z.object({
-        role: z.enum(['consumer', 'retailer', 'wholesaler']),
-    }).safeParse(Object.fromEntries(formData));
+    const parsed = completeProfileSchema.safeParse(Object.fromEntries(formData));
 
     if (!parsed.success) {
-        return { message: 'Please select a role.' };
+        const firstError = parsed.error.issues[0];
+        return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
     }
 
-    const { role } = parsed.data;
+    const { username, role, phone, public_email } = parsed.data;
+
+    const { data: existingProfile } = await supabase.from('profiles').select('username').eq('username', username).single();
+    if (existingProfile) {
+        return { status: 'error', message: 'This username is already taken. Please choose another one.' };
+    }
     
     const { error } = await supabase
         .from('profiles')
-        .update({ role: role })
+        .update({ username, role, phone, public_email })
         .eq('id', user.id);
     
     if (error) {
         console.error("Error updating profile:", error);
-        return { message: 'Could not update your profile. Please try again.' };
+        return { status: 'error', message: 'Could not save your profile. Please try again.' };
     }
 
     redirect('/home');

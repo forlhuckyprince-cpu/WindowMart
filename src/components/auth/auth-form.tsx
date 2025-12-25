@@ -15,7 +15,6 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import {
@@ -26,20 +25,25 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { login, signup } from '@/lib/actions/auth';
-import { signupSchema } from '@/lib/types';
 import { APP_NAME } from '@/lib/constants';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
-
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
+import { CheckCircle } from 'lucide-react';
 
 const loginFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
   password: z
     .string()
     .min(1, { message: 'Password is required.' }),
+});
+
+const signupFormSchema = z.object({
+  email: z.string().email({ message: 'Please enter a valid email address.' }),
+  password: z
+    .string()
+    .min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
 
@@ -52,9 +56,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [state, dispatch, isPending] = useActionState(formAction, { status: '', message: '' });
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
-  const router = useRouter();
 
-  const formSchema = mode === 'login' ? loginFormSchema : signupSchema;
+  const formSchema = mode === 'login' ? loginFormSchema : signupFormSchema;
 
   useEffect(() => {
     if (state?.status === 'error') {
@@ -68,25 +71,30 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: mode === 'login' ? {
+    defaultValues: {
       email: '',
       password: '',
-    } : {
-      username: '',
-      email: '',
-      password: '',
-      role: 'consumer',
-      phone: '',
-      public_email: '',
     },
   });
-
-  const role = useWatch({
-      control: form.control,
-      name: 'role',
-  });
   
-  const isSeller = role === 'retailer' || role === 'wholesaler';
+  if (state?.status === 'success' && mode === 'signup') {
+    return (
+       <Card className="w-full max-w-md shadow-2xl">
+          <CardHeader>
+            <CardTitle>Check your inbox!</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Alert variant="default" className="border-green-500 bg-green-50 text-green-800">
+                <CheckCircle className="h-4 w-4 text-green-600" />
+                <AlertTitle>Success!</AlertTitle>
+                <AlertDescription>
+                    {state.message}
+                </AlertDescription>
+            </Alert>
+          </CardContent>
+      </Card>
+    )
+  }
 
   return (
     <Card className="w-full max-w-md shadow-2xl">
@@ -104,23 +112,6 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Form {...form}>
           <form action={dispatch}>
             <CardContent className="space-y-4">
-              {mode === 'signup' && (
-                  <>
-                    <FormField
-                      control={form.control}
-                      name="username"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Username</FormLabel>
-                          <FormControl>
-                            <Input placeholder="your_username" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </>
-              )}
               <FormField
                 control={form.control}
                 name="email"
@@ -156,88 +147,10 @@ export function AuthForm({ mode }: AuthFormProps) {
                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
-                     {mode === 'signup' && <FormDescription>Password must be at least 6 characters.</FormDescription>}
-                    <FormMessage />
+                    {mode === 'signup' && <FormMessage />}
                   </FormItem>
                 )}
               />
-              {mode === 'signup' && (
-                <>
-                    <FormField
-                    control={form.control}
-                    name="role"
-                    render={({ field }) => (
-                        <FormItem className="space-y-3">
-                        <FormLabel>I am a...</FormLabel>
-                        <FormControl>
-                            <RadioGroup
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                            className="flex flex-col space-y-1"
-                            {...field}
-                            >
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                <RadioGroupItem value="consumer" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                Consumer
-                                </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                <RadioGroupItem value="retailer" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                Retailer
-                                </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                <RadioGroupItem value="wholesaler" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                Wholesaler
-                                </FormLabel>
-                            </FormItem>
-                            </RadioGroup>
-                        </FormControl>
-                        <FormMessage />
-                        </FormItem>
-                    )}
-                    />
-                    {isSeller && (
-                        <>
-                             <FormField
-                                control={form.control}
-                                name="phone"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Phone Number</FormLabel>
-                                    <FormControl>
-                                    <Input placeholder="e.g., 024 123 4567" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                             <FormField
-                                control={form.control}
-                                name="public_email"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Public Contact Email (Optional)</FormLabel>
-                                    <FormControl>
-                                    <Input placeholder="contact@yourshop.com" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                        </>
-                    )}
-                </>
-              )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
               <Button type="submit" className="w-full" disabled={isPending}>
