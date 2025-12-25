@@ -4,12 +4,13 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { uploadImage } from './image';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
-  image_urls: z.array(z.string().url()).optional().default([]),
+  images: z.array(z.instanceof(File)).max(3, 'You can upload a maximum of 3 images.').optional(),
   shop_id: z.string(),
 });
 
@@ -26,7 +27,7 @@ export async function addProduct(prevState: any, formData: FormData) {
         description: formData.get('description'),
         price: formData.get('price'),
         shop_id: formData.get('shop_id'),
-        image_urls: formData.getAll('image_urls'),
+        images: formData.getAll('images').filter(f => f instanceof File && f.size > 0),
     };
     
     const parsed = productSchema.safeParse(rawData);
@@ -35,7 +36,8 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'Invalid product data.', errors: parsed.error.flatten().fieldErrors };
     }
     
-    // Verify user owns the shop
+    const { images, ...productData } = parsed.data;
+
     const { data: shop, error: shopError } = await supabase
         .from('shops')
         .select('id')
@@ -47,7 +49,21 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You do not have permission to add products to this shop.' };
     }
 
-    const { error } = await supabase.from('products').insert(parsed.data);
+    const imageUrls: string[] = [];
+    if (images && images.length > 0) {
+        for (const image of images) {
+            const imageFormData = new FormData();
+            imageFormData.append('file', image);
+            const uploadResult = await uploadImage(imageFormData, `products`);
+            if (uploadResult.status === 'success' && uploadResult.url) {
+                imageUrls.push(uploadResult.url);
+            } else {
+                return { status: 'error', message: `Image upload failed: ${uploadResult.message}`};
+            }
+        }
+    }
+
+    const { error } = await supabase.from('products').insert({ ...productData, image_urls: imageUrls });
 
     if (error) {
         console.error('Error adding product:', error);
@@ -68,7 +84,6 @@ export async function deleteProduct(productId: string) {
         return { status: 'error', message: 'You must be logged in.' };
     }
 
-    // First, get the product to verify ownership via the shop
     const { data: product, error: productError } = await supabase
         .from('products')
         .select('*, shops(owner_id)')

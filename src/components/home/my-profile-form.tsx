@@ -18,13 +18,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { updateProfile, updateAvatar } from '@/lib/actions/auth';
+import { updateProfile } from '@/lib/actions/auth';
 import { Profile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, LocateFixed, Upload, User as UserIcon, KeyRound } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
-import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from '../ui/label';
@@ -34,7 +33,7 @@ const profileSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters long').max(20, 'Username must be 20 characters or less.'),
   default_latitude: z.coerce.number().optional(),
   default_longitude: z.coerce.number().optional(),
-  avatar_url: z.string().optional(),
+  avatar: z.instanceof(File).optional(),
 });
 
 type MyProfileFormProps = {
@@ -47,7 +46,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
   const { toast } = useToast();
   const { getLocation, loading: locationLoading } = useLocation();
   const [imagePreview, setImagePreview] = useState<string | null>(profile?.avatar_url || null);
-  const [isUploading, setIsUploading] = useState(false);
 
   const initialCenter =
     profile?.default_latitude && profile?.default_longitude
@@ -62,7 +60,7 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
       username: profile?.username || '',
       default_latitude: profile?.default_latitude || undefined,
       default_longitude: profile?.default_longitude || undefined,
-      avatar_url: profile?.avatar_url || '',
+      avatar: undefined,
     },
   });
   
@@ -103,25 +101,13 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
     })
   }
 
-  const handleImageUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImagePreview = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
-
-    setIsUploading(true);
-
-    const formData = new FormData();
-    formData.append('file', file);
-    
-    const result = await updateAvatar(formData);
-
-    if (result.status === 'success' && result.url) {
-        form.setValue('avatar_url', result.url);
-        setImagePreview(result.url);
-        toast({ title: 'Avatar Uploaded', description: result.message });
+    if (file) {
+        setImagePreview(URL.createObjectURL(file));
     } else {
-        toast({ variant: 'destructive', title: 'Upload Failed', description: result.message });
+        setImagePreview(profile.avatar_url);
     }
-    setIsUploading(false);
   }
   
   return (
@@ -158,32 +144,42 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
                                     )}
                                 />
 
-                                <div className="space-y-2">
-                                    <FormLabel>Profile Picture</FormLabel>
-                                    <div className="flex items-center gap-4">
-                                         <Avatar className="h-20 w-20 border-2 border-primary">
-                                            <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
-                                            <AvatarFallback className="bg-primary text-primary-foreground">
-                                            {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <Button type="button" size="sm" asChild variant="outline" disabled={isUploading}>
-                                            <label htmlFor="avatar-upload" className="cursor-pointer">
-                                                {isUploading ? <Loader2 className="animate-spin" /> : <Upload className="mr-2 h-4 w-4"/>}
-                                                {isUploading ? 'Uploading...' : 'Change Avatar'}
-                                            </label>
-                                        </Button>
-                                        <input
-                                            id="avatar-upload"
-                                            type="file"
-                                            accept="image/*"
-                                            onChange={handleImageUpload}
-                                            className="sr-only"
-                                            disabled={isUploading}
-                                        />
-                                        <FormField control={form.control} name="avatar_url" render={({ field }) => <input type="hidden" {...field} />} />
-                                    </div>
-                                </div>
+                               <FormField
+                                  control={form.control}
+                                  name="avatar"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Profile Picture</FormLabel>
+                                      <div className="flex items-center gap-4">
+                                          <Avatar className="h-20 w-20 border-2 border-primary">
+                                              <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
+                                              <AvatarFallback className="bg-primary text-primary-foreground">
+                                              {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
+                                              </AvatarFallback>
+                                          </Avatar>
+                                          <Button type="button" size="sm" asChild variant="outline">
+                                              <label htmlFor="avatar-upload" className="cursor-pointer">
+                                                  <Upload className="mr-2 h-4 w-4"/>
+                                                  Change
+                                              </label>
+                                          </Button>
+                                          <FormControl>
+                                            <Input
+                                                id="avatar-upload"
+                                                type="file"
+                                                accept="image/*"
+                                                className="sr-only"
+                                                onChange={(e) => {
+                                                  field.onChange(e.target.files ? e.target.files[0] : null);
+                                                  handleImagePreview(e);
+                                                }}
+                                            />
+                                          </FormControl>
+                                      </div>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
                             </div>
 
                             <div className="space-y-2 md:col-span-2">
@@ -210,7 +206,7 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
                                  <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
                             </div>
                         </div>
-                         <Button type="submit" disabled={isPending || isUploading}>
+                         <Button type="submit" disabled={isPending}>
                             {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
                         </Button>
                     </form>
