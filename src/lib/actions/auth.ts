@@ -37,7 +37,7 @@ export async function login(prevState: any, formData: FormData) {
     return { status: 'error', message: error.message };
   }
 
-  redirect('/home');
+  redirect('/home?login_success=true');
 }
 
 export async function signup(prevState: any, formData: FormData) {
@@ -48,7 +48,7 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
-  const { email, password, role, username, phone, public_email, avatar } = parsed.data;
+  const { email, password, role, username, phone, public_email } = parsed.data;
   const adminSupabase = createAdminClient();
 
   // Check if username is already taken
@@ -84,18 +84,6 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'User creation failed. Please try again.' };
   }
 
-  // User created, now handle avatar upload
-  let avatar_url: string | undefined = undefined;
-  if (avatar) {
-      const uploadResult = await uploadImage(avatar, 'avatars');
-      if (uploadResult.status === 'error') {
-          // If avatar upload fails, we should delete the created user to avoid orphaned accounts
-          await adminSupabase.auth.admin.deleteUser(user.id);
-          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
-      }
-      avatar_url = uploadResult.url;
-  }
-
   // Insert profile into the public.profiles table
   const { error: profileError } = await adminSupabase.from('profiles').insert({
       id: user.id,
@@ -103,7 +91,6 @@ export async function signup(prevState: any, formData: FormData) {
       role,
       phone,
       public_email,
-      avatar_url,
   });
 
   if (profileError) {
@@ -157,7 +144,6 @@ export async function completeProfile(prevState: any, formData: FormData) {
 
 const profileUpdateSchema = z.object({
     username: z.string().min(3, 'Username must be at least 3 characters.').max(20, 'Username must be 20 characters or less.'),
-    avatar: z.instanceof(File).optional(),
     default_latitude: z.coerce.number().optional(),
     default_longitude: z.coerce.number().optional(),
 });
@@ -170,21 +156,13 @@ export async function updateProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
     
-    const avatarFile = formData.get('avatar') as File | null;
-    const parsed = profileUpdateSchema.safeParse({
-        username: formData.get('username'),
-        default_latitude: formData.get('default_latitude'),
-        default_longitude: formData.get('default_longitude'),
-        ...(avatarFile && avatarFile.size > 0 && { avatar: avatarFile }),
-    });
-    
+    const parsed = profileUpdateSchema.safeParse(Object.fromEntries(formData));
 
     if (!parsed.success) {
         return { status: 'error', message: 'Invalid form data.' };
     }
     
-    const { username, avatar, ...profileData } = parsed.data;
-    let avatar_url: string | undefined = undefined;
+    const { username, ...profileData } = parsed.data;
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
     if (currentProfile?.username !== username) {
@@ -198,17 +176,9 @@ export async function updateProfile(prevState: any, formData: FormData) {
         }
     }
 
-    if (avatar) {
-        const uploadResult = await uploadImage(avatar, 'avatars');
-        if (uploadResult.status === 'error') {
-            return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
-        }
-        avatar_url = uploadResult.url;
-    }
-
     const { error } = await supabase
         .from('profiles')
-        .update({ username, ...profileData, ...(avatar_url && { avatar_url }) })
+        .update({ username, ...profileData })
         .eq('id', user.id);
 
     if (error) {

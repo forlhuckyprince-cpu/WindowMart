@@ -30,10 +30,9 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { login, signup } from '@/lib/actions/auth';
 import { signupSchema } from '@/lib/types';
 import { APP_NAME } from '@/lib/constants';
-import { Eye, EyeOff, Loader2, Upload, User as UserIcon } from 'lucide-react';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
-import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 
 const loginFormSchema = z.object({
@@ -54,8 +53,6 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
-
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const formSchema = mode === 'login' ? loginFormSchema : signupSchema;
 
@@ -81,7 +78,6 @@ export function AuthForm({ mode }: AuthFormProps) {
       role: 'consumer',
       phone: '',
       public_email: '',
-      avatar: undefined,
     },
   });
 
@@ -91,15 +87,6 @@ export function AuthForm({ mode }: AuthFormProps) {
   });
   
   const isSeller = role === 'retailer' || role === 'wholesaler';
-
-  const handleImagePreview = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-        setImagePreview(URL.createObjectURL(file));
-    } else {
-        setImagePreview(null);
-    }
-  }
 
   return (
     <Card className="w-full max-w-md shadow-2xl">
@@ -119,43 +106,6 @@ export function AuthForm({ mode }: AuthFormProps) {
             <CardContent className="space-y-4">
               {mode === 'signup' && (
                   <>
-                    <FormField
-                      control={form.control}
-                      name="avatar"
-                      render={({ field }) => (
-                        <FormItem className="space-y-2 flex flex-col items-center">
-                          <FormLabel>Profile Picture (Optional)</FormLabel>
-                          <FormControl>
-                            <div className="relative">
-                                <Avatar className="h-24 w-24 border-2 border-primary">
-                                    <AvatarImage src={imagePreview ?? undefined} />
-                                    <AvatarFallback className="bg-muted">
-                                        <UserIcon className="h-10 w-10 text-muted-foreground" />
-                                    </AvatarFallback>
-                                </Avatar>
-                                <Button type="button" size="icon" className="absolute -bottom-2 -right-2 h-8 w-8 rounded-full" asChild>
-                                    <label htmlFor="avatar-upload" className="cursor-pointer">
-                                        <Upload className="h-4 w-4"/>
-                                    </label>
-                                </Button>
-                                <Input
-                                    id="avatar-upload"
-                                    type="file"
-                                    accept="image/*"
-                                    className="sr-only"
-                                    onBlur={field.onBlur}
-                                    ref={field.ref}
-                                    onChange={(e) => {
-                                        field.onChange(e.target.files?.[0]);
-                                        handleImagePreview(e);
-                                    }}
-                                />
-                            </div>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
                     <FormField
                       control={form.control}
                       name="username"
