@@ -116,14 +116,6 @@ export function AuthForm({ mode }: AuthFormProps) {
     setIsUploading(false);
   }
 
-  const onSubmit = (data: z.infer<typeof formSchema>) => {
-    const formData = new FormData();
-    for (const key in data) {
-        formData.append(key, (data as any)[key]);
-    }
-    dispatch(formData);
-  }
-
   return (
     <Card className="w-full max-w-md shadow-2xl">
       <CardHeader className="text-center">
@@ -138,7 +130,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       </CardHeader>
       
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form action={dispatch}>
             <CardContent className="space-y-4">
               {mode === 'signup' && (
                   <>
@@ -165,7 +157,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                             className="sr-only"
                             disabled={isUploading}
                         />
-                         <FormField control={form.control} name="avatar_url" render={({ field }) => <input type="hidden" {...field} />} />
+                         <FormField control={form.control} name="avatar_url" render={({ field }) => <input type="hidden" name={field.name} value={field.value} />} />
                     </div>
                     <FormField
                       control={form.control}
@@ -235,7 +227,7 @@ export function AuthForm({ mode }: AuthFormProps) {
                             onValueChange={field.onChange}
                             defaultValue={field.value}
                             className="flex flex-col space-y-1"
-                            name="role"
+                            name={field.name}
                             >
                             <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl>
@@ -334,3 +326,5 @@ export function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
+
+    

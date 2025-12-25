@@ -67,8 +67,8 @@ export async function signup(prevState: any, formData: FormData) {
   }
   
   // Check if email already exists
-  const { data: existingUser, error: emailError } = await adminSupabase.auth.admin.getUserByEmail(email);
-  if(existingUser) {
+  const { data: { users }, error: emailError } = await adminSupabase.auth.admin.listUsers({ email });
+  if (users && users.length > 0) {
     return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
   }
 
@@ -208,7 +208,7 @@ export async function updateAvatar(formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
 
-    const imageResult = await uploadImage(formData);
+    const imageResult = await uploadImage(formData, `avatars/${user.id}`);
 
     if (imageResult.status === 'error') {
         return imageResult;
@@ -231,7 +231,6 @@ export async function updateAvatar(formData: FormData) {
 }
 
 export async function uploadAvatar(formData: FormData) {
-    const file = formData.get('file');
     // For signup, user doesn't exist yet, so we can't use user.id in path.
     // The image is uploaded to a generic path and the URL is passed to the signup action.
     const imageResult = await uploadImage(formData, 'avatars');
@@ -242,3 +241,5 @@ export async function uploadAvatar(formData: FormData) {
     
     return { status: 'success', message: 'Avatar ready.', url: imageResult.url };
 }
+
+    
