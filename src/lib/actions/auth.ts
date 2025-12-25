@@ -66,7 +66,7 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { email, password } = parsed.data;
   
-  const redirectURL = '/auth/callback';
+  const redirectURL = `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`;
 
   const { data, error: signUpError } = await supabase.auth.signUp({
     email,
@@ -88,23 +88,8 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'A user with this email is already registered. Please check your email to verify your account or try logging in.' };
   }
 
-  if (!data.user) {
-    return { status: 'error', message: 'Could not create user. Please try again.' };
-  }
-
-  // Directly insert the profile after successful signup.
-  // This runs with the user's session, but because the 'profiles' table is public, this will succeed.
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .insert({ id: data.user.id });
-  
-  if (profileError) {
-      console.error('Error creating profile after signup:', profileError);
-      // This is a critical failure now, as the middleware depends on this record existing.
-      // We should roll back or notify the user of a more serious issue.
-      // For now, we will return a generic error.
-      return { status: 'error', message: 'Your account was created, but we failed to set up your profile. Please contact support.' };
-  }
+  // The database trigger 'on_auth_user_created' will now automatically create the profile.
+  // We no longer need to manually insert it here, which was the source of the error.
 
   return { status: 'success', message: 'Check your email to continue the sign up process' };
 }
@@ -266,6 +251,5 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
-    
 
     

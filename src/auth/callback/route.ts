@@ -11,11 +11,8 @@ export async function GET(request: Request) {
     const supabase = createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      // After successful authentication, redirect to the intended page or home
-      // We add the login_success param to show a toast message
-      if (next === '/signup/complete-profile') {
-        return NextResponse.redirect(`${origin}/signup/complete-profile`);
-      }
+      // After successful authentication, check if the profile is complete.
+      // The middleware will handle the redirect to /signup/complete-profile if needed.
       return NextResponse.redirect(`${origin}/home?login_success=true`);
     }
   }
@@ -24,3 +21,5 @@ export async function GET(request: Request) {
   // If there's an error or no code, redirect to an error page
   return NextResponse.redirect(`${origin}/login?error=Authentication failed. Please try again.`);
 }
+
+    
