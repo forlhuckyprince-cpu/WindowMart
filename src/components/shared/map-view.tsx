@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import type { Shop } from '@/lib/types';
 import { useState } from 'react';
 import Map, { Marker, Popup } from 'react-map-gl/maplibre';
-import { Loader2 } from 'lucide-react';
+import { Loader2, MapPin } from 'lucide-react';
 
 type MapViewProps = {
   apiKey: string;
@@ -59,7 +59,7 @@ export function MapView({ apiKey, shop }: MapViewProps) {
         {/* User Marker */}
         {userPosition && (
           <Marker longitude={userPosition.lng} latitude={userPosition.lat}>
-            <div className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg" />
+            <MapPin className="h-6 w-6 text-blue-500" fill="currentColor" />
           </Marker>
         )}
 
