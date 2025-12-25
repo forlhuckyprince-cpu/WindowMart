@@ -29,7 +29,7 @@ export async function addProduct(prevState: any, formData: FormData) {
         description: formData.get('description'),
         price: formData.get('price'),
         shop_id: formData.get('shop_id'),
-        images: images,
+        images: images.length > 0 ? images : undefined,
     };
     
     const parsed = productSchema.safeParse(rawData);

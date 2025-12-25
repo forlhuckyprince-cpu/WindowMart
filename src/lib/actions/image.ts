@@ -24,7 +24,7 @@ export async function uploadImage(file: File, bucketName: BucketName) {
 
   const fileExt = file.name.split('.').pop();
   // Construct a file path that includes the user's ID for organization and security.
-  const filePath = `${user.id}/${Date.now()}.${fileExt}`;
+  const filePath = `${user.id}/${bucketName}/${Date.now()}.${fileExt}`;
 
   const { error } = await supabase.storage
     .from(bucketName)

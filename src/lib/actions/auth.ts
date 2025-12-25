@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
-import { createAdminClient } from '@/lib/supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -92,19 +91,20 @@ export async function signup(prevState: any, formData: FormData) {
   // This case handles when a user tries to sign up with an email that already exists but isn't confirmed yet.
   // Supabase sends a new confirmation email. We don't need to create a profile since it should already exist.
   if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
+    // Let's ensure a profile exists for this user, just in case.
+    const { error: profileError } = await supabase.from('profiles').upsert({ id: authData.user.id }, { onConflict: 'id' });
+    if (profileError) console.error("Error ensuring profile exists on re-signup:", profileError);
+
     return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
   }
 
   // Step 2: Immediately create the corresponding profile row.
-  // This runs right after the user is created, linking them by their new ID.
   const { error: profileError } = await supabase
     .from('profiles')
-    .insert({ id: authData.user.id });
+    .insert({ id: authData.user.id, role: null, username: null });
 
   if (profileError) {
       console.error('Error creating profile:', profileError);
-      // Even if profile creation fails, the auth user was created.
-      // Inform the user, but log the error for debugging.
       return { status: 'error', message: `Your account was created, but we couldn't set up your profile. Error: ${profileError.message}` };
   }
   
@@ -203,7 +203,6 @@ export async function updateProfile(prevState: any, formData: FormData) {
     const { avatar, ...profileData } = parsed.data;
     let updatePayload: any = { ...profileData };
 
-
     if (avatar) {
         const uploadResult = await uploadImage(avatar, 'avatars');
         if (uploadResult.status === 'error') {
@@ -234,35 +233,8 @@ export async function updateProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: 'Failed to update your profile.' };
     }
     
-    revalidatePath('/home/my-profile');
-    revalidatePath('/home');
+    revalidatePath('/home/my-profile', 'layout');
+    revalidatePath('/home', 'layout');
 
     return { status: 'success', message: 'Profile updated successfully!' };
-}
-
-export async function updateAvatar(file: File) {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-        return { status: 'error' as const, message: 'You must be logged in.' };
-    }
-
-    const uploadResult = await uploadImage(file, 'avatars');
-    if (uploadResult.status === 'error') {
-        return { status: 'error' as const, message: uploadResult.message };
-    }
-
-    const { error } = await supabase
-        .from('profiles')
-        .update({ avatar_url: uploadResult.url })
-        .eq('id', user.id);
-    
-    if (error) {
-        console.error('Error updating avatar:', error);
-        return { status: 'error' as const, message: 'Failed to update avatar URL.' };
-    }
-
-    revalidatePath('/home');
-    return { status: 'success' as const, message: 'Avatar updated!' };
 }

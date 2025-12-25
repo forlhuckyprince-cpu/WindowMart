@@ -37,7 +37,7 @@ async function AuthButton() {
     .from('profiles')
     .select('*')
     .eq('id', user.id)
-    .single() as { data: Profile | null };
+    .single();
     
   const isBusinessOwner = profile?.role === 'retailer' || profile?.role === 'wholesaler';
   const displayName = profile?.username || user.email;
@@ -46,7 +46,7 @@ async function AuthButton() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-          <UserAvatar user={user} profile={profile} />
+          <UserAvatar user={user} profile={profile} className="h-10 w-10 border-2 border-primary" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end" forceMount>

@@ -7,11 +7,13 @@ import { User } from '@supabase/supabase-js';
 import { Profile } from '@/lib/types';
 
 interface UserAvatarProps {
-  user: User;
+  user: User | null;
   profile: Profile | null;
+  className?: string;
 }
 
-export function UserAvatar({ user, profile }: UserAvatarProps) {
+export function UserAvatar({ user, profile, className }: UserAvatarProps) {
+  if (!user) return null;
 
   const getInitials = (email: string) => {
     return profile?.username?.charAt(0).toUpperCase() || email?.charAt(0).toUpperCase() || '?';
@@ -21,9 +23,9 @@ export function UserAvatar({ user, profile }: UserAvatarProps) {
   const username = profile?.username || user.email;
 
   return (
-      <Avatar className="h-10 w-10 border-2 border-primary">
+      <Avatar className={className}>
         <AvatarImage src={avatarUrl ?? undefined} key={avatarUrl} alt={username ?? 'User avatar'} />
-        <AvatarFallback className="bg-primary text-primary-foreground">
+        <AvatarFallback>
           {user.email ? getInitials(user.email) : <UserIcon />}
         </AvatarFallback>
       </Avatar>
