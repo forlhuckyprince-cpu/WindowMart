@@ -11,9 +11,12 @@ export async function GET(request: Request) {
     const supabase = createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      // After successful authentication, check if the profile is complete.
-      // The middleware will handle the redirect to /signup/complete-profile if needed.
-      return NextResponse.redirect(`${origin}/home?login_success=true`);
+      // After successful email verification, redirect to login page with a success message.
+      // The user will then log in, and the middleware will catch that their profile is incomplete
+      // and redirect them to the complete-profile page.
+      const redirectUrl = new URL('/login', origin);
+      redirectUrl.searchParams.set('message', 'Email confirmed successfully! Please log in.');
+      return NextResponse.redirect(redirectUrl);
     }
   }
 
@@ -21,5 +24,3 @@ export async function GET(request: Request) {
   // If there's an error or no code, redirect to an error page
   return NextResponse.redirect(`${origin}/login?error=Authentication failed. Please try again.`);
 }
-
-    
