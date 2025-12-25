@@ -35,6 +35,7 @@ export type ShopWithPrice = Shop & {
     price_level: 'Cheaper' | 'Average' | 'Expensive';
     average_price: number;
     is_open: boolean; // Placeholder for open status
+    shop_type: 'retailer' | 'wholesaler' | null;
     favorites?: { user_id: string }[];
 };
 
