@@ -57,6 +57,8 @@ export async function signup(prevState: any, formData: FormData) {
   }
 
   const { email, password } = parsed.data;
+  
+  // The redirect URL will take the user to the page where they complete their profile AFTER verification.
   const redirectURL = '/auth/callback?next=/signup/complete-profile';
 
   const { error } = await supabase.auth.signUp({
