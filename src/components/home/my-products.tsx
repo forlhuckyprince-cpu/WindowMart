@@ -134,7 +134,7 @@ function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductA
                                 name="price"
                                 render={({ field }) => (
                                     <FormItem>
-                                    <FormLabel>Price</FormLabel>
+                                    <FormLabel>Price (GHC)</FormLabel>
                                     <FormControl><Input type="number" step="0.01" placeholder="e.g., 15.99" {...field} /></FormControl>
                                     <FormMessage />
                                     </FormItem>
@@ -263,7 +263,7 @@ function ProductCard({ product }: { product: Product }) {
         </CardHeader>
         <CardContent className="p-4">
             <CardTitle className="text-lg">{product.name}</CardTitle>
-            <p className="text-xl font-semibold text-primary mt-1">${product.price.toFixed(2)}</p>
+            <p className="text-xl font-semibold text-primary mt-1">GHC{product.price.toFixed(2)}</p>
             <CardDescription className="mt-2 text-sm line-clamp-3 h-[3.75rem]">{product.description}</CardDescription>
         </CardContent>
         <CardFooter className="bg-muted/50 p-2">
@@ -293,5 +293,7 @@ function ProductCard({ product }: { product: Product }) {
     </Card>
   )
 }
+
+    
 
     

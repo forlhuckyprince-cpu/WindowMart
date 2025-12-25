@@ -11,4 +11,11 @@ export type ShopWithProducts = Shop & {
   products: Product[];
 };
 
+export type ShopWithProductsAndOwner = Shop & {
+    products: Product[];
+    profiles: Profile | null;
+}
+
 export type ProfileWithUser = Profile & { user: User };
+
+    

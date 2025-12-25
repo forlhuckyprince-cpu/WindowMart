@@ -2,18 +2,18 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { MapPin, ShoppingBag, LogIn } from 'lucide-react';
+import { MapPin, ShoppingBag, LogIn, Phone, Mail } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ShopWithProducts } from '@/lib/types';
+import { ShopWithProductsAndOwner } from '@/lib/types';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 
-async function getShop(id: string): Promise<ShopWithProducts | null> {
+async function getShop(id: string): Promise<ShopWithProductsAndOwner | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('shops')
-    .select('*, products(*)')
+    .select('*, products(*), profiles(*)')
     .eq('id', id)
     .single();
 
@@ -23,7 +23,7 @@ async function getShop(id: string): Promise<ShopWithProducts | null> {
   return data;
 }
 
-function ProductsSection({ products, isLoggedIn }: { products: ShopWithProducts['products'], isLoggedIn: boolean }) {
+function ProductsSection({ products, isLoggedIn }: { products: ShopWithProductsAndOwner['products'], isLoggedIn: boolean }) {
     if (!isLoggedIn) {
         return (
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm">
@@ -64,7 +64,7 @@ function ProductsSection({ products, isLoggedIn }: { products: ShopWithProducts[
                         </CardHeader>
                         <CardContent className="p-4">
                             <CardTitle className="text-lg">{product.name}</CardTitle>
-                            <p className="text-xl font-semibold text-primary mt-1">${product.price.toFixed(2)}</p>
+                            <p className="text-xl font-semibold text-primary mt-1">GHC{product.price.toFixed(2)}</p>
                             <CardDescription className="mt-2 text-sm line-clamp-3">{product.description}</CardDescription>
                         </CardContent>
                     </Card>
@@ -83,6 +83,8 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
     notFound();
   }
   
+  const ownerProfile = shop.profiles;
+
   return (
     <div className="container mx-auto py-8">
       <div className="relative h-64 md:h-80 rounded-lg overflow-hidden mb-8 shadow-lg bg-muted">
@@ -128,6 +130,25 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
                             </Button>
                         )}
                     </div>
+                    {(ownerProfile?.phone || ownerProfile?.public_email) && (
+                        <div>
+                            <h4 className="font-semibold">Contact</h4>
+                            <div className="space-y-1 mt-1">
+                                {ownerProfile.phone && (
+                                    <a href={`tel:${ownerProfile.phone}`} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
+                                        <Phone className="h-4 w-4" />
+                                        <span>{ownerProfile.phone}</span>
+                                    </a>
+                                )}
+                                {ownerProfile.public_email && (
+                                    <a href={`mailto:${ownerProfile.public_email}`} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
+                                        <Mail className="h-4 w-4" />
+                                        <span>{ownerProfile.public_email}</span>
+                                    </a>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </CardContent>
               </Card>
           </div>
@@ -135,3 +156,5 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
     </div>
   );
 }
+
+    

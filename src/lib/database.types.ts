@@ -60,6 +60,8 @@ export type Database = {
           username: string | null
           default_latitude: number | null
           default_longitude: number | null
+          phone: string | null
+          public_email: string | null
         }
         Insert: {
           id: string
@@ -69,6 +71,8 @@ export type Database = {
           username?: string | null
           default_latitude?: number | null
           default_longitude?: number | null
+          phone?: string | null
+          public_email?: string | null
         }
         Update: {
           id?: string
@@ -78,6 +82,8 @@ export type Database = {
           username?: string | null
           default_latitude?: number | null
           default_longitude?: number | null
+          phone?: string | null
+          public_email?: string | null
         }
         Relationships: [
           {
@@ -128,7 +134,7 @@ export type Database = {
             foreignKeyName: "shops_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
-            referencedRelation: "users"
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -201,7 +207,6 @@ export type TablesUpdate<
     | { schema: keyof Database },
   TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
     ? keyof Database[PublicTableNameOrOptions["schema"]]["Tables"]
-    SAPPHIRE
     : never = never,
 > = PublicTableNameOrOptions extends { schema: keyof Database }
   ? Database[PublicTableNameOrOptions["schema"]]["Tables"][TableName] extends {
@@ -229,3 +234,5 @@ export type Enums<
   : PublicEnumNameOrOptions extends keyof Database["public"]["Enums"]
     ? Database["public"]["Enums"][PublicEnumNameOrOptions]
     : never
+
+    

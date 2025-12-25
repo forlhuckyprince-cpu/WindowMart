@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import Link from 'next/link';
@@ -26,19 +26,10 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { login, signup } from '@/lib/actions/auth';
+import { login, signup, signupSchema } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-
-const signupFormSchema = z.object({
-  username: z.string().min(3, { message: 'Username must be at least 3 characters.'}).max(20, { message: 'Username must be 20 characters or less.'}),
-  email: z.string().email({ message: 'Please enter a valid email address.' }),
-  password: z
-    .string()
-    .min(6, { message: 'Password must be at least 6 characters.' }),
-  role: z.enum(['consumer', 'retailer', 'wholesaler']),
-});
 
 const loginFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -58,7 +49,7 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
 
-  const formSchema = mode === 'login' ? loginFormSchema : signupFormSchema;
+  const formSchema = mode === 'login' ? loginFormSchema : signupSchema;
 
   useEffect(() => {
     if (state?.message) {
@@ -80,8 +71,17 @@ export function AuthForm({ mode }: AuthFormProps) {
       email: '',
       password: '',
       role: 'consumer',
+      phone: '',
+      public_email: '',
     },
   });
+
+  const role = useWatch({
+      control: form.control,
+      name: 'role',
+  });
+  
+  const isSeller = role === 'retailer' || role === 'wholesaler';
 
   return (
     <Card className="w-full max-w-md shadow-2xl">
@@ -154,49 +154,81 @@ export function AuthForm({ mode }: AuthFormProps) {
                 )}
               />
               {mode === 'signup' && (
-                <FormField
-                  control={form.control}
-                  name="role"
-                  render={({ field }) => (
-                    <FormItem className="space-y-3">
-                      <FormLabel>I am a...</FormLabel>
-                      <FormControl>
-                        <RadioGroup
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                          className="flex flex-col space-y-1"
-                          name="role"
-                        >
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="consumer" />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              Consumer
-                            </FormLabel>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="retailer" />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              Retailer
-                            </FormLabel>
-                          </FormItem>
-                          <FormItem className="flex items-center space-x-3 space-y-0">
-                            <FormControl>
-                              <RadioGroupItem value="wholesaler" />
-                            </FormControl>
-                            <FormLabel className="font-normal">
-                              Wholesaler
-                            </FormLabel>
-                          </FormItem>
-                        </RadioGroup>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <>
+                    <FormField
+                    control={form.control}
+                    name="role"
+                    render={({ field }) => (
+                        <FormItem className="space-y-3">
+                        <FormLabel>I am a...</FormLabel>
+                        <FormControl>
+                            <RadioGroup
+                            onValueChange={field.onChange}
+                            defaultValue={field.value}
+                            className="flex flex-col space-y-1"
+                            name="role"
+                            >
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                <RadioGroupItem value="consumer" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                Consumer
+                                </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                <RadioGroupItem value="retailer" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                Retailer
+                                </FormLabel>
+                            </FormItem>
+                            <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                <RadioGroupItem value="wholesaler" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                Wholesaler
+                                </FormLabel>
+                            </FormItem>
+                            </RadioGroup>
+                        </FormControl>
+                        <FormMessage />
+                        </FormItem>
+                    )}
+                    />
+                    {isSeller && (
+                        <>
+                             <FormField
+                                control={form.control}
+                                name="phone"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Phone Number</FormLabel>
+                                    <FormControl>
+                                    <Input placeholder="e.g., 024 123 4567" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                             <FormField
+                                control={form.control}
+                                name="public_email"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Public Contact Email (Optional)</FormLabel>
+                                    <FormControl>
+                                    <Input placeholder="contact@yourshop.com" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                        </>
+                    )}
+                </>
               )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
@@ -233,3 +265,5 @@ export function AuthForm({ mode }: AuthFormProps) {
     </Card>
   );
 }
+
+    
