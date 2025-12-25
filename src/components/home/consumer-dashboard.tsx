@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile, Product } from '@/lib/types';
 import { ShopListItem } from '@/components/shared/shop-list-item';
-import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -325,7 +325,12 @@ export function ConsumerDashboard() {
                 {/* Nearby Vendors Section */}
                 <section>
                     <div className="flex justify-between items-center px-4 mb-3">
-                        <h2 className="text-lg font-bold">Nearby Vendors</h2>
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-lg font-bold">Nearby Vendors</h2>
+                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleRefreshLocation} disabled={locationLoading || loading}>
+                                {(locationLoading || loading) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+                            </Button>
+                        </div>
                         <Button asChild variant="link" className="text-primary">
                             <Link href="/home/shops-map">View Map</Link>
                         </Button>
@@ -381,5 +386,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
