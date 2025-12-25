@@ -3,9 +3,6 @@
 
 import Image from 'next/image';
 import { MapPin, ShoppingBag, CheckCircle, XCircle } from 'lucide-react';
-import {
-  Card
-} from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import type { ShopWithPrice } from '@/lib/types';
 import { User } from '@supabase/supabase-js';
@@ -18,9 +15,9 @@ type ShopCardProps = {
 };
 
 const priceLevelStyles = {
-  'Cheaper': 'text-green-600',
-  'Average': 'text-gray-500',
-  'Expensive': 'text-red-500',
+  'Cheaper': 'border-green-500/50 bg-green-50 text-green-700',
+  'Average': 'border-gray-500/30 bg-gray-50 text-gray-600',
+  'Expensive': 'border-red-500/50 bg-red-50 text-red-700',
 }
 
 export function ShopCard({ shop, user }: ShopCardProps) {
@@ -32,7 +29,7 @@ export function ShopCard({ shop, user }: ShopCardProps) {
   
   return (
      <div
-      className="bg-white rounded-2xl shadow-sm border border-transparent hover:border-primary/50 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 active:scale-[0.98] active:shadow-md cursor-pointer"
+      className="bg-card rounded-2xl shadow-sm border border-border/50 hover:border-primary/50 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 active:scale-[0.98] active:shadow-md cursor-pointer"
       onClick={handleClick}
     >
       <div className="flex items-center p-4 space-x-4">
@@ -57,12 +54,12 @@ export function ShopCard({ shop, user }: ShopCardProps) {
             <MapPin className="h-3.5 w-3.5 mr-1 flex-shrink-0" />
             {isFinite(shop.distance) ? `${shop.distance.toFixed(1)} km away` : 'Distance unavailable'}
           </p>
-          {shop.category && <p className="text-sm text-muted-foreground truncate">{shop.category}</p>}
+          {shop.category && <Badge variant="secondary" className="mt-1">{shop.category}</Badge>}
         </div>
 
         <div className="flex flex-col items-end space-y-1 text-right">
           {shop.average_price > 0 && shop.price_level && (
-            <Badge variant="outline" className={cn('font-semibold border-2', priceLevelStyles[shop.price_level])}>
+            <Badge variant="outline" className={cn('font-semibold', priceLevelStyles[shop.price_level])}>
               {shop.price_level}
             </Badge>
           )}
@@ -83,5 +80,3 @@ export function ShopCard({ shop, user }: ShopCardProps) {
     </div>
   );
 }
-
-    

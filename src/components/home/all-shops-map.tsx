@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Map, { Marker, Popup, Source, Layer, MapRef } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Shop } from '@/lib/types';
@@ -13,6 +13,7 @@ import type { LayerProps } from 'react-map-gl';
 import { useLocation } from '@/hooks/use-location';
 import { toast } from '@/hooks/use-toast';
 import { Loader2, LocateFixed } from 'lucide-react';
+import { useSearchParams, useRouter } from 'next/navigation';
 
 type AllShopsMapProps = {
   apiKey: string;
@@ -35,6 +36,8 @@ const clusterLayer: LayerProps = {
       '#f1f075',
     ],
     'circle-radius': ['step', ['get', 'point_count'], 20, 10, 30, 20, 40],
+    'circle-stroke-width': 2,
+    'circle-stroke-color': '#fff',
   },
 };
 
@@ -60,16 +63,58 @@ const unclusteredPointLayer: LayerProps = {
   filter: ['!', ['has', 'point_count']],
   paint: {
     'circle-color': 'hsl(231, 48%, 48%)',
-    'circle-radius': 8,
+    'circle-radius': 6,
     'circle-stroke-width': 2,
     'circle-stroke-color': '#fff',
   },
 };
 
+const unclusteredPointLabel: LayerProps = {
+    id: 'unclustered-point-label',
+    type: 'symbol',
+    source: 'shops',
+    filter: ['!', ['has', 'point_count']],
+    layout: {
+        'text-field': ['get', 'shop_name'],
+        'text-font': ['DIN Offc Pro Medium', 'Arial Unicode MS Bold'],
+        'text-size': 12,
+        'text-offset': [0, 1.2],
+        'text-anchor': 'top',
+    },
+    paint: {
+        'text-color': '#2d3748',
+        'text-halo-color': '#fff',
+        'text-halo-width': 1,
+    }
+}
+
+
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
   const mapRef = useRef<MapRef>(null);
   const { getLocation, loading: locationLoading } = useLocation();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const selectedShopId = searchParams.get('selected');
+  const [initialViewState, setInitialViewState] = useState({
+      longitude: -0.186964,
+      latitude: 5.603717,
+      zoom: 6,
+  });
+
+  useEffect(() => {
+    if (selectedShopId) {
+        const selectedShop = shops.find(s => s.id === selectedShopId);
+        if (selectedShop && selectedShop.longitude && selectedShop.latitude) {
+            setInitialViewState({
+                longitude: selectedShop.longitude,
+                latitude: selectedShop.latitude,
+                zoom: 14,
+            });
+            setPopupInfo(selectedShop);
+        }
+    }
+  }, [selectedShopId, shops]);
 
   const geojsonShops: Feature<Point, Shop>[] = shops
     .filter(shop => shop.latitude && shop.longitude)
@@ -89,14 +134,14 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
 
   const handleMapClick = (event: MapLayerMouseEvent) => {
     const features = event.features;
+    router.replace('/home/shops-map', {scroll: false}); // Clear query param on any map interaction
     if (!features || features.length === 0) {
-        setPopupInfo(null); // Close popup if clicking on map background
+        setPopupInfo(null);
         return;
     }
 
     const feature = features[0];
     if (feature.properties?.cluster) {
-        // It's a cluster
         const clusterId = feature.properties.cluster_id;
         const map = mapRef.current?.getMap();
         const source: any = map?.getSource('shops');
@@ -110,7 +155,6 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             });
         });
     } else {
-        // It's a single point
         setPopupInfo(feature.properties as Shop);
     }
   }
@@ -137,14 +181,12 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   };
 
   return (
-    <div className="relative h-screen w-full">
+    <div className="h-screen w-full p-4">
+      <div className="relative h-full w-full rounded-2xl shadow-lg border border-border/50 overflow-hidden">
       <Map
         ref={mapRef}
-        initialViewState={{
-          longitude: -0.186964,
-          latitude: 5.603717,
-          zoom: 6,
-        }}
+        key={`${initialViewState.latitude}-${initialViewState.longitude}`}
+        initialViewState={initialViewState}
         style={{ width: '100%', height: '100%' }}
         mapStyle={`https://api.maptiler.com/maps/streets/style.json?key=${apiKey}`}
         interactiveLayerIds={[clusterLayer.id!, unclusteredPointLayer.id!]}
@@ -161,25 +203,40 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
           <Layer {...clusterLayer} />
           <Layer {...clusterCountLayer} />
           <Layer {...unclusteredPointLayer} />
+          <Layer {...unclusteredPointLabel} />
         </Source>
         {popupInfo && (
             <Popup
                 longitude={popupInfo.longitude!}
                 latitude={popupInfo.latitude!}
-                anchor="top"
+                anchor="bottom"
                 onClose={() => setPopupInfo(null)}
                 closeOnClick={false}
+                offset={10}
+                className="shadow-lg"
             >
-                <h3 className="font-bold text-base">{popupInfo.shop_name}</h3>
-                <p className="text-sm text-muted-foreground">{popupInfo.category}</p>
-                <Button asChild size="sm" className="mt-2 w-full">
-                    <Link href={`/shop/${popupInfo.id}`}>View Shop</Link>
-                </Button>
+                <div className="p-1">
+                    <h3 className="font-bold text-base">{popupInfo.shop_name}</h3>
+                    <p className="text-sm text-muted-foreground">{popupInfo.category}</p>
+                    <Button asChild size="sm" className="mt-2 w-full">
+                        <Link href={`/shop/${popupInfo.id}`}>View Shop</Link>
+                    </Button>
+                </div>
             </Popup>
         )}
+        
+        {selectedShopId && shops.find(s => s.id === selectedShopId)?.longitude && (
+            <Marker 
+                longitude={shops.find(s => s.id === selectedShopId)!.longitude!}
+                latitude={shops.find(s => s.id === selectedShopId)!.latitude!}
+            >
+                <div className="h-4 w-4 rounded-full bg-primary ring-4 ring-primary/30 animate-pulse" />
+            </Marker>
+        )}
+
       </Map>
       <div className="absolute top-4 right-4 z-10">
-        <Button onClick={handleZoomToUser} disabled={locationLoading} variant="secondary" size="icon">
+        <Button onClick={handleZoomToUser} disabled={locationLoading} variant="secondary" size="icon" className="rounded-full shadow-lg">
           {locationLoading ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
@@ -187,6 +244,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
           )}
           <span className="sr-only">Zoom to my location</span>
         </Button>
+      </div>
       </div>
     </div>
   );

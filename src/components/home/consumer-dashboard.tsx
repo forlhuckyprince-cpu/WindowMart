@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile } from '@/lib/types';
 import { ShopCard } from '@/components/shared/shop-card';
-import { Loader2, Map as MapIcon, SlidersHorizontal, ArrowDownUp, DollarSign, Search, X } from 'lucide-react';
+import { Loader2, SlidersHorizontal, ArrowDownUp, DollarSign, Search, X } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -18,7 +18,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import Link from 'next/link';
 import { Input } from '../ui/input';
 import { ProductCard } from '../shared/product-card';
 
@@ -26,7 +25,7 @@ function ShopListSkeleton() {
     return (
         <div className="grid grid-cols-1 gap-4 px-4 sm:px-0">
             {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="flex items-center space-x-4 p-4 bg-white rounded-2xl shadow-sm">
+                <div key={i} className="flex items-center space-x-4 p-4 bg-card rounded-2xl shadow-sm">
                     <Skeleton className="h-20 w-20 rounded-xl" />
                     <div className="space-y-2 flex-1">
                         <Skeleton className="h-5 w-3/4" />
@@ -58,7 +57,7 @@ const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 };
 
 const calculatePriceLevel = (avgPrice: number, globalMin: number, globalMax: number): 'Cheaper' | 'Average' | 'Expensive' => {
-    if (avgPrice === 0) return 'Average';
+    if (avgPrice <= 0) return 'Average';
     const range = globalMax - globalMin;
     if (range === 0) return 'Average';
     const third = range / 3;
@@ -120,7 +119,8 @@ export function ConsumerDashboard() {
       if (!profile) return;
       setLoading(true);
       
-      const { data, error } = await supabase.from('shop_with_avg_price').select('*');
+      // Changed to a stored procedure for performance
+      const { data, error } = await supabase.rpc('get_shops_with_details');
       
       if (error) {
         console.error('Error fetching shops:', error);
@@ -131,12 +131,11 @@ export function ConsumerDashboard() {
         const maxPrice = Math.max(...allAvgPrices);
         
         const shopsWithDetails = data.map(shop => ({
-            ...shop,
+            ...(shop as any), // Cast to any to handle RPC return type
             distance: (profile.default_latitude && profile.default_longitude && shop.latitude && shop.longitude)
                 ? getDistance(profile.default_latitude, profile.default_longitude, shop.latitude, shop.longitude)
                 : Infinity,
             price_level: calculatePriceLevel(shop.average_price, minPrice, maxPrice),
-            is_open: true, // Placeholder for open status
         })).sort((a,b) => a.distance - b.distance);
 
         setShops(shopsWithDetails);
@@ -145,7 +144,7 @@ export function ConsumerDashboard() {
       }
 
       setLoading(false);
-  }, [profile]);
+  }, [profile, supabase]);
 
   useEffect(() => {
     fetchData();
@@ -162,7 +161,7 @@ export function ConsumerDashboard() {
     const { data, error } = await supabase
         .from('products')
         .select('*, shops(*)')
-        .textSearch('name', productSearchTerm, { type: 'websearch' });
+        .textSearch('name', `'${productSearchTerm}'`, { type: 'websearch' });
     
     if (error) {
         console.error('Error searching products:', error);
@@ -186,8 +185,8 @@ export function ConsumerDashboard() {
       sorted.sort((a, b) => a.distance - b.distance);
     } else if (sortBy === 'price') {
       sorted.sort((a, b) => {
-        if (a.average_price === 0) return 1; // a is more expensive
-        if (b.average_price === 0) return -1; // b is more expensive
+        if (a.average_price <= 0) return 1;
+        if (b.average_price <= 0) return -1;
         return a.average_price - b.average_price;
       });
     }
@@ -208,7 +207,7 @@ export function ConsumerDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-muted/40">
+    <div className="min-h-screen">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-sm border-b">
         <div className="container mx-auto p-4 flex flex-col gap-4">
              <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground self-start">
@@ -219,18 +218,18 @@ export function ConsumerDashboard() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
                     <Input 
                         placeholder="Search for products..."
-                        className="pl-9 bg-white shadow-sm"
+                        className="pl-9 bg-card rounded-full shadow-sm"
                         value={productSearchTerm}
                         onChange={(e) => setProductSearchTerm(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && handleProductSearch()}
                     />
                 </div>
                 {hasSearched ? (
-                    <Button variant="ghost" size="icon" onClick={clearSearch}>
+                    <Button variant="ghost" size="icon" className="rounded-full" onClick={clearSearch}>
                         <X className="h-5 w-5" />
                     </Button>
                 ) : (
-                    <Button onClick={handleProductSearch} disabled={isSearchingProducts}>
+                    <Button onClick={handleProductSearch} size="icon" className="rounded-full" disabled={isSearchingProducts}>
                         {isSearchingProducts ? <Loader2 className="animate-spin"/> : <Search />}
                     </Button>
                 )}
@@ -238,7 +237,8 @@ export function ConsumerDashboard() {
             {!hasSearched && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2">
                     <Select onValueChange={setSortBy} defaultValue={sortBy}>
-                        <SelectTrigger className="w-auto flex-none sm:w-[150px] bg-white shadow-sm">
+                        <SelectTrigger className="w-auto flex-none sm:w-[150px] bg-card rounded-full shadow-sm">
+                             <SlidersHorizontal className="h-4 w-4 mr-2 text-muted-foreground" />
                             <SelectValue placeholder="Sort by" />
                         </SelectTrigger>
                         <SelectContent>
@@ -248,7 +248,7 @@ export function ConsumerDashboard() {
                     </Select>
 
                     <Select onValueChange={setSelectedCategory} defaultValue={selectedCategory}>
-                        <SelectTrigger className="w-auto flex-none sm:w-[180px] bg-white shadow-sm">
+                        <SelectTrigger className="w-auto flex-none sm:w-[180px] bg-card rounded-full shadow-sm">
                             <SelectValue placeholder="All Categories" />
                         </SelectTrigger>
                         <SelectContent>
@@ -307,5 +307,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
