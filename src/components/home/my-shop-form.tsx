@@ -22,8 +22,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { saveShop } from '@/lib/actions/shop';
 import { Shop } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2 } from 'lucide-react';
+import { Loader2, LocateFixed } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
+import { useLocation } from '@/hooks/use-location';
 
 const shopSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -41,6 +42,7 @@ type MyShopFormProps = {
 export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
   const [state, dispatch, isPending] = useActionState(saveShop, { status: '', message: '' });
   const { toast } = useToast();
+  const { getLocation, loading: locationLoading } = useLocation();
 
   const initialCenter =
     shop?.latitude && shop?.longitude
@@ -80,6 +82,21 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
     form.setValue('latitude', lat);
     form.setValue('longitude', lng);
   };
+
+  const handleGetCurrentLocation = () => {
+    getLocation({
+        onSuccess: (position) => {
+            handleLocationChange(position.coords.latitude, position.coords.longitude);
+        },
+        onError: (error) => {
+            toast({
+                variant: 'destructive',
+                title: 'Location Error',
+                description: `Could not get your location: ${error.message}`,
+            });
+        }
+    })
+  }
   
   return (
     <Card>
@@ -143,14 +160,22 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                             />
                         </div>
                         <div className="space-y-2">
-                             <FormLabel>Shop Location</FormLabel>
-                            <FormDescription>
-                                Click on the map to set or update your shop's location.
-                            </FormDescription>
+                             <div className="flex justify-between items-center">
+                                <div>
+                                    <FormLabel>Shop Location</FormLabel>
+                                    <FormDescription>
+                                        Click on the map or use your current location.
+                                    </FormDescription>
+                                </div>
+                                <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
+                                    {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+                                    Use My Location
+                                </Button>
+                             </div>
                              <Card className="aspect-video overflow-hidden">
                                 <LocationPicker 
                                     apiKey={apiKey}
-                                    initialCenter={location}
+                                    center={location}
                                     onLocationChange={handleLocationChange}
                                 />
                              </Card>

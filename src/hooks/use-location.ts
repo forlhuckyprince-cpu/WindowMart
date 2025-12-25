@@ -1,71 +1,44 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 
-type LocationState = {
-  latitude: number | null;
-  longitude: number | null;
-  loading: boolean;
-  error: string | null;
-};
+type LocationOptions = {
+    onSuccess: (position: GeolocationPosition) => void;
+    onError: (error: GeolocationPositionError) => void;
+}
 
-export function useLocation(enabled = true) {
-  const [location, setLocation] = useState<LocationState>({
-    latitude: null,
-    longitude: null,
-    loading: enabled, // Only be in loading state if the hook is enabled
-    error: null,
-  });
+export function useLocation() {
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (!enabled) {
-        setLocation({
-            latitude: null,
-            longitude: null,
-            loading: false,
-            error: 'Location feature is not enabled.',
-        });
-        return;
-    }
+  const getLocation = useCallback((options: LocationOptions) => {
+    const { onSuccess, onError } = options;
 
     if (!navigator.geolocation) {
-      setLocation({
-        latitude: null,
-        longitude: null,
-        loading: false,
-        error: 'Geolocation is not supported by your browser.',
-      });
+      const error = new GeolocationPositionError();
+      Object.defineProperty(error, 'message', { value: 'Geolocation is not supported by your browser.' });
+      onError(error);
       return;
     }
 
-    const onSuccess = (position: GeolocationPosition) => {
-      setLocation({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        loading: false,
-        error: null,
-      });
-    };
+    setLoading(true);
 
-    const onError = (error: GeolocationPositionError) => {
-      setLocation({
-        latitude: null,
-        longitude: null,
-        loading: false,
-        error: error.message,
-      });
-    };
-    
-    // Set loading to true when we start fetching
-    setLocation(prev => ({...prev, loading: true}));
-
-    navigator.geolocation.getCurrentPosition(onSuccess, onError, {
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLoading(false);
+        onSuccess(position);
+      },
+      (error) => {
+        setLoading(false);
+        onError(error);
+      },
+      {
         enableHighAccuracy: true,
         timeout: 10000,
-        maximumAge: 0
-    });
-    
-  }, [enabled]);
+        maximumAge: 0,
+      }
+    );
+  }, []);
 
-  return location;
+  return { getLocation, loading };
 }

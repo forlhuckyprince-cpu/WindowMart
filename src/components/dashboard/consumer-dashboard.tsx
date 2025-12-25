@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { Shop, Profile } from '@/lib/types';
@@ -17,6 +18,8 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
+import { Button } from '../ui/button';
+import { toast } from '@/hooks/use-toast';
 
 function ShopListSkeleton() {
     return (
@@ -35,6 +38,9 @@ function ShopListSkeleton() {
 
 // Haversine formula to calculate distance
 const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+  if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) {
+    return Infinity;
+  }
   const R = 6371; // Radius of the Earth in km
   const dLat = (lat2 - lat1) * (Math.PI / 180);
   const dLon = (lon2 - lon1) * (Math.PI / 180);
@@ -51,69 +57,82 @@ const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  // Only enable location hook if user is logged in and auth has been checked
-  const location = useLocation(!!user && authChecked); 
+  const { getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<(Shop & { distance: number })[]>([]);
   const [loadingShops, setLoadingShops] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [hasLocation, setHasLocation] = useState(false);
 
   useEffect(() => {
     const supabase = createClient();
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
         setUser(session?.user ?? null);
-        setAuthChecked(true); // Mark that we have checked auth state
+        setAuthChecked(true);
     });
     
     const fetchUser = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         setUser(user);
-        setAuthChecked(true); // Mark that we have checked auth state
+        setAuthChecked(true);
     }
     fetchUser();
 
     return () => subscription.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    const fetchShops = async () => {
+  const fetchShops = useCallback(async () => {
       setLoadingShops(true);
       const supabase = createClient();
       const { data, error } = await supabase.from('shops').select('*');
       
       if (error || !data) {
         console.error('Error fetching shops:', error);
-        setLoadingShops(false);
-        return;
-      }
-
-      const canUseLocation = user && location.latitude && location.longitude;
-
-      if (canUseLocation) {
-        const shopsWithDistance = data
-          .map((shop) => ({
-            ...shop,
-            distance: getDistance(
-              location.latitude!,
-              location.longitude!,
-              shop.latitude!,
-              shop.longitude!
-            ),
-          }))
-          .sort((a, b) => a.distance - b.distance);
-        setShops(shopsWithDistance);
+        setShops([]);
       } else {
-        // If no user or no location, just set shops without distance
         const shopsWithoutDistance = data.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
         setShops(shopsWithoutDistance);
       }
       setLoadingShops(false);
-    };
+  }, []);
 
-    if (authChecked && !location.loading) {
-        fetchShops();
+  useEffect(() => {
+    fetchShops();
+  }, [fetchShops]);
+
+  const sortShopsByDistance = useCallback(() => {
+    if (!user) {
+        toast({
+            variant: 'destructive',
+            title: 'Login Required',
+            description: 'Please log in to sort shops by distance.',
+        });
+        return;
     }
-  }, [user, authChecked, location.loading, location.latitude, location.longitude]);
+    getLocation({
+        onSuccess: (position) => {
+            setShops(currentShops => {
+                const shopsWithDistance = currentShops.map(shop => ({
+                    ...shop,
+                    distance: getDistance(position.coords.latitude, position.coords.longitude, shop.latitude!, shop.longitude!)
+                }));
+                return shopsWithDistance.sort((a, b) => a.distance - b.distance);
+            });
+            setHasLocation(true);
+            toast({
+                title: 'Location Found',
+                description: 'Shops have been sorted by distance.',
+            });
+        },
+        onError: (error) => {
+            toast({
+                variant: 'destructive',
+                title: 'Location Error',
+                description: `Could not get your location: ${error.message}`,
+            });
+        }
+    })
+  }, [user, getLocation]);
 
   const categories = useMemo(() => {
     const cats = new Set(shops.map((shop) => shop.category).filter(Boolean));
@@ -151,6 +170,10 @@ export function ConsumerDashboard() {
                     ))}
                 </SelectContent>
             </Select>
+            <Button onClick={sortShopsByDistance} disabled={locationLoading}>
+                {locationLoading && <Loader2 className="animate-spin" />}
+                Sort by Distance
+            </Button>
         </div>
       </div>
       
@@ -159,7 +182,7 @@ export function ConsumerDashboard() {
       ) : filteredShops.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredShops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} showDistance={!!user && isFinite(shop.distance)} />
+            <ShopCard key={shop.id} shop={shop} showDistance={hasLocation && isFinite(shop.distance)} />
           ))}
         </div>
       ) : (
