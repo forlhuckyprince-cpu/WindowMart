@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { createClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -218,18 +219,25 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     if (avatar && avatar.size > 0) {
+        const supabaseAdmin = createAdminClient();
         const fileExt = avatar.name.split('.').pop();
         const filePath = `${user.id}/avatar.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
+
+        const buffer = Buffer.from(await avatar.arrayBuffer());
+
+        const { error: uploadError } = await supabaseAdmin.storage
             .from('avatars')
-            .upload(filePath, avatar, { upsert: true });
+            .upload(filePath, buffer, {
+                contentType: avatar.type,
+                upsert: true,
+            });
 
         if (uploadError) {
           console.error('Avatar upload error:', uploadError);
           return { status: 'error', message: `Image upload failed: ${uploadError.message}` };
         }
 
-        const { data: urlData } = supabase.storage
+        const { data: urlData } = supabaseAdmin.storage
             .from('avatars')
             .getPublicUrl(filePath);
         

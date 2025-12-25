@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { Product } from '../types';
+import { createAdminClient } from '../supabase/admin';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
@@ -63,20 +64,27 @@ export async function addProduct(prevState: any, formData: FormData) {
     
     let imageUrls: string[] = [];
     if (imageFiles && imageFiles.length > 0) {
+        const supabaseAdmin = createAdminClient();
         for (const image of imageFiles) {
             const fileExt = image.name.split('.').pop();
             const filePath = `${user.id}/${newProduct.id}/${Date.now()}.${fileExt}`;
+            const buffer = Buffer.from(await image.arrayBuffer());
             
-            const { error: uploadError } = await supabase.storage
+            const { error: uploadError } = await supabaseAdmin.storage
                 .from('products')
-                .upload(filePath, image);
+                .upload(filePath, buffer, {
+                    contentType: image.type,
+                    upsert: true
+                });
 
             if (uploadError) {
                 console.error('Product image upload failed:', uploadError);
+                // Attempt to clean up the created product record
+                await supabaseAdmin.from('products').delete().eq('id', newProduct.id);
                 return { status: 'error', message: `Image upload failed: ${uploadError.message}`};
             }
             
-            const { data: urlData } = supabase.storage.from('products').getPublicUrl(filePath);
+            const { data: urlData } = supabaseAdmin.storage.from('products').getPublicUrl(filePath);
             imageUrls.push(`${urlData.publicUrl}?t=${new Date().getTime()}`);
         }
 
