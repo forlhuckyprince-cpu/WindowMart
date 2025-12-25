@@ -1,4 +1,5 @@
 
+
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
@@ -18,21 +19,16 @@ import {
 } from "@/components/ui/tooltip";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
-async function getShop(id: string): Promise<ShopWithDetails | null> {
+async function getShop(id: string): Promise<ShopWithDetails> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('shops')
-    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles:owner_id(*), favorites(user_id)')
+    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles:owner_id(id, phone, public_email), favorites(user_id)')
     .eq('id', id)
     .maybeSingle();
 
-  if (error) {
-    console.error('Error fetching shop:', error);
-    // Return null or handle error as appropriate
-    return null;
-  }
-  
-  if (!data) {
+  if (error || !data) {
+    if (error) console.error('Error fetching shop:', error);
     notFound();
   }
   
@@ -108,10 +104,6 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
   const shop = await getShop(params.id);
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!shop) {
-    notFound();
-  }
-  
   const ownerProfile = shop.profiles;
   const isFavorited = !!user && shop.favorites.some(fav => fav.user_id === user.id);
   const averageRating = shop.reviews.length > 0
