@@ -29,10 +29,12 @@ async function getShop(id: string): Promise<ShopWithDetails | null> {
 
   if (error) {
     console.error('Error fetching shop:', error);
+    // Don't trigger notFound here, as a query error might be temporary.
+    // The check for !data below will handle the case where the shop truly doesn't exist.
   }
   
   if (!data) {
-    return null;
+    notFound();
   }
   
   // Supabase types can be tricky. We manually cast here.
@@ -107,6 +109,7 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
   const shop = await getShop(params.id);
 
   if (!shop) {
+    // getShop now handles the notFound case, so this is a fallback.
     notFound();
   }
 
