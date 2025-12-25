@@ -44,16 +44,7 @@ export async function signup(prevState: any, formData: FormData) {
   const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin;
   const supabase = createClient();
   
-  const formValues: { [key: string]: any } = {};
-    for (const [key, value] of formData.entries()) {
-      if (key === 'avatar' && value instanceof File && value.size === 0) {
-        // Skip empty avatar file
-      } else {
-        formValues[key] = value;
-      }
-  }
-  
-  const parsed = signupSchema.safeParse(formValues);
+  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];
@@ -80,14 +71,6 @@ export async function signup(prevState: any, formData: FormData) {
     return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
   }
 
-  if (avatar) {
-      const uploadResult = await uploadImage(avatar, 'avatars');
-      if (uploadResult.status === 'error') {
-          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
-      }
-      avatar_url = uploadResult.url;
-  }
-
   const { data: { user }, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
@@ -103,6 +86,16 @@ export async function signup(prevState: any, formData: FormData) {
    if (!user) {
     return { status: 'error', message: 'Could not create user. Please try again.' };
    }
+
+   if (avatar) {
+      const uploadResult = await uploadImage(avatar, 'avatars');
+      if (uploadResult.status === 'error') {
+          // Cleanup partially created user
+          await adminSupabase.auth.admin.deleteUser(user.id);
+          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
+      }
+      avatar_url = uploadResult.url;
+  }
 
     const { error: profileError } = await supabase.from('profiles').insert({
         id: user.id,
@@ -175,15 +168,14 @@ export async function updateProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
     
-    const formValues: { [key: string]: any } = {};
-    for (const [key, value] of formData.entries()) {
-        if (key === 'avatar' && value instanceof File && value.size === 0) {
-        } else {
-            formValues[key] = value;
-        }
-    }
+    const avatarFile = formData.get('avatar') as File | null;
+    const parsed = profileUpdateSchema.safeParse({
+        username: formData.get('username'),
+        default_latitude: formData.get('default_latitude'),
+        default_longitude: formData.get('default_longitude'),
+        ...(avatarFile && avatarFile.size > 0 && { avatar: avatarFile }),
+    });
     
-    const parsed = profileUpdateSchema.safeParse(formValues);
 
     if (!parsed.success) {
         return { status: 'error', message: 'Invalid form data.' };
@@ -205,7 +197,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
 
     if (avatar) {
-        const uploadResult = await uploadImage(avatar, `avatars/${user.id}`);
+        const uploadResult = await uploadImage(avatar, `avatars`);
         if (uploadResult.status === 'error') {
             return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
         }
@@ -226,4 +218,31 @@ export async function updateProfile(prevState: any, formData: FormData) {
     revalidatePath('/home');
 
     return { status: 'success', message: 'Profile updated successfully!' };
+}
+
+export async function updateAvatar(file: File) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { status: 'error' as const, message: 'You must be logged in.' };
+    }
+
+    const uploadResult = await uploadImage(file, 'avatars');
+    if (uploadResult.status === 'error') {
+        return { status: 'error' as const, message: uploadResult.message };
+    }
+
+    const { error } = await supabase
+        .from('profiles')
+        .update({ avatar_url: uploadResult.url })
+        .eq('id', user.id);
+    
+    if (error) {
+        console.error('Error updating avatar:', error);
+        return { status: 'error' as const, message: 'Failed to update avatar URL.' };
+    }
+
+    revalidatePath('/home');
+    return { status: 'success' as const, message: 'Avatar updated!' };
 }

@@ -28,11 +28,8 @@ export function UserAvatar({ user, profile }: UserAvatarProps) {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const formData = new FormData();
-    formData.append('file', file);
-
     startTransition(async () => {
-      const result = await updateAvatar(formData);
+      const result = await updateAvatar(file);
       if (result?.status === 'success') {
         toast({ title: 'Success!', description: result.message });
         // Force a router refresh to get the new image URL from the server
