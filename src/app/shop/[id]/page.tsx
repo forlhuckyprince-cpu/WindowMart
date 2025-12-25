@@ -19,21 +19,20 @@ import {
 } from "@/components/ui/tooltip";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
-async function getShop(id: string): Promise<ShopWithDetails> {
+async function getShop(id: string): Promise<ShopWithDetails | null> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('shops')
-    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles:owner_id(id, phone, public_email), favorites(user_id)')
+    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles:owner_id(phone, public_email), favorites(user_id)')
     .eq('id', id)
     .maybeSingle();
 
   if (error) {
     console.error('Error fetching shop:', error);
-    // Don't throw notFound immediately, maybe the shop exists but relations failed
   }
   
   if (!data) {
-    notFound();
+    return null;
   }
   
   // Supabase types can be tricky. We manually cast here.
@@ -106,6 +105,11 @@ function ProductsSection({ products }: { products: ShopWithDetails['products'] }
 export default async function ShopPage({ params }: { params: { id: string } }) {
   const supabase = createClient();
   const shop = await getShop(params.id);
+
+  if (!shop) {
+    notFound();
+  }
+
   const { data: { user } } = await supabase.auth.getUser();
 
   const ownerProfile = shop.profiles;

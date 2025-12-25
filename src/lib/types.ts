@@ -17,7 +17,7 @@ export type ReviewWithAuthor = Review & {
 
 export type ShopWithDetails = Shop & {
   products: Product[];
-  profiles: Profile | null; // Owner profile
+  profiles: { public_email: string | null, phone: string | null } | null; // Owner profile contact info
   reviews: ReviewWithAuthor[];
   favorites: { user_id: string }[];
 };
