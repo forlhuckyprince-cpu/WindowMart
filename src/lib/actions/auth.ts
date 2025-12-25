@@ -70,7 +70,7 @@ export async function signup(prevState: any, formData: FormData) {
 
   // This function now ONLY handles signing up the user with Supabase auth.
   // The database trigger "on_auth_user_created" will automatically create the
-  // corresponding row in the public.profiles table.
+  // corresponding row in the public.profiles table. This is the correct, reliable pattern.
   const { data, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
@@ -90,23 +90,11 @@ export async function signup(prevState: any, formData: FormData) {
   // This case handles when a user tries to sign up with an email that already exists but isn't confirmed yet.
   // Supabase sends a new confirmation email in this case.
   if (data.user && data.user.identities && data.user.identities.length === 0) {
-    return { status: 'error', message: 'A user with this email already exists. Please check your email to verify your account or try logging in.' };
+    return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
   }
 
   if (!data.user) {
       return { status: 'error', message: 'User was not created. Please try again.' };
-  }
-  
-  // Use the admin client to create the profile, bypassing any RLS policies
-  // that might be in place for the anonymous user.
-  const supabaseAdmin = createAdminClient();
-  const { error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .insert({ id: data.user.id });
-
-  if (profileError) {
-    console.error('Database error saving new user:', profileError);
-    return { status: 'error', message: 'Account created, but failed to create user profile. Please contact support.' };
   }
   
   return { status: 'success', message: 'Check your email to continue the sign up process' };
