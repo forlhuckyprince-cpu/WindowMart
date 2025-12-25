@@ -205,13 +205,22 @@ export async function updateProfile(prevState: any, formData: FormData) {
     let updatePayload: any = { ...profileData };
 
     if (avatar) {
-        const uploadResult = await uploadImage(avatar, 'avatars');
-        if (uploadResult.status === 'error') {
-            return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
+        const fileExt = avatar.name.split('.').pop();
+        const filePath = `${user.id}/avatar.${fileExt}`;
+        const { error: uploadError } = await supabase.storage
+            .from('avatars')
+            .upload(filePath, avatar, { upsert: true });
+
+        if (uploadError) {
+          console.error('Upload error:', uploadError);
+          return { status: 'error', message: `Image upload failed: ${uploadError.message}` };
         }
-        if (uploadResult.url) {
-            updatePayload.avatar_url = uploadResult.url;
-        }
+
+        const { data } = supabase.storage
+            .from('avatars')
+            .getPublicUrl(filePath);
+        
+        updatePayload.avatar_url = `${data.publicUrl}?t=${new Date().getTime()}`;
     }
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
