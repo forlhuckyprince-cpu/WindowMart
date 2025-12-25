@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -162,15 +163,16 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                                             <FormControl>
                                             <div className="relative w-full h-full">
                                                 <input
+                                                    id="shop-image-upload"
                                                     type="file"
                                                     accept="image/*"
                                                     onChange={handleImageUpload}
-                                                    className="opacity-0 w-full h-full cursor-pointer"
+                                                    className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
                                                     disabled={isUploading}
                                                 />
                                                 <div className="absolute bottom-2 right-2">
                                                     <Button type="button" size="sm" asChild>
-                                                        <label htmlFor="file-upload">
+                                                        <label htmlFor="shop-image-upload">
                                                             <Upload className="mr-2 h-4 w-4"/>
                                                             Upload
                                                         </label>
@@ -264,3 +266,5 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
     </Card>
   );
 }
+
+    

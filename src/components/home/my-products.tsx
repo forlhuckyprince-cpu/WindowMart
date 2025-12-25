@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -49,6 +50,10 @@ const productSchema = z.object({
   image_url: z.string().optional(),
 });
 
+type MyProductsProps = {
+  shop: ShopWithProducts;
+};
+
 function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductAdded: () => void }) {
   const [state, dispatch, isPending] = useActionState(addProduct, { status: '', message: '' });
   const { toast } = useToast();
@@ -99,7 +104,13 @@ function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductA
         <Form {...form}>
             <form action={dispatch}>
                  <input type="hidden" name="shop_id" value={shopId} />
-                 <input type="hidden" name="image_url" value={form.getValues('image_url')} />
+                 <FormField
+                    control={form.control}
+                    name="image_url"
+                    render={({ field }) => (
+                        <input type="hidden" {...field} />
+                    )}
+                />
                 <CardHeader>
                     <CardTitle>Add a New Product</CardTitle>
                     <CardDescription>Fill in the details to list a new item in your shop.</CardDescription>
@@ -154,14 +165,14 @@ function AddProductForm({ shopId, onProductAdded }: { shopId: string, onProductA
                                         <Loader2 className="animate-spin text-white" />
                                     </div>
                                 )}
-                                 <div className="absolute inset-0">
+                                <div className="absolute inset-0">
                                     <div className="relative w-full h-full">
                                         <input
                                             id="product-image-upload"
                                             type="file"
                                             accept="image/*"
                                             onChange={handleImageUpload}
-                                            className="opacity-0 w-full h-full cursor-pointer"
+                                            className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
                                             disabled={isUploading}
                                         />
                                         <div className="absolute bottom-2 right-2">
@@ -253,7 +264,7 @@ function ProductCard({ product }: { product: Product }) {
         <CardContent className="p-4">
             <CardTitle className="text-lg">{product.name}</CardTitle>
             <p className="text-xl font-semibold text-primary mt-1">${product.price.toFixed(2)}</p>
-            <CardDescription className="mt-2 text-sm line-clamp-3 h-[4.5rem]">{product.description}</CardDescription>
+            <CardDescription className="mt-2 text-sm line-clamp-3 h-[3.75rem]">{product.description}</CardDescription>
         </CardContent>
         <CardFooter className="bg-muted/50 p-2">
              <AlertDialog>
@@ -282,3 +293,5 @@ function ProductCard({ product }: { product: Product }) {
     </Card>
   )
 }
+
+    
