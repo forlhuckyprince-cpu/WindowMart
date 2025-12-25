@@ -27,8 +27,12 @@ async function getShop(id: string): Promise<ShopWithDetails> {
     .eq('id', id)
     .maybeSingle();
 
-  if (error || !data) {
-    if (error) console.error('Error fetching shop:', error);
+  if (error) {
+    console.error('Error fetching shop:', error);
+    // Don't throw notFound immediately, maybe the shop exists but relations failed
+  }
+  
+  if (!data) {
     notFound();
   }
   
@@ -49,8 +53,8 @@ function ProductsSection({ products }: { products: ShopWithDetails['products'] }
         return (
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm">
                 <ShoppingBag className="w-12 h-12 text-muted-foreground mb-4" />
-                <h3 className="mt-4 text-xl font-semibold">No Products Yet</h3>
-                <p className="mt-1 text-sm text-muted-foreground">This shop hasn't added any products.</p>
+                <h3 className="mt-4 text-xl font-semibold">No Items Listed</h3>
+                <p className="mt-1 text-sm text-muted-foreground">This shop hasn't listed any products yet.</p>
             </div>
         )
     }
