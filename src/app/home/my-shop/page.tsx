@@ -14,7 +14,7 @@ async function getShopData(userId: string): Promise<ShopWithDetails | null> {
     const supabase = createClient();
     const { data, error } = await supabase
         .from('shops')
-        .select('*, products(*), reviews(*), profiles!owner_id(*)')
+        .select('*, products(*), reviews(*)')
         .eq('owner_id', userId)
         .single();
 
