@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
-import { Shop, Profile } from '@/lib/types';
+import { Shop } from '@/lib/types';
 import { ShopCard } from '@/components/shared/shop-card';
 import { Input } from '@/components/ui/input';
 import {
@@ -14,8 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { AlertCircle, Loader2 } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Loader2 } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
