@@ -92,7 +92,7 @@ const unclusteredPointLabel: LayerProps = {
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
   const mapRef = useRef<MapRef>(null);
-  const { location: userLocation, getLocation, loading: locationLoading } = useLocation();
+  const { location: userLocation, getLocation, watchLocation, stopWatching, loading: locationLoading } = useLocation();
   const searchParams = useSearchParams();
   const router = useRouter();
   const selectedShopId = searchParams.get('selected');
@@ -103,27 +103,24 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   });
 
   useEffect(() => {
-    // Fetch user's location when component mounts
-    getLocation({
-        onSuccess: (position) => {
-            // Only set initial view if not already focused on a selected shop
-            if (!selectedShopId) {
-                setInitialViewState({
-                    longitude: position.coords.longitude,
-                    latitude: position.coords.latitude,
-                    zoom: 12,
+    // Start watching user's location when component mounts
+    watchLocation({
+        onError: (error, tryAgain) => {
+            if (error.code !== error.PERMISSION_DENIED) { // Don't toast on initial permission denial
+                toast({
+                    variant: 'destructive',
+                    title: 'Location Error',
+                    description: 'Could not get your location. Live tracking is off.',
                 });
             }
-        },
-        onError: () => {
-            toast({
-                variant: 'destructive',
-                title: 'Location Error',
-                description: 'Could not get your location. Map will default to a wide view.',
-            });
         }
     });
-  }, []); // Empty dependency array means this runs once on mount
+
+    // Stop watching when the component unmounts
+    return () => {
+        stopWatching();
+    };
+  }, [watchLocation, stopWatching]);
 
   useEffect(() => {
     if (selectedShopId) {
@@ -136,8 +133,15 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             });
             setPopupInfo(selectedShop);
         }
+    } else if (userLocation) {
+        // If there's no selected shop, but we have a user location, center on them.
+        setInitialViewState({
+            longitude: userLocation.coords.longitude,
+            latitude: userLocation.coords.latitude,
+            zoom: 12,
+        });
     }
-  }, [selectedShopId, shops]);
+  }, [selectedShopId, shops, userLocation]);
 
   const geojsonShops: Feature<Point, Shop>[] = shops
     .filter(shop => shop.latitude && shop.longitude)
@@ -183,6 +187,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   }
 
   const handleZoomToUser = () => {
+    // This function provides a one-time zoom, separate from the live tracking
     getLocation({
       onSuccess: (position) => {
         toast({ title: 'Location Found!', description: 'Zooming to your position.' });
@@ -271,7 +276,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
       </Map>
       <div className="absolute top-4 right-4 z-10">
         <Button onClick={handleZoomToUser} disabled={locationLoading} variant="secondary" size="icon" className="rounded-full shadow-lg">
-          {locationLoading ? (
+          {locationLoading && !userLocation ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
             <LocateFixed className="h-5 w-5" />
