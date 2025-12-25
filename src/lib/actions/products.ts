@@ -12,6 +12,7 @@ const productSchema = z.object({
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
   shop_id: z.string(),
+  image_urls: z.array(z.string().url()).optional(),
 });
 
 export async function addProduct(prevState: any, formData: FormData) {
@@ -21,12 +22,19 @@ export async function addProduct(prevState: any, formData: FormData) {
     if (!user) {
         return { status: 'error', message: 'You must be logged in.' };
     }
-
-    const images = formData.getAll('images').filter((f): f is File => f instanceof File && f.size > 0);
     
-    const parsed = productSchema.safeParse(Object.fromEntries(formData));
+    const plainFormData = Object.fromEntries(formData.entries());
+    
+    // The image URLs are passed as a JSON string
+    const imageUrls = JSON.parse(plainFormData.image_urls as string || '[]');
+
+    const parsed = productSchema.safeParse({
+        ...plainFormData,
+        image_urls: imageUrls,
+    });
 
     if (!parsed.success) {
+        console.error("Product validation error:", parsed.error);
         return { status: 'error', message: 'Invalid product data.', errors: parsed.error.flatten().fieldErrors };
     }
     
@@ -44,49 +52,10 @@ export async function addProduct(prevState: any, formData: FormData) {
             return { status: 'error', message: 'You do not have permission to add products to this shop.' };
         }
 
-        const { data: newProduct, error: productInsertError } = await supabase.from('products').insert(productData).select('id').single();
+        const { error: productInsertError } = await supabase.from('products').insert(productData);
 
-        if (productInsertError || !newProduct) {
-            throw productInsertError || new Error("Failed to create product entry.");
-        }
-        
-        let imageUrls: string[] = [];
-        if (images && images.length > 0) {
-            const supabaseAdmin = createAdminClient();
-            for (const image of images) {
-                const fileExt = image.name.split('.').pop();
-                const filePath = `${user.id}/${newProduct.id}/${Date.now()}.${fileExt}`;
-                const buffer = Buffer.from(await image.arrayBuffer());
-                
-                const { error: uploadError } = await supabaseAdmin.storage
-                    .from('products')
-                    .upload(filePath, buffer, {
-                        contentType: image.type,
-                        upsert: false
-                    });
-
-                if (uploadError) {
-                    console.error('Product image upload failed:', uploadError);
-                    // Attempt to clean up the failed product entry
-                    await supabaseAdmin.from('products').delete().eq('id', newProduct.id);
-                    return { status: 'error', message: `Image upload failed: ${uploadError.message}`};
-                }
-                
-                const { data: urlData } = supabaseAdmin.storage.from('products').getPublicUrl(filePath);
-                imageUrls.push(`${urlData.publicUrl}?t=${new Date().getTime()}`);
-            }
-
-            const { error: imageUpdateError } = await supabase
-                .from('products')
-                .update({ image_urls: imageUrls })
-                .eq('id', newProduct.id);
-
-            if (imageUpdateError) {
-                // Product was created but image URLs couldn't be saved.
-                // This is a partial failure state. The user might need to edit the product.
-                console.error('Error updating product with images:', imageUpdateError);
-                return { status: 'error', message: 'Product was created, but failed to save images. Please edit the product to add them again.' };
-            }
+        if (productInsertError) {
+            throw productInsertError;
         }
 
         revalidatePath('/home/my-products');

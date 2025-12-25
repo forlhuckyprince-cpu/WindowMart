@@ -4,7 +4,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,6 +26,7 @@ import { Loader2, LocateFixed, Upload } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
 import Image from 'next/image';
+import { createClient } from '@/lib/supabase/client';
 
 const shopDetailsSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -35,95 +36,97 @@ const shopDetailsSchema = z.object({
   longitude: z.coerce.number().optional(),
 });
 
-const shopImageSchema = z.object({
-  image: z.instanceof(File).refine(file => file.size > 0, 'Please select an image.'),
-});
-
 function ShopImageForm({ shop }: { shop: Shop }) {
-  const [state, dispatch, isPending] = useActionState(updateShopImage, { status: '', message: '' });
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(shop.image_url);
-
-  const form = useForm<z.infer<typeof shopImageSchema>>({
-    resolver: zodResolver(shopImageSchema),
-    defaultValues: { image: undefined },
-  });
-
-  const { register, handleSubmit, formState } = form;
-
-  useEffect(() => {
-    if (state?.status) {
-      const variant = state.status === 'error' ? 'destructive' : 'default';
-      toast({
-        title: state.status === 'error' ? 'Error' : 'Success!',
-        description: state.message,
-        variant,
-      });
-    }
-  }, [state, toast]);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, startUploading] = useTransition();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setSelectedFile(file);
       setImagePreview(URL.createObjectURL(file));
-      form.setValue('image', file, { shouldValidate: true });
     }
   };
 
+  const handleUpload = async () => {
+    if (!selectedFile) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select an image file first.' });
+        return;
+    }
+    
+    startUploading(async () => {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+            toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
+            return;
+        }
+
+        const fileExt = selectedFile.name.split('.').pop();
+        const filePath = `${user.id}/${shop.id}/shop-image.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+            .from('shops')
+            .upload(filePath, selectedFile, { upsert: true });
+
+        if (uploadError) {
+            toast({ variant: 'destructive', title: 'Upload Error', description: uploadError.message });
+            return;
+        }
+        
+        const { data: urlData } = supabase.storage
+            .from('shops')
+            .getPublicUrl(filePath);
+            
+        const publicUrl = `${urlData.publicUrl}?t=${new Date().getTime()}`;
+
+        const result = await updateShopImage(shop.id, publicUrl);
+        
+        if (result.status === 'success') {
+            toast({ title: 'Success!', description: result.message as string });
+            setSelectedFile(null);
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message as string });
+        }
+    });
+  };
+
   return (
-    <Form {...form}>
-       <form
-        action={dispatch}
-        className="space-y-4"
-      >
-        <input type="hidden" name="shop_id" value={shop.id} />
-        <FormItem>
-          <FormLabel>Shop Image</FormLabel>
-          <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
-            {imagePreview ? (
-              <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
-            ) : (
-              <div className="text-muted-foreground text-sm">No image</div>
-            )}
-          </div>
-        </FormItem>
-         <div className="flex items-center gap-4">
-             <FormField
-              control={form.control}
-              name="image"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Button type="button" variant="outline" asChild>
-                      <label htmlFor="shop-image-upload" className="cursor-pointer">
-                        <Upload className="mr-2 h-4 w-4" />
-                        Choose Image
-                        <Input
-                          id="shop-image-upload"
-                          type="file"
-                          accept="image/*"
-                          className="sr-only"
-                          name="image"
-                          onChange={(e) => {
-                            field.onChange(e.target.files ? e.target.files[0] : null);
-                            handleFileChange(e);
-                          }}
-                        />
-                      </label>
-                    </Button>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <Button type="submit" disabled={isPending || !formState.isValid}>
-                {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
-                Upload Image
-            </Button>
+    <div className="space-y-4">
+      <FormItem>
+        <FormLabel>Shop Image</FormLabel>
+        <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
+          {imagePreview ? (
+            <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
+          ) : (
+            <div className="text-muted-foreground text-sm">No image</div>
+          )}
         </div>
-      </form>
-    </Form>
-  )
+      </FormItem>
+      <div className="flex items-center gap-4">
+        <Button type="button" variant="outline" asChild>
+          <label htmlFor="shop-image-upload" className="cursor-pointer">
+            <Upload className="mr-2 h-4 w-4" />
+            Choose Image
+            <Input
+              id="shop-image-upload"
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={handleFileChange}
+              disabled={isUploading}
+            />
+          </label>
+        </Button>
+        <Button type="button" onClick={handleUpload} disabled={isUploading || !selectedFile}>
+          {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
+          Upload Image
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 type MyShopFormProps = {

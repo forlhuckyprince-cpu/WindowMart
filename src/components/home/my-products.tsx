@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm, Controller } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useActionState, useEffect, useState, useTransition } from 'react';
@@ -28,7 +28,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Loader2, PlusCircle, Trash2, X } from 'lucide-react';
+import { Loader2, PlusCircle, Trash2, X, Upload } from 'lucide-react';
 import Image from 'next/image';
 import {
     AlertDialog,
@@ -42,12 +42,13 @@ import {
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
+import { createClient } from '@/lib/supabase/client';
 
 const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
-  images: z.array(z.instanceof(File)).max(3, 'You can upload a maximum of 3 images.').optional(),
+  image_urls: z.array(z.string().url()).optional(),
 });
 
 type AddProductFormProps = { 
@@ -56,23 +57,23 @@ type AddProductFormProps = {
 }
 
 function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
-  const [state, dispatch, isPending] = useActionState(addProduct, { status: '', message: '' });
   const { toast } = useToast();
+  const [state, dispatch, isPending] = useActionState(addProduct, { status: '', message: '' });
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
 
   const form = useForm<z.infer<typeof productSchema>>({
     resolver: zodResolver(productSchema),
-    defaultValues: { name: '', description: '', price: 0, images: [] },
+    defaultValues: { name: '', description: '', price: 0, image_urls: [] },
   });
-
-  const { control, watch, setValue } = form;
-  const images = watch('images') || [];
 
   useEffect(() => {
     if (state.status === 'success') {
       toast({ title: 'Success!', description: state.message as string });
       form.reset();
       setImagePreviews([]);
+      setSelectedFiles([]);
       onProductAdded();
     } else if (state.status === 'error') {
       toast({ variant: 'destructive', title: 'Error', description: state.message as string });
@@ -83,36 +84,75 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
     const files = event.target.files;
     if (!files) return;
     
-    const currentFiles = images;
     const newFiles = Array.from(files);
 
-    if (currentFiles.length + newFiles.length > 3) {
+    if (selectedFiles.length + newFiles.length > 3) {
         toast({ variant: 'destructive', title: 'Too many images', description: 'You can upload a maximum of 3 images.'});
         return;
     };
 
-    const updatedFiles = [...currentFiles, ...newFiles];
-    setValue('images', updatedFiles, { shouldValidate: true });
+    setSelectedFiles(prev => [...prev, ...newFiles]);
 
     const newPreviews = newFiles.map(file => URL.createObjectURL(file));
     setImagePreviews(prev => [...prev, ...newPreviews]);
   }
   
   const removeImage = (index: number) => {
-    URL.revokeObjectURL(imagePreviews[index]); // Clean up memory
+    URL.revokeObjectURL(imagePreviews[index]);
     
-    const updatedImages = images.filter((_, i) => i !== index);
-    setValue('images', updatedImages, { shouldValidate: true });
-
-    const updatedPreviews = imagePreviews.filter((_, i) => i !== index);
-    setImagePreviews(updatedPreviews);
+    setSelectedFiles(prev => prev.filter((_, i) => i !== index));
+    setImagePreviews(prev => prev.filter((_, i) => i !== index));
   }
+
+  const handleFormSubmit = async (values: z.infer<typeof productSchema>) => {
+      setIsUploading(true);
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (!user) {
+          toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
+          setIsUploading(false);
+          return;
+      }
+
+      const imageUrls: string[] = [];
+      const productIdForStorage = crypto.randomUUID();
+
+      for (const file of selectedFiles) {
+        const fileExt = file.name.split('.').pop();
+        const filePath = `${user.id}/${productIdForStorage}/${Date.now()}.${fileExt}`;
+        const { error } = await supabase.storage
+            .from('products')
+            .upload(filePath, file);
+
+        if (error) {
+            toast({ variant: 'destructive', title: 'Upload Error', description: `Failed to upload ${file.name}: ${error.message}` });
+            setIsUploading(false);
+            return; // Stop if one upload fails
+        }
+
+        const { data: urlData } = supabase.storage.from('products').getPublicUrl(filePath);
+        imageUrls.push(urlData.publicUrl);
+      }
+
+      setIsUploading(false);
+
+      const formData = new FormData();
+      formData.append('name', values.name);
+      formData.append('price', values.price.toString());
+      formData.append('description', values.description || '');
+      formData.append('shop_id', shopId);
+      formData.append('image_urls', JSON.stringify(imageUrls));
+
+      dispatch(formData);
+  }
+
+  const isSubmitDisabled = isPending || isUploading || !form.formState.isValid;
 
   return (
     <Card>
         <Form {...form}>
-            <form action={dispatch}>
-                 <input type="hidden" name="shop_id" value={shopId} />
+            <form onSubmit={form.handleSubmit(handleFormSubmit)}>
                 <CardHeader>
                     <CardTitle>Add a New Product</CardTitle>
                     <CardDescription>Fill in the details to list a new item in your shop.</CardDescription>
@@ -155,7 +195,7 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
                             />
                         </div>
                         <div className="space-y-2">
-                             <FormLabel>Product Images ({images.length}/3)</FormLabel>
+                             <FormLabel>Product Images ({selectedFiles.length}/3)</FormLabel>
                              <div className="mt-2 grid grid-cols-3 gap-2">
                                 {imagePreviews.map((preview, index) => (
                                     <div key={index} className="relative aspect-square">
@@ -165,12 +205,12 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
                                         </Button>
                                     </div>
                                 ))}
-                                {images.length < 3 && (
+                                {selectedFiles.length < 3 && (
                                      <FormItem>
                                         <FormControl>
                                             <label htmlFor="product-images-upload" className="aspect-square w-full relative bg-muted rounded-lg flex items-center justify-center cursor-pointer hover:bg-muted/80">
                                                 <div className="text-muted-foreground text-sm text-center p-2">
-                                                    Add Image(s)
+                                                    <Upload className="mx-auto mb-1"/> Add Image(s)
                                                 </div>
                                                 <Input
                                                     id="product-images-upload"
@@ -178,7 +218,8 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
                                                     accept="image/*"
                                                     multiple
                                                     className="opacity-0 w-full h-full cursor-pointer absolute inset-0"
-                                                    {...form.register("images", { onChange: handleImageChange })}
+                                                    onChange={handleImageChange}
+                                                    disabled={isUploading}
                                                 />
                                             </label>
                                         </FormControl>
@@ -191,9 +232,9 @@ function AddProductForm({ shopId, onProductAdded }: AddProductFormProps) {
                     </div>
                 </CardContent>
                 <CardFooter>
-                    <Button type="submit" disabled={isPending || !form.formState.isValid}>
-                        {isPending ? <Loader2 className="animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
-                        {isPending ? 'Adding...' : 'Add Product'}
+                    <Button type="submit" disabled={isSubmitDisabled}>
+                        {(isPending || isUploading) ? <Loader2 className="animate-spin" /> : <PlusCircle className="mr-2 h-4 w-4" />}
+                        {(isPending || isUploading) ? 'Adding...' : 'Add Product'}
                     </Button>
                 </CardFooter>
             </form>

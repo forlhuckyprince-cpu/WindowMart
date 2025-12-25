@@ -4,7 +4,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useActionState, useEffect, useState, useRef } from 'react';
+import { useActionState, useEffect, useState, useRef, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +28,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from '../ui/label';
 import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
 
 const profileSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters long').max(20, 'Username must be 20 characters or less.'),
@@ -35,84 +36,94 @@ const profileSchema = z.object({
   default_longitude: z.coerce.number().optional(),
 });
 
-const avatarSchema = z.object({
-  avatar: z.instanceof(File).refine(file => file.size > 0, 'Please select an image.'),
-});
-
 function AvatarForm({ profile }: { profile: Profile }) {
-  const [state, dispatch, isPending] = useActionState(updateAvatar, { status: '', message: '' });
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(profile.avatar_url);
-  
-  const form = useForm<z.infer<typeof avatarSchema>>({
-    resolver: zodResolver(avatarSchema),
-    defaultValues: { avatar: undefined }
-  });
-  
-  const { register, ...rest } = form;
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isUploading, startUploading] = useTransition();
+  const router = useRouter();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setSelectedFile(file);
       setImagePreview(URL.createObjectURL(file));
-      form.setValue('avatar', file, { shouldValidate: true });
     }
   };
   
-    useEffect(() => {
-    if (state.status === 'success') {
-      toast({ title: 'Success!', description: state.message as string });
-    } else if (state.status === 'error') {
-      toast({ variant: 'destructive', title: 'Error', description: state.message as string });
+  const handleUpload = async () => {
+    if (!selectedFile) {
+        toast({ variant: 'destructive', title: 'Error', description: 'Please select an image file first.' });
+        return;
     }
-  }, [state, toast]);
+    
+    startUploading(async () => {
+        const supabase = createClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) {
+            toast({ variant: 'destructive', title: 'Error', description: 'You must be logged in.' });
+            return;
+        }
+
+        const fileExt = selectedFile.name.split('.').pop();
+        const filePath = `${user.id}/avatar.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+            .from('avatars')
+            .upload(filePath, selectedFile, { upsert: true });
+
+        if (uploadError) {
+            toast({ variant: 'destructive', title: 'Upload Error', description: uploadError.message });
+            return;
+        }
+        
+        const { data: urlData } = supabase.storage
+            .from('avatars')
+            .getPublicUrl(filePath);
+            
+        const publicUrl = `${urlData.publicUrl}?t=${new Date().getTime()}`;
+
+        const result = await updateAvatar(publicUrl);
+        
+        if (result.status === 'success') {
+            toast({ title: 'Success!', description: result.message as string });
+            setSelectedFile(null); // Reset file input state
+        } else {
+            toast({ variant: 'destructive', title: 'Error', description: result.message as string });
+        }
+    });
+  }
 
   return (
-    <Form {...form}>
-      <form action={dispatch} className="space-y-4">
-          <div className="flex items-center gap-4">
+    <div className="space-y-4">
+        <div className="flex items-center gap-4">
             <Avatar className="h-20 w-20 border-2 border-primary">
-              <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
-              <AvatarFallback className="bg-primary text-primary-foreground">
+                <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
+                <AvatarFallback className="bg-primary text-primary-foreground">
                 {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
-              </AvatarFallback>
+                </AvatarFallback>
             </Avatar>
-           
-            <FormField
-              control={form.control}
-              name="avatar"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                      <Button type="button" variant="outline" asChild>
-                        <label htmlFor="avatar-upload" className="cursor-pointer">
-                          Choose Image
-                          <Input
-                              id="avatar-upload"
-                              type="file"
-                              accept="image/*"
-                              className="sr-only"
-                              name="avatar"
-                              onChange={(e) => {
-                                field.onChange(e.target.files ? e.target.files[0] : null);
-                                handleFileChange(e);
-                              }}
-                          />
-                        </label>
-                      </Button>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-         
-            <Button type="submit" disabled={isPending || !form.formState.isValid}>
-              {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
-              Upload Picture
+            
+            <Button type="button" variant="outline" asChild>
+                <label htmlFor="avatar-upload" className="cursor-pointer">
+                    Choose Image
+                    <Input
+                        id="avatar-upload"
+                        type="file"
+                        accept="image/*"
+                        className="sr-only"
+                        onChange={handleFileChange}
+                        disabled={isUploading}
+                    />
+                </label>
             </Button>
-          </div>
-        </form>
-    </Form>
+        
+            <Button type="button" onClick={handleUpload} disabled={isUploading || !selectedFile}>
+                {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
+                Upload Picture
+            </Button>
+        </div>
+    </div>
   )
 }
 
@@ -200,7 +211,7 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
                         <Label>Profile Picture</Label>
                         <AvatarForm profile={profile} />
                     </div>
-
+                    
                     <Form {...form}>
                         <form action={dispatch} className="space-y-8">
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -280,3 +291,7 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
     </Card>
   );
 }
+
+// Added useRouter import
+import { useRouter } from 'next/navigation';
+

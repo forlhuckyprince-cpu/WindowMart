@@ -4,7 +4,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createAdminClient } from '../supabase/admin';
 
 const shopSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -17,7 +16,6 @@ const shopSchema = z.object({
 type ActionState = {
   status: 'success' | 'error';
   message: string;
-  imageUrl?: string;
 }
 
 export async function saveShop(prevState: any, formData: FormData): Promise<ActionState> {
@@ -78,13 +76,7 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
   return { status: 'success', message: 'Shop details saved successfully!' };
 }
 
-
-const shopImageSchema = z.object({
-    image: z.instanceof(File).refine(file => file.size > 0, 'Please select an image.'),
-    shop_id: z.string().uuid('A valid shop ID is required.'),
-});
-
-export async function updateShopImage(prevState: any, formData: FormData) {
+export async function updateShopImage(shopId: string, url: string) {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
 
@@ -92,57 +84,19 @@ export async function updateShopImage(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in to update the shop image.' };
     }
 
-    const parsed = shopImageSchema.safeParse({ 
-        image: formData.get('image'),
-        shop_id: formData.get('shop_id')
-    });
-
-    if (!parsed.success) {
-        return { status: 'error', message: 'Invalid file. Please select an image.' };
-    }
-
-    const { image, shop_id } = parsed.data;
-
     try {
-        // Verify user owns the shop
-        const { data: shop, error: ownerError } = await supabase.from('shops').select('id').eq('id', shop_id).eq('owner_id', user.id).single();
-        if (ownerError || !shop) {
-             return { status: 'error', message: 'You are not authorized to update this shop.' };
-        }
-
-        const supabaseAdmin = createAdminClient();
-        const fileExt = image.name.split('.').pop();
-        const filePath = `${user.id}/${shop_id}/shop-image.${fileExt}`;
-        const buffer = Buffer.from(await image.arrayBuffer());
-
-        const { error: uploadError } = await supabaseAdmin.storage
-            .from('shops')
-            .upload(filePath, buffer, {
-                contentType: image.type,
-                upsert: true,
-            });
-
-        if (uploadError) {
-            throw uploadError;
-        }
-
-        const { data: urlData } = supabaseAdmin.storage
-            .from('shops')
-            .getPublicUrl(filePath);
-
-        const image_url = `${urlData.publicUrl}?t=${new Date().getTime()}`;
-
         const { error: dbError } = await supabase
             .from('shops')
-            .update({ image_url })
-            .eq('id', shop_id);
+            .update({ image_url: url })
+            .eq('id', shopId)
+            .eq('owner_id', user.id);
 
         if (dbError) {
             throw dbError;
         }
 
         revalidatePath('/home/my-shop');
-        revalidatePath(`/shop/${shop_id}`);
+        revalidatePath(`/shop/${shopId}`);
         return { status: 'success', message: 'Shop image updated successfully!' };
     } catch (error: any) {
         console.error('Error updating shop image:', error);
