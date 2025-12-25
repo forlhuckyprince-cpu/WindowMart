@@ -37,7 +37,7 @@ export const signupSchema = z.object({
   role: z.enum(['consumer', 'retailer', 'wholesaler']),
   phone: z.string().optional(),
   public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
-  avatar_url: z.string().url().optional().or(z.literal('')),
+  avatar: z.instanceof(File).optional(),
 }).refine(data => {
     if ((data.role === 'retailer' || data.role === 'wholesaler') && !data.phone) {
         return false;

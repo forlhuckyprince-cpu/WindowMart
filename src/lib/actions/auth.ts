@@ -44,25 +44,34 @@ export async function login(prevState: any, formData: FormData) {
 export async function signup(prevState: any, formData: FormData) {
   const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin;
   const supabase = createClient();
-  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
+  
+  // Convert FormData to object for parsing
+  const formValues: { [key: string]: any } = {};
+  for (const [key, value] of formData.entries()) {
+      formValues[key] = value;
+  }
+  
+  const parsed = signupSchema.safeParse(formValues);
 
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];
       return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
-  const { email, password, role, username, phone, public_email, avatar_url } = parsed.data;
+  const { email, password, role, username, phone, public_email } = parsed.data;
+  const avatarFile = formData.get('avatar') as File | null;
+  let avatar_url: string | undefined = undefined;
   
   const adminSupabase = createAdminClient();
 
   // Check if username is already taken
-  const { data: existingProfile, error: usernameError } = await supabase
+  const { data: existingProfileByUsername } = await supabase
     .from('profiles')
     .select('username')
     .eq('username', username)
     .single();
 
-  if (existingProfile) {
+  if (existingProfileByUsername) {
     return { status: 'error', message: 'This username is already taken. Please choose another one.' };
   }
   
@@ -70,6 +79,17 @@ export async function signup(prevState: any, formData: FormData) {
   const { data: { users }, error: emailError } = await adminSupabase.auth.admin.listUsers({ email });
   if (users && users.length > 0) {
     return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
+  }
+
+  // Handle avatar upload if provided
+  if (avatarFile && avatarFile.size > 0) {
+      const avatarFormData = new FormData();
+      avatarFormData.append('file', avatarFile);
+      const uploadResult = await uploadImage(avatarFormData, 'avatars');
+      if (uploadResult.status === 'error') {
+          return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
+      }
+      avatar_url = uploadResult.url;
   }
 
   const { data: { user }, error: signUpError } = await supabase.auth.signUp({
@@ -241,5 +261,3 @@ export async function uploadAvatar(formData: FormData) {
     
     return { status: 'success', message: 'Avatar ready.', url: imageResult.url };
 }
-
-    
