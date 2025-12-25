@@ -188,13 +188,14 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     const imageFile = formData.get('avatar') as File | null;
-    const parsed = profileUpdateSchema.safeParse({
+    const rawData = {
         username: formData.get('username'),
         default_latitude: formData.get('default_latitude'),
         default_longitude: formData.get('default_longitude'),
         ...(imageFile && imageFile.size > 0 && { avatar: imageFile }),
-    });
+    };
 
+    const parsed = profileUpdateSchema.safeParse(rawData);
 
     if (!parsed.success) {
         return { status: 'error', message: 'Invalid form data.' };
@@ -208,7 +209,9 @@ export async function updateProfile(prevState: any, formData: FormData) {
         if (uploadResult.status === 'error') {
             return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
         }
-        updatePayload.avatar_url = uploadResult.url;
+        if (uploadResult.url) {
+            updatePayload.avatar_url = uploadResult.url;
+        }
     }
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
@@ -217,6 +220,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
             .from('profiles')
             .select('username')
             .eq('username', profileData.username)
+            .not('id', 'eq', user.id)
             .single();
         if (existingProfile) {
             return { status: 'error', message: 'This username is already taken.' };
@@ -234,7 +238,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     revalidatePath('/home/my-profile', 'layout');
-    revalidatePath('/home', 'layout');
+    revalidatePath('/home', 'layout'); // Revalidates layout to update avatar in header
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
