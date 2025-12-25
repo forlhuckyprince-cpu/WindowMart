@@ -18,38 +18,33 @@ export async function middleware(request: NextRequest) {
     '/auth/callback',
     // Any other public pages like /about, /contact, etc. would go here
   ];
-
-  // The complete profile page is a special case. We allow access to it,
-  // but the page itself should protect against unauthenticated users
-  // trying to complete a profile for someone else.
-  if (pathname === '/signup/complete-profile') {
-    if (!session) {
-      // If no session, they can't complete a profile, so send to login.
-      return NextResponse.redirect(new URL('/login', request.url));
-    }
-    return response;
-  }
-
+  
   const isPublicRoute = publicRoutes.includes(pathname);
-
-  // If a logged-in user visits the root landing page, redirect them to their dashboard.
-  if (session && pathname === '/') {
-      return NextResponse.redirect(new URL('/home', request.url));
+  
+  // If user is logged in, check if their profile is complete.
+  if (session) {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('id', session.user.id)
+        .single();
+        
+      // If profile is incomplete (no role) and they are not trying to complete it, redirect them.
+      if (!profile?.role && pathname !== '/signup/complete-profile') {
+          return NextResponse.redirect(new URL('/signup/complete-profile', request.url));
+      }
+      
+      // If a logged-in user with a complete profile visits the root landing page, redirect them to their dashboard.
+      if (profile?.role && pathname === '/') {
+          return NextResponse.redirect(new URL('/home', request.url));
+      }
   }
 
-  // If the route is public, allow access for everyone.
+  // If the route is public, allow access.
   if (isPublicRoute) {
     return response;
   }
   
-  if (session) {
-      const { data: profile } = await supabase.from('profiles').select('role').eq('id', session.user.id).single();
-      if (!profile?.role && pathname !== '/signup/complete-profile') {
-          // If the user is logged in but has no role, they must complete their profile.
-          return NextResponse.redirect(new URL('/signup/complete-profile', request.url));
-      }
-  }
-
   // If the user is not logged in and trying to access a non-public (protected) route,
   // redirect them to the login page.
   if (!session) {
