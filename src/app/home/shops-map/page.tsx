@@ -1,3 +1,4 @@
+
 import { createClient } from '@/lib/supabase/server';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -6,13 +7,25 @@ import { Shop } from '@/lib/types';
 
 async function getAllShops(): Promise<Shop[] | null> {
   const supabase = createClient();
-  const { data, error } = await supabase.from('shops').select('*');
+  const { data: { user } } = await supabase.auth.getUser();
+  const { data: profile } = user ? await supabase.from('profiles').select('role').eq('id', user.id).single() : { data: null };
+
+  const userRole = profile?.role;
+  const canSeeWholesale = userRole === 'retailer' || userRole === 'wholesaler';
+
+  let query = supabase.from('shops').select('*, profiles!inner(role)');
+
+  if (!canSeeWholesale) {
+    query = query.eq('profiles.role', 'retailer');
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     console.error('Error fetching all shops:', error);
     return null;
   }
-  return data;
+  return data as Shop[];
 }
 
 export default async function AllShopsMapPage() {
@@ -49,3 +62,5 @@ export default async function AllShopsMapPage() {
 
   return <AllShopsMap apiKey={apiKey} shops={shops} />;
 }
+
+    

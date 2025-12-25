@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
-import { Shop, ProductWithShop } from '@/lib/types';
+import { Shop, ProductWithShop, Profile } from '@/lib/types';
 import { ShopCard } from '@/components/shared/shop-card';
 import { Input } from '@/components/ui/input';
 import {
@@ -59,6 +59,7 @@ const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
   const { getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<(Shop & { distance: number })[]>([]);
@@ -68,50 +69,78 @@ export function ConsumerDashboard() {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [hasLocation, setHasLocation] = useState(false);
   const [searchType, setSearchType] = useState<'shops' | 'products'>('shops');
+  const supabase = createClient();
 
   useEffect(() => {
-    const supabase = createClient();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-        setUser(session?.user ?? null);
-        setAuthChecked(true);
-    });
-    
-    const fetchUser = async () => {
+    const fetchUserAndProfile = async () => {
         const { data: { user } } = await supabase.auth.getUser();
         setUser(user);
+        if (user) {
+            const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+            setProfile(profileData);
+        }
         setAuthChecked(true);
     }
-    fetchUser();
+    
+    fetchUserAndProfile();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        setUser(session?.user ?? null);
+        if (session?.user) {
+             supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => setProfile(data));
+        } else {
+            setProfile(null);
+        }
+    });
 
     return () => subscription.unsubscribe();
   }, []);
 
   const fetchData = useCallback(async () => {
+      if (!authChecked) return;
       setLoading(true);
-      const supabase = createClient();
+      
+      const userRole = profile?.role;
+      const canSeeWholesale = userRole === 'retailer' || userRole === 'wholesaler';
       
       if (searchType === 'shops') {
-        const { data, error } = await supabase.from('shops').select('*, favorites(user_id)');
+        let query = supabase.from('shops').select('*, favorites(user_id), profiles!inner(role)');
+
+        if (!canSeeWholesale) {
+            query = query.eq('profiles.role', 'retailer');
+        }
+
+        const { data, error } = await query;
+        
         if (error || !data) {
           console.error('Error fetching shops:', error);
           setShops([]);
         } else {
-          const shopsWithFavorites = data as (Shop & { favorites: { user_id: string }[] })[];
-          const shopsWithoutDistance = shopsWithFavorites.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
+          // We cast because the join with profiles is not automatically typed
+          const visibleShops = data as unknown as (Shop & { favorites: { user_id: string }[], profiles: { role: string } })[];
+          const shopsWithoutDistance = visibleShops.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
           setShops(shopsWithoutDistance);
         }
       } else { // products
-        const { data, error } = await supabase.from('products').select('*, shops(*)');
+        let query = supabase.from('products').select('*, shops!inner(*, profiles!inner(role))');
+
+        if (!canSeeWholesale) {
+            query = query.eq('shops.profiles.role', 'retailer');
+        }
+
+        const { data, error } = await query;
+
         if (error || !data) {
           console.error('Error fetching products:', error);
           setProducts([]);
         } else {
-          setProducts(data as ProductWithShop[]);
+          // The nested selects can be complex for TS, so we cast.
+          setProducts(data as unknown as ProductWithShop[]);
         }
       }
 
       setLoading(false);
-  }, [searchType]);
+  }, [searchType, authChecked, profile]);
 
   useEffect(() => {
     fetchData();
@@ -252,7 +281,7 @@ export function ConsumerDashboard() {
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm mt-16">
                 <h3 className="mt-4 text-xl font-semibold">No Shops Found</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    We couldn't find any shops matching your search. Try a different term or category.
+                    We couldn't find any shops matching your criteria.
                 </p>
             </div>
         )
@@ -265,7 +294,7 @@ export function ConsumerDashboard() {
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm mt-16">
                 <h3 className="mt-4 text-xl font-semibold">No Products Found</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    We couldn't find any products matching your search.
+                    We couldn't find any products matching your criteria.
                 </p>
             </div>
          )
