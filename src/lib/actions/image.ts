@@ -20,7 +20,7 @@ export async function uploadImage(file: File, bucketName: BucketName) {
   const fileExt = file.name.split('.').pop();
   const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
   
-  // The filePath no longer needs a folder prefix as it's handled by the bucket.
+  // The filePath is now just the filename, placing it in the root of the bucket.
   const filePath = fileName;
 
   const { error } = await supabase.storage
