@@ -201,6 +201,8 @@ const profileUpdateSchema = z.object({
     username: z.string().min(3, 'Username must be at least 3 characters.').max(20, 'Username must be 20 characters or less.'),
     default_latitude: z.coerce.number().optional(),
     default_longitude: z.coerce.number().optional(),
+    phone: z.string().optional(),
+    public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
 });
 
 export async function updateProfile(prevState: any, formData: FormData) {
@@ -243,6 +245,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     revalidatePath('/home/my-profile', 'layout');
+    revalidatePath('/home/my-profile/edit');
     revalidatePath('/home', 'layout');
 
     return { status: 'success', message: 'Profile updated successfully!' };

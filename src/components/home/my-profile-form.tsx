@@ -17,35 +17,23 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { updateProfile, updateAvatar, logout } from '@/lib/actions/auth';
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { updateProfile, updateAvatar } from '@/lib/actions/auth';
 import { Profile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed, Upload, User as UserIcon, Building, LogOut } from 'lucide-react';
+import { Loader2, LocateFixed, Upload, User as UserIcon } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from '../ui/label';
-import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { useRouter } from 'next/navigation';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 
 const profileSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters long').max(20, 'Username must be 20 characters or less.'),
   default_latitude: z.coerce.number().optional(),
   default_longitude: z.coerce.number().optional(),
+  phone: z.string().optional(),
+  public_email: z.string().email({ message: "Please enter a valid email."}).optional().or(z.literal('')),
 });
 
 function AvatarForm({ profile }: { profile: Profile }) {
@@ -53,7 +41,6 @@ function AvatarForm({ profile }: { profile: Profile }) {
   const [imagePreview, setImagePreview] = useState<string | null>(profile.avatar_url);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, startUploading] = useTransition();
-  const router = useRouter();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -99,7 +86,7 @@ function AvatarForm({ profile }: { profile: Profile }) {
         
         if (result.status === 'success') {
             toast({ title: 'Success!', description: result.message as string });
-            setSelectedFile(null); // Reset file input state
+            setSelectedFile(null);
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message as string });
         }
@@ -166,6 +153,8 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
       username: profile?.username || '',
       default_latitude: profile?.default_latitude || undefined,
       default_longitude: profile?.default_longitude || undefined,
+      phone: profile?.phone || '',
+      public_email: profile?.public_email || '',
     },
   });
   
@@ -208,108 +197,99 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
   }
   
   return (
-    <>
-    <Card className="mb-6">
-       <CardHeader>
-          <CardTitle>My Profile</CardTitle>
-          <CardDescription>
-              Update your public profile information.
-          </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-8">
-            <div className="space-y-2">
-                <Label>Profile Picture</Label>
-                <AvatarForm profile={profile} />
-            </div>
-            
-            <Form {...form}>
-                <form action={dispatch} className="space-y-8">
-                    <div className="space-y-6">
-                        <FormField
-                            control={form.control}
-                            name="username"
-                            render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Username</FormLabel>
-                                <FormControl>
-                                <Input placeholder="your_username" {...field} />
-                                </FormControl>
-                                <FormMessage />
-                            </FormItem>
-                            )}
-                        />
-
-                        <div className="space-y-2">
-                             <div className="flex justify-between items-center">
-                                <div>
-                                    <FormLabel>My Default Location</FormLabel>
-                                    <FormDescription>
-                                        Set a default location for distance-based searches.
-                                    </FormDescription>
-                                </div>
-                                <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
-                                    {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
-                                    Use Current Location
-                                </Button>
-                             </div>
-                             <Card className="h-64 overflow-hidden">
-                                <LocationPicker 
-                                    apiKey={apiKey}
-                                    center={location}
-                                    onLocationChange={handleLocationChange}
-                                />
-                             </Card>
-                             <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
-                             <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
-                        </div>
+    <Form {...form}>
+        <form action={dispatch} className="space-y-8">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Public Profile</CardTitle>
+                    <FormDescription>This information will be displayed publicly.</FormDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    <div className="space-y-2">
+                        <Label>Profile Picture</Label>
+                        <AvatarForm profile={profile} />
                     </div>
-                     <Button type="submit" disabled={isPending}>
-                        {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
-                    </Button>
-                </form>
-            </Form>
-        </div>
-      </CardContent>
-    </Card>
+                     <FormField
+                        control={form.control}
+                        name="username"
+                        render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Username</FormLabel>
+                            <FormControl>
+                            <Input placeholder="your_username" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                        )}
+                    />
+                    {isSeller && (
+                        <>
+                            <FormField
+                                control={form.control}
+                                name="phone"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Public Phone Number</FormLabel>
+                                    <FormControl>
+                                    <Input placeholder="e.g., 024 123 4567" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="public_email"
+                                render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Public Contact Email</FormLabel>
+                                    <FormControl>
+                                    <Input placeholder="contact@yourshop.com" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                                )}
+                            />
+                        </>
+                    )}
+                </CardContent>
+            </Card>
 
-    <Card>
-        <CardHeader>
-            <CardTitle>Account Actions</CardTitle>
-            <CardDescription>Manage your account and shop.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-             {isSeller && (
-                <Button asChild variant="outline">
-                    <Link href="/home/my-shop">
-                        <Building className="mr-2 h-4 w-4" />
-                        <span>Manage My Shop</span>
-                    </Link>
-                </Button>
-             )}
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive">
-                    <LogOut className="mr-2 h-4 w-4" /> Log Out
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    You can always log back in at any time.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <form action={logout}>
-                     <AlertDialogAction type="submit">Continue</AlertDialogAction>
-                  </form>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-        </CardContent>
-    </Card>
-    </>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Location</CardTitle>
+                </CardHeader>
+                <CardContent>
+                     <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                            <div>
+                                <FormLabel>My Default Location</FormLabel>
+                                <FormDescription>
+                                    Set a default location for distance-based searches.
+                                </FormDescription>
+                            </div>
+                            <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
+                                {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+                                Use Current Location
+                            </Button>
+                        </div>
+                        <Card className="h-64 overflow-hidden">
+                            <LocationPicker 
+                                apiKey={apiKey}
+                                center={location}
+                                onLocationChange={handleLocationChange}
+                            />
+                        </Card>
+                        <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
+                        <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Button type="submit" disabled={isPending}>
+                {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
+            </Button>
+        </form>
+    </Form>
   );
 }
