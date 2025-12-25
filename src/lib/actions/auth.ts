@@ -168,11 +168,73 @@ export async function completeProfile(prevState: any, formData: FormData) {
     redirect('/home');
 }
 
+const avatarUpdateSchema = z.object({
+    avatar: z.instanceof(File).refine(file => file.size > 0, 'Please select a file.'),
+});
+
+export async function updateAvatar(prevState: any, formData: FormData) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+        return { status: 'error', message: 'You must be logged in to update your avatar.' };
+    }
+
+    const parsed = avatarUpdateSchema.safeParse({ avatar: formData.get('avatar') });
+
+    if (!parsed.success) {
+        return { status: 'error', message: 'Invalid file. Please select an image.' };
+    }
+
+    const { avatar } = parsed.data;
+
+    try {
+        const supabaseAdmin = createAdminClient();
+        const fileExt = avatar.name.split('.').pop();
+        const filePath = `${user.id}/avatar.${fileExt}`;
+        const buffer = Buffer.from(await avatar.arrayBuffer());
+
+        const { error: uploadError } = await supabaseAdmin.storage
+            .from('avatars')
+            .upload(filePath, buffer, {
+                contentType: avatar.type,
+                upsert: true,
+            });
+
+        if (uploadError) {
+            throw uploadError;
+        }
+
+        const { data: urlData } = supabaseAdmin.storage
+            .from('avatars')
+            .getPublicUrl(filePath);
+
+        const avatar_url = `${urlData.publicUrl}?t=${new Date().getTime()}`;
+
+        const { error: dbError } = await supabase
+            .from('profiles')
+            .update({ avatar_url })
+            .eq('id', user.id);
+
+        if (dbError) {
+            throw dbError;
+        }
+
+        revalidatePath('/home/my-profile', 'layout');
+        revalidatePath('/home', 'layout');
+
+        return { status: 'success', message: 'Avatar updated successfully!' };
+    } catch (error: any) {
+        console.error('Error updating avatar:', error);
+        return { status: 'error', message: `Failed to update avatar: ${error.message}` };
+    }
+}
+
+
 const profileUpdateSchema = z.object({
     username: z.string().min(3, 'Username must be at least 3 characters.').max(20, 'Username must be 20 characters or less.'),
     default_latitude: z.coerce.number().optional(),
     default_longitude: z.coerce.number().optional(),
-    avatar: z.instanceof(File).optional(),
 });
 
 export async function updateProfile(prevState: any, formData: FormData) {
@@ -183,22 +245,13 @@ export async function updateProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
     
-    const imageFile = formData.get('avatar') as File | null;
-    const rawData = {
-        username: formData.get('username'),
-        default_latitude: formData.get('default_latitude'),
-        default_longitude: formData.get('default_longitude'),
-        ...(imageFile && imageFile.size > 0 && { avatar: imageFile }),
-    };
-
-    const parsed = profileUpdateSchema.safeParse(rawData);
+    const parsed = profileUpdateSchema.safeParse(Object.fromEntries(formData));
 
     if (!parsed.success) {
         return { status: 'error', message: `Invalid form data: ${JSON.stringify(parsed.error.flatten().fieldErrors)}` };
     }
     
-    const { avatar, ...profileData } = parsed.data;
-    const updatePayload: { [key: string]: any } = { ...profileData };
+    const profileData = parsed.data;
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
     if (currentProfile?.username !== profileData.username) {
@@ -212,36 +265,10 @@ export async function updateProfile(prevState: any, formData: FormData) {
             return { status: 'error', message: 'This username is already taken.' };
         }
     }
-    
-    if (avatar && avatar.size > 0) {
-        const supabaseAdmin = createAdminClient();
-        const fileExt = avatar.name.split('.').pop();
-        const filePath = `${user.id}/avatar.${fileExt}`;
-        
-        const buffer = Buffer.from(await avatar.arrayBuffer());
-
-        const { error: uploadError } = await supabaseAdmin.storage
-            .from('avatars')
-            .upload(filePath, buffer, {
-                contentType: avatar.type,
-                upsert: true,
-            });
-
-        if (uploadError) {
-          console.error('Avatar upload error:', uploadError);
-          return { status: 'error', message: `Image upload failed: ${uploadError.message}` };
-        }
-
-        const { data: urlData } = supabaseAdmin.storage
-            .from('avatars')
-            .getPublicUrl(filePath);
-        
-        updatePayload.avatar_url = `${urlData.publicUrl}?t=${new Date().getTime()}`;
-    }
 
     const { error } = await supabase
         .from('profiles')
-        .update(updatePayload)
+        .update(profileData)
         .eq('id', user.id);
 
     if (error) {

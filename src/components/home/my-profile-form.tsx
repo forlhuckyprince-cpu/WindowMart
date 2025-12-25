@@ -4,7 +4,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useState, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { updateProfile } from '@/lib/actions/auth';
+import { updateProfile, updateAvatar } from '@/lib/actions/auth';
 import { Profile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, LocateFixed, Upload, User as UserIcon, KeyRound } from 'lucide-react';
@@ -33,8 +33,66 @@ const profileSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters long').max(20, 'Username must be 20 characters or less.'),
   default_latitude: z.coerce.number().optional(),
   default_longitude: z.coerce.number().optional(),
+});
+
+const avatarSchema = z.object({
   avatar: z.instanceof(File).optional(),
 });
+
+function AvatarForm({ profile }: { profile: Profile }) {
+  const [state, dispatch, isPending] = useActionState(updateAvatar, { status: '', message: '' });
+  const { toast } = useToast();
+  const [imagePreview, setImagePreview] = useState<string | null>(profile.avatar_url);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (state.status === 'success') {
+      toast({ title: 'Success!', description: state.message as string });
+    } else if (state.status === 'error') {
+      toast({ variant: 'destructive', title: 'Error', description: state.message as string });
+    }
+  }, [state, toast]);
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
+  return (
+    <Form {...useForm({ resolver: zodResolver(avatarSchema) })}>
+      <form action={dispatch} ref={formRef} className="space-y-4">
+        <div className="flex items-center gap-4">
+          <Avatar className="h-20 w-20 border-2 border-primary">
+            <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
+            <AvatarFallback className="bg-primary text-primary-foreground">
+              {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
+            </AvatarFallback>
+          </Avatar>
+          <input
+            type="file"
+            name="avatar"
+            accept="image/*"
+            ref={fileInputRef}
+            className="sr-only"
+            onChange={handleFileChange}
+          />
+          <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()}>
+            Choose Image
+          </Button>
+          {imagePreview !== profile.avatar_url && (
+            <Button type="submit" disabled={isPending}>
+              {isPending ? <Loader2 className="animate-spin" /> : <Upload />}
+              Upload Picture
+            </Button>
+          )}
+        </div>
+      </form>
+    </Form>
+  )
+}
 
 type MyProfileFormProps = {
   profile: Profile;
@@ -45,7 +103,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
   const [state, dispatch, isPending] = useActionState(updateProfile, { status: '', message: '' });
   const { toast } = useToast();
   const { getLocation, loading: locationLoading } = useLocation();
-  const [imagePreview, setImagePreview] = useState<string | null>(profile?.avatar_url || null);
 
   const initialCenter =
     profile?.default_latitude && profile?.default_longitude
@@ -60,7 +117,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
       username: profile?.username || '',
       default_latitude: profile?.default_latitude || undefined,
       default_longitude: profile?.default_longitude || undefined,
-      avatar: undefined,
     },
   });
   
@@ -100,15 +156,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
         }
     })
   }
-
-  const handleImagePreview = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-        setImagePreview(URL.createObjectURL(file));
-    } else {
-        setImagePreview(profile.avatar_url);
-    }
-  }
   
   return (
     <Card>
@@ -130,6 +177,11 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
                     <form action={dispatch} className="space-y-8">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                            <div className="space-y-6 md:col-span-1">
+                                <FormItem>
+                                    <FormLabel>Profile Picture</FormLabel>
+                                    <AvatarForm profile={profile} />
+                                </FormItem>
+                                
                                 <FormField
                                     control={form.control}
                                     name="username"
@@ -142,43 +194,6 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
                                         <FormMessage />
                                     </FormItem>
                                     )}
-                                />
-
-                               <FormField
-                                  control={form.control}
-                                  name="avatar"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Profile Picture</FormLabel>
-                                      <div className="flex items-center gap-4">
-                                          <Avatar className="h-20 w-20 border-2 border-primary">
-                                              <AvatarImage src={imagePreview ?? undefined} alt={profile.username ?? ''} />
-                                              <AvatarFallback className="bg-primary text-primary-foreground">
-                                              {profile.username ? profile.username.charAt(0).toUpperCase() : <UserIcon />}
-                                              </AvatarFallback>
-                                          </Avatar>
-                                          <Button type="button" size="sm" asChild variant="outline">
-                                              <label htmlFor="avatar-upload" className="cursor-pointer">
-                                                  <Upload className="mr-2 h-4 w-4"/>
-                                                  Change
-                                              </label>
-                                          </Button>
-                                          <FormControl>
-                                            <Input
-                                                id="avatar-upload"
-                                                type="file"
-                                                accept="image/*"
-                                                className="sr-only"
-                                                onChange={(e) => {
-                                                  field.onChange(e.target.files ? e.target.files[0] : null);
-                                                  handleImagePreview(e);
-                                                }}
-                                            />
-                                          </FormControl>
-                                      </div>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
                                 />
                             </div>
 
