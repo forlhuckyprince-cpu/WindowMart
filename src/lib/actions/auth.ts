@@ -59,15 +59,14 @@ export async function signup(prevState: any, formData: FormData) {
   const { email, password } = parsed.data;
 
   // The redirect URL will take the user to the page where they complete their profile
-  const redirectURL = new URL('/auth/callback', process.env.NEXT_PUBLIC_SITE_URL);
-  redirectURL.searchParams.set('next', '/signup/complete-profile');
+  const redirectURL = '/auth/callback?next=/signup/complete-profile';
 
 
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: redirectURL.toString(),
+      emailRedirectTo: redirectURL,
     }
   });
 
@@ -144,6 +143,7 @@ const profileUpdateSchema = z.object({
     username: z.string().min(3, 'Username must be at least 3 characters.').max(20, 'Username must be 20 characters or less.'),
     default_latitude: z.coerce.number().optional(),
     default_longitude: z.coerce.number().optional(),
+    avatar: z.instanceof(File).optional(),
 });
 
 export async function updateProfile(prevState: any, formData: FormData) {
@@ -154,20 +154,36 @@ export async function updateProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
     
-    const parsed = profileUpdateSchema.safeParse(Object.fromEntries(formData));
+    const imageFile = formData.get('avatar') as File | null;
+    const parsed = profileUpdateSchema.safeParse({
+        username: formData.get('username'),
+        default_latitude: formData.get('default_latitude'),
+        default_longitude: formData.get('default_longitude'),
+        ...(imageFile && imageFile.size > 0 && { avatar: imageFile }),
+    });
+
 
     if (!parsed.success) {
         return { status: 'error', message: 'Invalid form data.' };
     }
     
-    const { username, ...profileData } = parsed.data;
+    const { avatar, ...profileData } = parsed.data;
+    let avatarUrl: string | undefined;
+
+    if (avatar) {
+        const uploadResult = await uploadImage(avatar, 'avatars');
+        if (uploadResult.status === 'error') {
+            return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
+        }
+        avatarUrl = uploadResult.url;
+    }
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
-    if (currentProfile?.username !== username) {
+    if (currentProfile?.username !== profileData.username) {
         const { data: existingProfile } = await supabase
             .from('profiles')
             .select('username')
-            .eq('username', username)
+            .eq('username', profileData.username)
             .single();
         if (existingProfile) {
             return { status: 'error', message: 'This username is already taken.' };
@@ -176,7 +192,10 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     const { error } = await supabase
         .from('profiles')
-        .update({ username, ...profileData })
+        .update({ 
+            ...profileData,
+            ...(avatarUrl && { avatar_url: avatarUrl }),
+        })
         .eq('id', user.id);
 
     if (error) {
