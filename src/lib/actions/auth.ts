@@ -66,10 +66,9 @@ export async function signup(prevState: any, formData: FormData) {
 
   const { email, password } = parsed.data;
   
-  // The redirect URL will take the user to the page where they complete their profile AFTER verification.
   const redirectURL = '/auth/callback';
 
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -77,16 +76,32 @@ export async function signup(prevState: any, formData: FormData) {
     }
   });
 
-  if (error) {
-    if (error.message.includes('User already registered')) {
+  if (signUpError) {
+    if (signUpError.message.includes('User already registered')) {
         return { status: 'error', message: 'A user with this email is already registered. Please try logging in.' };
     }
-    console.error('Signup error:', error);
-    return { status: 'error', message: `Could not authenticate user: ${error.message}` };
+    console.error('Signup error:', signUpError);
+    return { status: 'error', message: `Could not authenticate user: ${signUpError.message}` };
   }
   
+  // Handle case where user is already registered but not confirmed
   if (data.user && data.user.identities && data.user.identities.length === 0) {
-    return { status: 'error', message: 'A user with this email is already registered. Please try logging in.' };
+    return { status: 'error', message: 'A user with this email is already registered. Please check your email to verify your account or try logging in.' };
+  }
+
+  if (!data.user) {
+    return { status: 'error', message: 'Could not create user. Please try again.' };
+  }
+
+  // With public access, we can now insert the profile directly after signup
+  const { error: profileError } = await supabase
+    .from('profiles')
+    .insert({ id: data.user.id });
+  
+  if (profileError) {
+      console.error('Error creating profile after signup:', profileError);
+      // Even if profile creation fails, the user is signed up. They will be prompted to complete it on next login.
+      // This is a graceful failure.
   }
 
   return { status: 'success', message: 'Check your email to continue the sign up process' };
