@@ -23,14 +23,13 @@ import { ProductCard } from '../shared/product-card';
 
 function ShopListSkeleton() {
     return (
-        <div className="grid grid-cols-1 gap-4 px-4 sm:px-0">
-            {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="flex items-center space-x-4 p-4 bg-card rounded-2xl shadow-sm">
+        <div className="grid grid-cols-2 gap-4 px-4 sm:px-0">
+            {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center space-y-2 p-2 bg-card rounded-2xl shadow-sm">
                     <Skeleton className="h-20 w-20 rounded-xl" />
-                    <div className="space-y-2 flex-1">
-                        <Skeleton className="h-5 w-3/4" />
+                    <div className="space-y-2 w-full px-2">
+                        <Skeleton className="h-5 w-full" />
                         <Skeleton className="h-4 w-1/2" />
-                        <Skeleton className="h-4 w-1/4" />
                     </div>
                 </div>
             ))}
@@ -306,7 +305,7 @@ export function ConsumerDashboard() {
             )}
            </div>
         ) : sortedAndFilteredShops.length > 0 ? (
-          <div className="grid grid-cols-1 gap-4 px-4 sm:px-0">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 sm:px-0">
             {sortedAndFilteredShops.map((shop, index) => (
               <div key={shop.id} className="fade-in" style={{ animationDelay: `${index * 50}ms`}}>
                 <ShopCard shop={shop} user={user} />
