@@ -15,7 +15,6 @@ export async function middleware(request: NextRequest) {
   const authRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
 
   // 2. Protected routes that require a user to be logged in.
-  // Viewing any shop/product data now requires login.
   const protectedRoutes = [
     '/home', 
     '/shop', 
@@ -29,7 +28,7 @@ export async function middleware(request: NextRequest) {
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
   const isRoot = pathname === '/';
 
-  // Allow access to the root page (splash screen)
+  // Allow access to the root page (landing page)
   if (isRoot) {
     return response;
   }
