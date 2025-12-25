@@ -19,35 +19,38 @@ import {
 } from "@/components/ui/tooltip";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
-async function getShop(id: string): Promise<ShopWithDetails | null> {
+async function getShop(id: string): Promise<ShopWithDetails> {
   const supabase = createClient();
+  // Simplified query to ensure reliability
   const { data, error } = await supabase
     .from('shops')
-    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles:owner_id(phone, public_email), favorites(user_id)')
+    .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), favorites(user_id)')
     .eq('id', id)
-    .maybeSingle();
+    .single();
 
-  if (error) {
-    console.error('Error fetching shop:', error);
-    // Don't trigger notFound here, as a query error might be temporary.
-    // The check for !data below will handle the case where the shop truly doesn't exist.
-  }
-  
-  if (!data) {
+  if (error || !data) {
+    console.error('Error fetching shop or shop not found:', error);
     notFound();
   }
   
-  // Supabase types can be tricky. We manually cast here.
-  const shop: any = data;
+  // Fetch owner contact details in a separate, simple query
+  const { data: ownerProfile } = await supabase
+    .from('profiles')
+    .select('phone, public_email')
+    .eq('id', data.owner_id)
+    .single();
 
+  // Manually construct the final object. This is more robust.
+  const shop: any = data;
   return {
     ...shop,
     products: shop.products || [],
     reviews: shop.reviews || [],
-    profiles: shop.profiles || null,
+    profiles: ownerProfile || null, // Attach the separately fetched profile
     favorites: shop.favorites || [],
   };
 }
+
 
 function ProductsSection({ products }: { products: ShopWithDetails['products'] }) {
     if (products.length === 0) {
@@ -108,10 +111,8 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
   const supabase = createClient();
   const shop = await getShop(params.id);
 
-  if (!shop) {
-    // getShop now handles the notFound case, so this is a fallback.
-    notFound();
-  }
+  // The notFound() is now reliably handled inside getShop.
+  // No need for a fallback check here.
 
   const { data: { user } } = await supabase.auth.getUser();
 
