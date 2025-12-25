@@ -88,7 +88,7 @@ export default function DashboardLayout({
       <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background/80 backdrop-blur-sm px-4 md:px-6 z-50">
         <Link href="/dashboard" className="flex items-center gap-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
-                <span className="w-fancy-letter">W</span>indo<span className="m-fancy-letter">M</span>art
+                <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
             </h1>
         </Link>
         <div className="ml-auto">
