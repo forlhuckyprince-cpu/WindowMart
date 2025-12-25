@@ -88,17 +88,13 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: 'User was not created. Please try again.' };
   }
   
-  // This case handles when a user tries to sign up with an email that already exists but isn't confirmed yet.
-  // Supabase sends a new confirmation email. We don't need to create a profile since it should already exist.
   if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
-    // Let's ensure a profile exists for this user, just in case.
     const { error: profileError } = await supabase.from('profiles').upsert({ id: authData.user.id }, { onConflict: 'id' });
     if (profileError) console.error("Error ensuring profile exists on re-signup:", profileError);
 
     return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
   }
 
-  // Step 2: Immediately create the corresponding profile row.
   const { error: profileError } = await supabase
     .from('profiles')
     .insert({ id: authData.user.id, role: null, username: null });
@@ -204,7 +200,6 @@ export async function updateProfile(prevState: any, formData: FormData) {
     const { avatar, ...profileData } = parsed.data;
     const updatePayload: { [key: string]: any } = { ...profileData };
 
-    // Username uniqueness check
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
     if (currentProfile?.username !== profileData.username) {
         const { data: existingProfile } = await supabase

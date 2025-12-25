@@ -52,7 +52,6 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You do not have permission to add products to this shop.' };
     }
 
-    // Insert product text data first to get a product ID
     const { data: newProduct, error: productInsertError } = await supabase.from('products').insert({
         ...productData,
     }).select('id').single();
@@ -74,12 +73,11 @@ export async function addProduct(prevState: any, formData: FormData) {
                 .from('products')
                 .upload(filePath, buffer, {
                     contentType: image.type,
-                    upsert: true
+                    upsert: false
                 });
 
             if (uploadError) {
                 console.error('Product image upload failed:', uploadError);
-                // Attempt to clean up the created product record
                 await supabaseAdmin.from('products').delete().eq('id', newProduct.id);
                 return { status: 'error', message: `Image upload failed: ${uploadError.message}`};
             }
@@ -88,7 +86,6 @@ export async function addProduct(prevState: any, formData: FormData) {
             imageUrls.push(`${urlData.publicUrl}?t=${new Date().getTime()}`);
         }
 
-        // Now update the product with the image URLs
         const { error: imageUpdateError } = await supabase
             .from('products')
             .update({ image_urls: imageUrls })
