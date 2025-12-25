@@ -14,15 +14,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2, Map as MapIcon, Search, ShoppingBag, Store, Filter } from 'lucide-react';
+import { Loader2, Map as MapIcon, Search } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
 import { toast } from '@/hooks/use-toast';
-import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ProductCard } from '@/components/shared/product-card';
 import Link from 'next/link';
+import { RadioGroup, RadioGroupItem } from '../ui/radio-group';
 
 function ListSkeleton() {
     return (
@@ -187,18 +187,30 @@ export function ConsumerDashboard() {
         </div>
       <div className="mb-8 space-y-4">
         <div className="flex flex-wrap items-center gap-4">
-             <div className="flex items-center space-x-2">
-                <Store />
-                <Switch 
-                    id="search-type-switch"
-                    checked={searchType === 'products'}
-                    onCheckedChange={(checked) => setSearchType(checked ? 'products' : 'shops')}
-                />
-                <ShoppingBag />
-                <Label htmlFor="search-type-switch" className="ml-2 whitespace-nowrap">
-                    <span className="text-muted-foreground">Search </span> <span className="font-bold text-primary">{searchType}</span>
+             <RadioGroup 
+                defaultValue="shops" 
+                className="flex items-center space-x-1 bg-muted p-1 rounded-lg"
+                onValueChange={(value: 'shops' | 'products') => setSearchType(value)}
+                value={searchType}
+              >
+                <RadioGroupItem value="shops" id="shops" className="sr-only" />
+                <Label 
+                    htmlFor="shops" 
+                    className="px-3 py-1.5 text-sm rounded-md cursor-pointer data-[state=checked]:bg-background data-[state=checked]:shadow-sm data-[state=checked]:font-semibold data-[state=checked]:text-foreground"
+                    data-state={searchType === 'shops' ? 'checked' : 'unchecked'}
+                >
+                    Shops
                 </Label>
-            </div>
+                
+                <RadioGroupItem value="products" id="products" className="sr-only" />
+                <Label 
+                    htmlFor="products" 
+                    className="px-3 py-1.5 text-sm rounded-md cursor-pointer data-[state=checked]:bg-background data-[state=checked]:shadow-sm data-[state=checked]:font-semibold data-[state=checked]:text-foreground"
+                    data-state={searchType === 'products' ? 'checked' : 'unchecked'}
+                >
+                    Products
+                </Label>
+            </RadioGroup>
         
             <Select onValueChange={setSelectedCategory} defaultValue="all">
                 <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0">
