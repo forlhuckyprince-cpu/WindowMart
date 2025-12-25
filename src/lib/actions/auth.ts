@@ -97,6 +97,18 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: 'User was not created. Please try again.' };
   }
   
+  // Use the admin client to create the profile, bypassing any RLS policies
+  // that might be in place for the anonymous user.
+  const supabaseAdmin = createAdminClient();
+  const { error: profileError } = await supabaseAdmin
+    .from('profiles')
+    .insert({ id: data.user.id });
+
+  if (profileError) {
+    console.error('Database error saving new user:', profileError);
+    return { status: 'error', message: 'Account created, but failed to create user profile. Please contact support.' };
+  }
+  
   return { status: 'success', message: 'Check your email to continue the sign up process' };
 }
 
