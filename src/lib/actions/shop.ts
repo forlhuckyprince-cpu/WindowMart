@@ -27,7 +27,7 @@ export async function saveShop(prevState: any, formData: FormData) {
   
   const formValues: { [key: string]: any } = {};
   for (const [key, value] of formData.entries()) {
-      if (value instanceof File && value.size === 0) {
+      if (key === 'image' && value instanceof File && value.size === 0) {
       } else {
           formValues[key] = value;
       }
@@ -43,9 +43,7 @@ export async function saveShop(prevState: any, formData: FormData) {
   let imageUrl: string | undefined;
 
   if (image) {
-      const imageFormData = new FormData();
-      imageFormData.append('file', image);
-      const uploadResult = await uploadImage(imageFormData, 'shops');
+      const uploadResult = await uploadImage(image, 'shops');
       if (uploadResult.status === 'error') {
           return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
       }

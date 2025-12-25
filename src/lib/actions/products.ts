@@ -52,9 +52,7 @@ export async function addProduct(prevState: any, formData: FormData) {
     const imageUrls: string[] = [];
     if (images && images.length > 0) {
         for (const image of images) {
-            const imageFormData = new FormData();
-            imageFormData.append('file', image);
-            const uploadResult = await uploadImage(imageFormData, `products`);
+            const uploadResult = await uploadImage(image, `products`);
             if (uploadResult.status === 'success' && uploadResult.url) {
                 imageUrls.push(uploadResult.url);
             } else {

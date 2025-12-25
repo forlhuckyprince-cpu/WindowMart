@@ -7,7 +7,6 @@ import { redirect } from 'next/navigation';
 import { uploadImage } from './image';
 import { revalidatePath } from 'next/cache';
 import { signupSchema } from '@/lib/types';
-import { NextRequest } from 'next/server';
 import { createAdminClient } from '../supabase/admin';
 
 const loginSchema = z.object({
@@ -46,9 +45,9 @@ export async function signup(prevState: any, formData: FormData) {
   const supabase = createClient();
   
   const formValues: { [key: string]: any } = {};
-  for (const [key, value] of formData.entries()) {
-      if (value instanceof File && value.size === 0) {
-        // Don't include empty file inputs
+    for (const [key, value] of formData.entries()) {
+      if (key === 'avatar' && value instanceof File && value.size === 0) {
+        // Skip empty avatar file
       } else {
         formValues[key] = value;
       }
@@ -82,9 +81,7 @@ export async function signup(prevState: any, formData: FormData) {
   }
 
   if (avatar) {
-      const avatarFormData = new FormData();
-      avatarFormData.append('file', avatar);
-      const uploadResult = await uploadImage(avatarFormData, 'avatars');
+      const uploadResult = await uploadImage(avatar, 'avatars');
       if (uploadResult.status === 'error') {
           return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
       }
@@ -180,7 +177,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     
     const formValues: { [key: string]: any } = {};
     for (const [key, value] of formData.entries()) {
-        if (value instanceof File && value.size === 0) {
+        if (key === 'avatar' && value instanceof File && value.size === 0) {
         } else {
             formValues[key] = value;
         }
@@ -208,9 +205,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
 
     if (avatar) {
-        const avatarFormData = new FormData();
-        avatarFormData.append('file', avatar);
-        const uploadResult = await uploadImage(avatarFormData, `avatars/${user.id}`);
+        const uploadResult = await uploadImage(avatar, `avatars/${user.id}`);
         if (uploadResult.status === 'error') {
             return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
         }
@@ -231,44 +226,4 @@ export async function updateProfile(prevState: any, formData: FormData) {
     revalidatePath('/home');
 
     return { status: 'success', message: 'Profile updated successfully!' };
-}
-
-export async function updateAvatar(formData: FormData) {
-    const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-        return { status: 'error', message: 'You must be logged in.' };
-    }
-
-    const imageResult = await uploadImage(formData, `avatars/${user.id}`);
-
-    if (imageResult.status === 'error') {
-        return imageResult;
-    }
-
-    const { error } = await supabase
-        .from('profiles')
-        .update({ avatar_url: imageResult.url })
-        .eq('id', user.id);
-
-    if (error) {
-        console.error("Error updating avatar:", error);
-        return { status: 'error', message: 'Failed to update your avatar.' };
-    }
-    
-    revalidatePath('/home');
-    revalidatePath('/home/my-profile');
-
-    return { status: 'success', message: 'Avatar updated successfully!', url: imageResult.url };
-}
-
-export async function uploadAvatar(formData: FormData) {
-    const imageResult = await uploadImage(formData, 'avatars');
-
-    if (imageResult.status === 'error') {
-        return imageResult;
-    }
-    
-    return { status: 'success', message: 'Avatar ready.', url: imageResult.url };
 }
