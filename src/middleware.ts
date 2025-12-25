@@ -12,23 +12,27 @@ export async function middleware(request: NextRequest) {
   
   // --- Define Route Categories ---
   const authRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
-  const protectedRoutes = ['/home', '/shop', '/map'];
+  // Exact protected routes
+  const protectedRoutes = ['/home', '/shop', '/map', '/home/my-profile', '/home/my-shop', '/home/my-products', '/home/favorites', '/home/shops-map'];
   const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
-  const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
+  // Check if it's a protected route or a dynamic sub-route of one (e.g., /shop/123)
+  const isProtectedRoute = protectedRoutes.some(p => pathname.startsWith(p));
   const isRoot = pathname === '/';
 
   if (!session) {
     // If user is not logged in:
-    // Allow access to the root landing page.
-    if (isRoot) {
+    // Allow access ONLY to the root landing page and auth routes.
+    if (isRoot || isAuthRoute) {
       return response;
     }
-    // If they try to access a protected route, redirect them to login.
+    
+    // For any other route, redirect to login.
+    const redirectUrl = new URL('/login', request.url);
     if (isProtectedRoute) {
-        const redirectUrl = new URL('/login', request.url);
         redirectUrl.searchParams.set('next', pathname); // Remember where they wanted to go
-        return NextResponse.redirect(redirectUrl);
     }
+    return NextResponse.redirect(redirectUrl);
+
   } else {
     // If user is logged in:
     // Redirect them from auth routes to the main app dashboard.
@@ -46,7 +50,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Allow all other paths (e.g., public API routes, static assets)
+  // Allow all other paths by default if logic hasn't redirected yet.
   return response;
 }
 
