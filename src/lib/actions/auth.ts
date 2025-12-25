@@ -201,14 +201,15 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     const { avatar, ...profileData } = parsed.data;
-    let avatarUrl: string | undefined;
+    let updatePayload: any = { ...profileData };
+
 
     if (avatar) {
         const uploadResult = await uploadImage(avatar, 'avatars');
         if (uploadResult.status === 'error') {
             return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
         }
-        avatarUrl = uploadResult.url;
+        updatePayload.avatar_url = uploadResult.url;
     }
 
     const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
@@ -225,10 +226,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     const { error } = await supabase
         .from('profiles')
-        .update({ 
-            ...profileData,
-            ...(avatarUrl && { avatar_url: avatarUrl }),
-        })
+        .update(updatePayload)
         .eq('id', user.id);
 
     if (error) {
@@ -268,7 +266,3 @@ export async function updateAvatar(file: File) {
     revalidatePath('/home');
     return { status: 'success' as const, message: 'Avatar updated!' };
 }
-
-    
-
-    

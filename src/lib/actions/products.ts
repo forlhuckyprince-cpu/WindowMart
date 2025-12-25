@@ -51,14 +51,16 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You do not have permission to add products to this shop.' };
     }
 
-    const imageUrls: string[] = [];
+    let imageUrls: string[] = [];
     if (imageFiles && imageFiles.length > 0) {
-        for (const image of imageFiles) {
-            const uploadResult = await uploadImage(image, 'products');
-            if (uploadResult.status === 'success' && uploadResult.url) {
-                imageUrls.push(uploadResult.url);
+        const uploadPromises = imageFiles.map(image => uploadImage(image, 'products'));
+        const uploadResults = await Promise.all(uploadPromises);
+
+        for (const result of uploadResults) {
+            if (result.status === 'success' && result.url) {
+                imageUrls.push(result.url);
             } else {
-                return { status: 'error', message: `Image upload failed: ${uploadResult.message}`};
+                return { status: 'error', message: `Image upload failed: ${result.message}`};
             }
         }
     }

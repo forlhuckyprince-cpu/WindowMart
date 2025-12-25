@@ -19,7 +19,7 @@ export async function middleware(request: NextRequest) {
     // Any other public pages like /about, /contact, etc. would go here
   ];
   
-  const isPublicRoute = publicRoutes.includes(pathname);
+  const isPublicRoute = publicRoutes.some(path => pathname === path || (path !== '/' && pathname.startsWith(path)));
   
   // If user is logged in, check if their profile is complete.
   if (session) {
@@ -75,5 +75,3 @@ export const config = {
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };
-
-    

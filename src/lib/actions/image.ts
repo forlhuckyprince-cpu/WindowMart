@@ -17,11 +17,14 @@ export async function uploadImage(file: File, bucketName: BucketName) {
     return { status: 'error' as const, message: validation.error.errors[0].message };
   }
 
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { status: 'error' as const, message: 'User must be logged in to upload images.' };
+  }
+
   const fileExt = file.name.split('.').pop();
-  const fileName = `${Math.random()}-${Date.now()}.${fileExt}`;
-  
-  // The filePath is now just the filename, placing it in the root of the bucket.
-  const filePath = fileName;
+  // Construct a file path that includes the user's ID for organization and security.
+  const filePath = `${user.id}/${Date.now()}.${fileExt}`;
 
   const { error } = await supabase.storage
     .from(bucketName)
