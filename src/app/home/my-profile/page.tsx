@@ -5,6 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
 import { Profile } from '@/lib/types';
 import { MyProfileForm } from '@/components/home/my-profile-form';
+import { notFound } from 'next/navigation';
 
 async function getProfileData(userId: string): Promise<Profile | null> {
     const supabase = createClient();
@@ -12,9 +13,9 @@ async function getProfileData(userId: string): Promise<Profile | null> {
         .from('profiles')
         .select('*')
         .eq('id', userId)
-        .single();
+        .maybeSingle();
 
-    if (error && error.code !== 'PGRST116') { // Ignore "no rows found"
+    if (error) {
         console.error('Error fetching profile data:', error);
     }
 

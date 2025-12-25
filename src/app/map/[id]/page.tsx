@@ -12,11 +12,12 @@ async function getShop(id: string): Promise<Shop | null> {
     .from('shops')
     .select('*')
     .eq('id', id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    return null;
+  if (error) {
+    console.error(`Error fetching shop with id ${id}:`, error);
   }
+
   return data;
 }
 

@@ -24,10 +24,13 @@ async function getShop(id: string): Promise<ShopWithDetails | null> {
     .from('shops')
     .select('*, products(*), reviews(*, profiles(id, username, avatar_url)), profiles(*), favorites(user_id)')
     .eq('id', id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
+  if (error) {
     console.error('Error fetching shop:', error);
+  }
+  
+  if (!data) {
     return null;
   }
   
