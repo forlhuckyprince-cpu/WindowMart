@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { useActionState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Star, User as UserIcon } from 'lucide-react';
+import { Star, User as UserIcon, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,6 +30,7 @@ type ReviewsProps = {
 
 function ReviewForm({ shopId, onReviewSubmitted }: { shopId: string, onReviewSubmitted: () => void }) {
   const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
   const [state, dispatch] = useActionState(submitReview, { status: '', message: '' });
   const [hoveredRating, setHoveredRating] = useState(0);
 
@@ -51,11 +52,13 @@ function ReviewForm({ shopId, onReviewSubmitted }: { shopId: string, onReviewSub
   }, [state, toast, form, onReviewSubmitted]);
   
   const handleFormSubmit = (data: z.infer<typeof reviewSchema>) => {
-    const formData = new FormData();
-    formData.append('shop_id', shopId);
-    formData.append('rating', data.rating.toString());
-    formData.append('comment', data.comment || '');
-    dispatch(formData);
+    startTransition(() => {
+        const formData = new FormData();
+        formData.append('shop_id', shopId);
+        formData.append('rating', data.rating.toString());
+        formData.append('comment', data.comment || '');
+        dispatch(formData);
+    });
   }
 
   return (
@@ -111,7 +114,10 @@ function ReviewForm({ shopId, onReviewSubmitted }: { shopId: string, onReviewSub
                 </FormItem>
               )}
             />
-            <Button type="submit" disabled={form.formState.isSubmitting}>Submit Review</Button>
+            <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isPending ? 'Submitting...' : 'Submit Review'}
+            </Button>
           </form>
         </Form>
       </CardContent>
