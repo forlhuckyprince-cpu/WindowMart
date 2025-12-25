@@ -113,7 +113,7 @@ export function ConsumerDashboard() {
         const { data, error } = await query;
         
         if (error) {
-          if (error.message) console.error('Error fetching shops:', error);
+          console.error('Error fetching shops:', error);
           setShops([]);
         } else if (data) {
           const visibleShops = data as unknown as (Shop & { favorites: { user_id: string }[], profiles: { role: string } })[];
@@ -132,7 +132,7 @@ export function ConsumerDashboard() {
         const { data, error } = await query;
 
         if (error) {
-          if (error.message) console.error('Error fetching products:', error);
+          console.error('Error fetching products:', error);
           setProducts([]);
         } else if (data) {
           setProducts(data as unknown as ProductWithShop[]);

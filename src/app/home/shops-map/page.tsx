@@ -13,7 +13,7 @@ async function getAllShops(): Promise<Shop[] | null> {
   const userRole = profile?.role;
   const canSeeWholesale = userRole === 'retailer' || userRole === 'wholesaler';
 
-  let query = supabase.from('shops').select('*, profiles!inner(role)');
+  let query = supabase.from('shops').select('*, profiles!owner_id(role)');
 
   if (!canSeeWholesale) {
     query = query.eq('profiles.role', 'retailer');

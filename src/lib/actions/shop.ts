@@ -41,21 +41,19 @@ export async function saveShop(prevState: any, formData: FormData) {
   }
 
   const { image, ...shopDetails } = parsed.data;
-  let imageUrl: string | undefined;
+  
+  const shopData: any = {
+    ...shopDetails,
+    owner_id: user.id,
+  };
 
   if (image) {
       const uploadResult = await uploadImage(image, 'shops');
       if (uploadResult.status === 'error') {
           return { status: 'error', message: `Image upload failed: ${uploadResult.message}` };
       }
-      imageUrl = uploadResult.url;
+      shopData.image_url = uploadResult.url;
   }
-
-  const shopData = {
-    ...shopDetails,
-    owner_id: user.id,
-    ...(imageUrl && { image_url: imageUrl }),
-  };
   
   let error;
   let shopId = existingShopId;
