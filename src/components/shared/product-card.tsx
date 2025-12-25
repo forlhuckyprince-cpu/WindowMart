@@ -7,13 +7,14 @@ import { ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 
 export function ProductCard({ product }: { product: ProductWithShop }) {
+    const primaryImage = product.image_urls?.[0];
     return (
         <Card className="overflow-hidden group">
              <Link href={`/shop/${product.shop_id}`}>
                 <CardHeader className="p-0">
                     <div className="relative h-48 w-full bg-muted overflow-hidden">
-                        {product.image_url ? (
-                            <Image src={product.image_url} alt={product.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                        {primaryImage ? (
+                            <Image src={primaryImage} alt={product.name} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
                         ) : (
                         <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                                 <ShoppingBag className="w-10 h-10"/>

@@ -4,12 +4,9 @@
 import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 
-const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
-
 const imageSchema = z.object({
     file: z.instanceof(File)
-      .refine(file => file.size > 0, 'File is required.')
-      .refine(file => file.size <= MAX_FILE_SIZE, `File size must be less than 4MB.`),
+      .refine(file => file.size > 0, 'File is required.'),
 });
 
 export async function uploadImage(formData: FormData) {
@@ -45,9 +42,6 @@ export async function uploadImage(formData: FormData) {
     return { status: 'error', message: 'Failed to upload image to storage.' };
   }
 
-  // This is the definitive fix.
-  // Use the getPublicUrl method from the Supabase client library.
-  // This method correctly constructs the URL needed to access the file publicly.
   const { data: { publicUrl } } = supabase.storage.from(bucketName).getPublicUrl(filePath);
 
   return { status: 'success', message: 'Image uploaded.', url: publicUrl };

@@ -25,6 +25,10 @@ export type ProductWithShop = Product & {
     shops: Shop | null;
 }
 
+export type ShopWithProducts = Shop & {
+    products: Product[];
+}
+
 export const signupSchema = z.object({
   username: z.string().min(3).max(20),
   email: z.string().email(),

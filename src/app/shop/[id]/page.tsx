@@ -16,6 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 
 async function getShop(id: string): Promise<ShopWithDetails | null> {
   const supabase = createClient();
@@ -73,8 +74,24 @@ function ProductsSection({ products, isLoggedIn }: { products: ShopWithDetails['
                      <Card key={product.id} className="overflow-hidden">
                         <CardHeader className="p-0">
                             <div className="relative h-48 w-full bg-muted">
-                                {product.image_url ? (
-                                    <Image src={product.image_url} alt={product.name} fill className="object-cover" />
+                                {product.image_urls && product.image_urls.length > 0 ? (
+                                    <Carousel>
+                                        <CarouselContent>
+                                            {product.image_urls.map((url, index) => (
+                                                <CarouselItem key={index}>
+                                                    <div className="relative h-48 w-full">
+                                                        <Image src={url} alt={`${product.name} image ${index + 1}`} fill className="object-cover" />
+                                                    </div>
+                                                </CarouselItem>
+                                            ))}
+                                        </CarouselContent>
+                                        {product.image_urls.length > 1 && (
+                                            <>
+                                                <CarouselPrevious className="absolute left-2 top-1/2 -translate-y-1/2" />
+                                                <CarouselNext className="absolute right-2 top-1/2 -translate-y-1/2" />
+                                            </>
+                                        )}
+                                    </Carousel>
                                 ) : (
                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                                         <ShoppingBag className="w-10 h-10"/>

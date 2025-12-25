@@ -8,6 +8,7 @@ import { updateAvatar } from '@/lib/actions/auth';
 import { useToast } from '@/hooks/use-toast';
 import { User } from '@supabase/supabase-js';
 import { Profile } from '@/lib/types';
+import { useRouter } from 'next/navigation';
 
 interface UserAvatarProps {
   user: User;
@@ -17,6 +18,7 @@ interface UserAvatarProps {
 export function UserAvatar({ user, profile }: UserAvatarProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
+  const router = useRouter();
 
   const getInitials = (email: string) => {
     return email?.charAt(0).toUpperCase() || '?';
@@ -33,6 +35,8 @@ export function UserAvatar({ user, profile }: UserAvatarProps) {
       const result = await updateAvatar(formData);
       if (result?.status === 'success') {
         toast({ title: 'Success!', description: result.message });
+        // Force a router refresh to get the new image URL from the server
+        router.refresh();
       } else {
         toast({
           variant: 'destructive',
@@ -43,13 +47,12 @@ export function UserAvatar({ user, profile }: UserAvatarProps) {
     });
   };
   
-  // The user's metadata can become stale. The profile table is the source of truth.
-  const avatarUrl = profile?.avatar_url || user.user_metadata.avatar_url;
+  const avatarUrl = profile?.avatar_url;
 
   return (
     <div className="relative group">
       <Avatar className="h-10 w-10 border-2 border-primary">
-        <AvatarImage src={avatarUrl} alt="User avatar" />
+        <AvatarImage src={avatarUrl ?? undefined} key={avatarUrl} alt="User avatar" />
         <AvatarFallback className="bg-primary text-primary-foreground">
           {user.email ? getInitials(user.email) : <UserIcon />}
         </AvatarFallback>

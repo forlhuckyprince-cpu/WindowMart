@@ -52,7 +52,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
-          image_url: string | null
+          image_urls: string[] | null
           name: string
           price: number
           shop_id: string
@@ -62,7 +62,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          image_url?: string | null
+          image_urls?: string[] | null
           name: string
           price: number
           shop_id: string
@@ -72,7 +72,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
-          image_url?: string | null
+          image_urls?: string[] | null
           name?: string
           price?: number
           shop_id?: string

@@ -9,7 +9,7 @@ const productSchema = z.object({
   name: z.string().min(1, 'Product name is required.'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'Price must be a positive number.'),
-  image_url: z.string().optional(),
+  image_urls: z.array(z.string().url()).optional().default([]),
   shop_id: z.string(),
 });
 
@@ -21,7 +21,15 @@ export async function addProduct(prevState: any, formData: FormData) {
         return { status: 'error', message: 'You must be logged in.' };
     }
 
-    const parsed = productSchema.safeParse(Object.fromEntries(formData));
+    const rawData = {
+        name: formData.get('name'),
+        description: formData.get('description'),
+        price: formData.get('price'),
+        shop_id: formData.get('shop_id'),
+        image_urls: formData.getAll('image_urls'),
+    };
+    
+    const parsed = productSchema.safeParse(rawData);
 
     if (!parsed.success) {
         return { status: 'error', message: 'Invalid product data.', errors: parsed.error.flatten().fieldErrors };
