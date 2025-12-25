@@ -46,3 +46,5 @@ export const signupSchema = z.object({
     message: 'Phone number is required for sellers.',
     path: ['phone'],
 });
+
+    

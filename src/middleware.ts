@@ -34,7 +34,7 @@ export async function middleware(request: NextRequest) {
           return NextResponse.redirect(new URL('/signup/complete-profile', request.url));
       }
       
-      // If a logged-in user with a complete profile visits the root landing page, redirect them to their dashboard.
+      // If a logged-in user with a complete profile visits the root landing page, redirect them to their home page.
       if (profile?.role && pathname === '/') {
           return NextResponse.redirect(new URL('/home', request.url));
       }
@@ -75,3 +75,5 @@ export const config = {
     '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };
+
+    

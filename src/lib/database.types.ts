@@ -95,7 +95,7 @@ export type Database = {
           id: string
           phone: string | null
           public_email: string | null
-          role: Database["public"]["Enums"]["user_role"]
+          role: string | null
           updated_at: string | null
           username: string | null
         }
@@ -106,7 +106,7 @@ export type Database = {
           id: string
           phone?: string | null
           public_email?: string | null
-          role: Database["public"]["Enums"]["user_role"]
+          role?: string | null
           updated_at?: string | null
           username?: string | null
         }
@@ -117,7 +117,7 @@ export type Database = {
           id?: string
           phone?: string | null
           public_email?: string | null
-          role?: Database["public"]["Enums"]["user_role"]
+          role?: string | null
           updated_at?: string | null
           username?: string | null
         }
@@ -322,4 +322,6 @@ export type Enums<
   : PublicEnumNameOrOptions extends keyof Database["public"]["Enums"]
     ? Database["public"]["Enums"][PublicEnumNameOrOptions]
     : never
+    
+
     
