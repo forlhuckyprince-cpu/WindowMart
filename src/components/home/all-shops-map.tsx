@@ -10,6 +10,9 @@ import { Button } from '../ui/button';
 import Link from 'next/link';
 import { MapLayerMouseEvent } from 'maplibre-gl';
 import type { LayerProps } from 'react-map-gl';
+import { useLocation } from '@/hooks/use-location';
+import { toast } from '@/hooks/use-toast';
+import { Loader2, LocateFixed } from 'lucide-react';
 
 type AllShopsMapProps = {
   apiKey: string;
@@ -25,7 +28,7 @@ const clusterLayer: LayerProps = {
     'circle-color': [
       'step',
       ['get', 'point_count'],
-      'hsl(231, 48%, 48%)', // Replaced hsl(var(--primary))
+      'hsl(231, 48%, 48%)',
       10,
       '#f28cb1',
       20,
@@ -46,7 +49,7 @@ const clusterCountLayer: LayerProps = {
     'text-size': 12,
   },
   paint: {
-      'text-color': 'hsl(0, 0%, 98%)' // Replaced hsl(var(--primary-foreground))
+      'text-color': 'hsl(0, 0%, 98%)'
   }
 };
 
@@ -56,7 +59,7 @@ const unclusteredPointLayer: LayerProps = {
   source: 'shops',
   filter: ['!', ['has', 'point_count']],
   paint: {
-    'circle-color': 'hsl(231, 48%, 48%)', // Replaced hsl(var(--primary))
+    'circle-color': 'hsl(231, 48%, 48%)',
     'circle-radius': 8,
     'circle-stroke-width': 2,
     'circle-stroke-color': '#fff',
@@ -66,6 +69,7 @@ const unclusteredPointLayer: LayerProps = {
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
   const mapRef = useRef<MapRef>(null);
+  const { getLocation, loading: locationLoading } = useLocation();
 
   const geojsonShops: Feature<Point, Shop>[] = shops
     .filter(shop => shop.latitude && shop.longitude)
@@ -111,6 +115,26 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     }
   }
 
+  const handleZoomToUser = () => {
+    getLocation({
+      onSuccess: (position) => {
+        toast({ title: 'Location Found!', description: 'Zooming to your position.' });
+        mapRef.current?.easeTo({
+          center: [position.coords.longitude, position.coords.latitude],
+          zoom: 14,
+          duration: 1000,
+        });
+      },
+      onError: (error) => {
+        toast({
+          variant: 'destructive',
+          title: 'Location Error',
+          description: `Could not get your location: ${error.message}`,
+        });
+      },
+    });
+  };
+
   return (
     <div className="relative h-[calc(100vh_-_4rem)] w-full">
       <Map
@@ -153,6 +177,16 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             </Popup>
         )}
       </Map>
+      <div className="absolute top-4 right-4 z-10">
+        <Button onClick={handleZoomToUser} disabled={locationLoading} variant="secondary" size="icon">
+          {locationLoading ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
+          ) : (
+            <LocateFixed className="h-5 w-5" />
+          )}
+          <span className="sr-only">Zoom to my location</span>
+        </Button>
+      </div>
     </div>
   );
 }
