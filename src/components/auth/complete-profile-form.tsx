@@ -26,11 +26,13 @@ import {
 } from '@/components/ui/card';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { completeProfile } from '@/lib/actions/auth';
-import { Loader2, LocateFixed } from 'lucide-react';
+import { Loader2, LocateFixed, User, ShoppingBag, Building } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '../ui/input';
 import { LocationPicker } from '../shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
+import { cn } from '@/lib/utils';
+import { Separator } from '../ui/separator';
 
 const formSchema = z.object({
   username: z.string().min(3, "Username must be at least 3 characters.").max(20, "Username cannot be more than 20 characters."),
@@ -51,6 +53,12 @@ const formSchema = z.object({
     path: ['phone'],
 });
 
+const roles = [
+    { id: 'consumer', icon: User, title: 'Consumer', description: 'I want to discover and buy products.' },
+    { id: 'retailer', icon: ShoppingBag, title: 'Retailer', description: 'I want to sell products to customers.' },
+    { id: 'wholesaler', icon: Building, title: 'Wholesaler', description: 'I want to sell products in bulk to businesses.' },
+];
+
 export function CompleteProfileForm() {
   const [state, dispatch, isPending] = useActionState(completeProfile, { status: '', message: '' });
   const { toast } = useToast();
@@ -62,7 +70,7 @@ export function CompleteProfileForm() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       username: '',
-      role: 'consumer',
+      role: undefined,
       phone: '',
       public_email: '',
       default_latitude: undefined,
@@ -110,107 +118,106 @@ export function CompleteProfileForm() {
   }, [state, toast]);
 
   return (
-    <Card className="w-full max-w-lg shadow-2xl">
+    <Card className="w-full max-w-lg shadow-2xl backdrop-blur-sm bg-card/80 border-black/10">
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-bold tracking-tight">
           One Last Step!
         </CardTitle>
         <CardDescription>
-          To complete your profile, please tell us who you are.
+          Complete your profile to personalize your experience.
         </CardDescription>
       </CardHeader>
       <Form {...form}>
         <form action={dispatch}>
-          <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-4">
-                    <FormField
-                        control={form.control}
-                        name="username"
-                        render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Username</FormLabel>
-                            <FormControl>
-                            <Input placeholder="your_username" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                        </FormItem>
-                        )}
-                    />
-                    <FormField
+          <CardContent className="space-y-6">
+                <FormField
                     control={form.control}
-                    name="role"
+                    name="username"
                     render={({ field }) => (
-                        <FormItem className="space-y-3">
-                        <FormLabel>I am a...</FormLabel>
+                    <FormItem>
+                        <FormLabel>What should we call you?</FormLabel>
                         <FormControl>
-                            <RadioGroup
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                            className="flex flex-col space-y-1"
-                            name="role"
-                            >
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                <RadioGroupItem value="consumer" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                Consumer
-                                </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                <RadioGroupItem value="retailer" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                Retailer
-                                </FormLabel>
-                            </FormItem>
-                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                <FormControl>
-                                <RadioGroupItem value="wholesaler" />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                Wholesaler
-                                </FormLabel>
-                            </FormItem>
-                            </RadioGroup>
+                        <Input placeholder="Your username" {...field} />
                         </FormControl>
                         <FormMessage />
-                        </FormItem>
+                    </FormItem>
                     )}
-                    />
-                    {isSeller && (
-                        <>
-                            <FormField
-                                control={form.control}
-                                name="phone"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Phone Number</FormLabel>
-                                    <FormControl>
-                                    <Input placeholder="e.g., 024 123 4567" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="public_email"
-                                render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Public Contact Email (Optional)</FormLabel>
-                                    <FormControl>
-                                    <Input placeholder="contact@yourshop.com" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                                )}
-                            />
-                        </>
-                    )}
-                </div>
+                />
+                
+                <Separator />
+
+                <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                    <FormItem className="space-y-3">
+                    <FormLabel>How will you be using WindowMart?</FormLabel>
+                    <FormControl>
+                        <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="grid grid-cols-1 md:grid-cols-3 gap-4"
+                        name="role"
+                        >
+                        {roles.map((r) => (
+                           <FormItem key={r.id} className="flex-1">
+                                <FormControl>
+                                <RadioGroupItem value={r.id} className="sr-only" />
+                                </FormControl>
+                                <FormLabel
+                                    className={cn(
+                                        "flex flex-col items-center justify-center rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors",
+                                        field.value === r.id && "border-primary"
+                                    )}
+                                >
+                                    <r.icon className={cn("h-8 w-8 mb-2", field.value === r.id ? "text-primary" : "text-muted-foreground")} />
+                                    <span className="font-bold text-center">{r.title}</span>
+                                    <p className="text-xs text-center text-muted-foreground mt-1">{r.description}</p>
+                                </FormLabel>
+                            </FormItem>
+                        ))}
+                        </RadioGroup>
+                    </FormControl>
+                    <FormMessage className="text-center" />
+                    </FormItem>
+                )}
+                />
+
+                {isSeller && (
+                    <div className="space-y-4 pt-4 border-t">
+                        <h3 className="text-lg font-medium text-center">Seller Information</h3>
+                        <p className="text-sm text-muted-foreground text-center">This information will be displayed on your shop page.</p>
+                        <FormField
+                            control={form.control}
+                            name="phone"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Contact Phone Number</FormLabel>
+                                <FormControl>
+                                <Input placeholder="e.g., 024 123 4567" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                        <FormField
+                            control={form.control}
+                            name="public_email"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Public Contact Email (Optional)</FormLabel>
+                                <FormControl>
+                                <Input placeholder="contact@yourshop.com" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
+                    </div>
+                )}
+                
+                <Separator />
+
                 <div className="space-y-2">
                     <div className="flex justify-between items-center">
                         <div>
@@ -224,7 +231,7 @@ export function CompleteProfileForm() {
                             Use Current Location
                         </Button>
                     </div>
-                    <Card className="h-64 overflow-hidden">
+                    <Card className="h-64 overflow-hidden rounded-xl">
                         <LocationPicker 
                             apiKey={process.env.NEXT_PUBLIC_MAPTILER_API_KEY || ''}
                             center={location}
@@ -234,12 +241,11 @@ export function CompleteProfileForm() {
                     <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
                     <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
                 </div>
-              </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
             <Button type="submit" className="w-full" disabled={isPending}>
               {isPending && <Loader2 className="animate-spin" />}
-              {isPending ? 'Saving...' : 'Complete Profile'}
+              {isPending ? 'Saving...' : 'Complete Profile & Continue'}
             </Button>
           </CardFooter>
         </form>

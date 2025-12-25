@@ -21,7 +21,7 @@ export default function CompleteProfilePage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4">
+    <div className="flex min-h-screen w-full flex-col items-center justify-center p-4 premium-background">
        <div className="w-full max-w-lg">
         <CompleteProfileForm />
       </div>

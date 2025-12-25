@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/card';
 import { login, signup } from '@/lib/actions/auth';
 import { APP_NAME } from '@/lib/constants';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, Lock, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { CheckCircle } from 'lucide-react';
@@ -43,15 +43,16 @@ const signupFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
   password: z
     .string()
-    .min(6, { message: 'Password must be at least 6 characters.' }),
+    .min(8, { message: 'Password must be at least 8 characters.' }),
 });
 
 
 type AuthFormProps = {
   mode: 'login' | 'signup';
+  error?: string;
 };
 
-export function AuthForm({ mode }: AuthFormProps) {
+export function AuthForm({ mode, error }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
   const [state, dispatch, isPending] = useActionState(formAction, { status: '', message: '' });
   const [showPassword, setShowPassword] = useState(false);
@@ -79,9 +80,9 @@ export function AuthForm({ mode }: AuthFormProps) {
   
   if (state?.status === 'success' && mode === 'signup') {
     return (
-       <Card className="w-full max-w-md shadow-2xl">
+       <Card className="w-full max-w-md shadow-2xl backdrop-blur-sm bg-card/80">
           <CardHeader>
-            <CardTitle>Check your inbox!</CardTitle>
+            <CardTitle className="text-center">Check your inbox!</CardTitle>
           </CardHeader>
           <CardContent>
             <Alert variant="default" className="border-green-500 bg-green-50 text-green-800">
@@ -97,10 +98,13 @@ export function AuthForm({ mode }: AuthFormProps) {
   }
 
   return (
-    <Card className="w-full max-w-md shadow-2xl">
-      <CardHeader className="text-center">
-        <CardTitle className="text-2xl font-bold tracking-tight">
-          {mode === 'login' ? `Welcome to ${APP_NAME}` : 'Create an Account'}
+    <Card className="w-full max-w-md shadow-2xl backdrop-blur-sm bg-card/80 border-black/10">
+      <CardHeader className="text-center space-y-2">
+        <h1 className="text-2xl md:text-3xl font-headline font-bold text-foreground">
+            <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
+        </h1>
+        <CardTitle className="text-xl font-bold tracking-tight">
+          {mode === 'login' ? `Welcome Back` : 'Create an Account'}
         </CardTitle>
         <CardDescription>
           {mode === 'login'
@@ -112,15 +116,25 @@ export function AuthForm({ mode }: AuthFormProps) {
         <Form {...form}>
           <form action={dispatch}>
             <CardContent className="space-y-4">
+               {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Error</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
               <FormField
                 control={form.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input placeholder="you@example.com" {...field} />
-                    </FormControl>
+                    <div className="relative">
+                       <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                       <FormControl>
+                        <Input placeholder="you@example.com" {...field} className="pl-10" />
+                      </FormControl>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -132,22 +146,24 @@ export function AuthForm({ mode }: AuthFormProps) {
                   <FormItem>
                     <FormLabel>Password</FormLabel>
                     <div className="relative">
+                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                       <FormControl>
                         <Input 
                           type={showPassword ? 'text' : 'password'} 
-                          placeholder="••••••••" 
-                          {...field} 
+                          placeholder="••••••••••" 
+                          {...field}
+                          className="pl-10"
                         />
                       </FormControl>
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground"
+                        className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground"
                       >
                         {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                       </button>
                     </div>
-                    {mode === 'signup' && <FormMessage />}
+                    <FormMessage />
                   </FormItem>
                 )}
               />
@@ -164,11 +180,10 @@ export function AuthForm({ mode }: AuthFormProps) {
             </CardFooter>
           </form>
         </Form>
-        <div className="px-6 pb-6 flex flex-col gap-4">
-            <p className="text-center text-sm text-muted-foreground">
+        <div className="px-6 pb-6 text-center text-sm text-muted-foreground">
               {mode === 'login' ? (
                 <>
-                  Don't have an account?{' '}
+                  Don&apos;t have an account?{' '}
                   <Link href="/signup" className="font-semibold text-primary hover:underline">
                     Sign up
                   </Link>
@@ -181,7 +196,6 @@ export function AuthForm({ mode }: AuthFormProps) {
                   </Link>
                 </>
               )}
-            </p>
         </div>
     </Card>
   );
