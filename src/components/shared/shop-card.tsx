@@ -27,42 +27,15 @@ const priceLevelStyles = {
 
 export function ShopCard({ shop, user }: ShopCardProps) {
   const router = useRouter();
-  const [isPressed, setIsPressed] = useState(false);
-  let pressTimeout: NodeJS.Timeout;
 
-  const handlePointerDown = () => {
-    pressTimeout = setTimeout(() => {
-        setIsPressed(true);
-        // Can trigger haptic feedback here if desired
-        // window.navigator.vibrate?.(50);
-        // Here you would open the map preview modal. For now, we'll just log it.
-        console.log('Long press detected for shop:', shop.id);
-        // Prevent click from firing after long press
-        router.push(`/map/${shop.id}`);
-    }, 500); // 500ms for a long press
-  };
-
-  const handlePointerUp = () => {
-    clearTimeout(pressTimeout);
-    if (!isPressed) {
-      if (user && user.id === shop.owner_id) {
-          router.push('/home/my-shop');
-      } else {
-          router.push(`/shop/${shop.id}`);
-      }
-    }
-    setIsPressed(false);
+  const handleClick = () => {
+    router.push(`/shop/${shop.id}`);
   };
   
   return (
      <div
-      className={cn(
-        "bg-white rounded-2xl shadow-sm border border-transparent hover:shadow-lg transition-all duration-300 active:scale-[0.98] active:shadow-md",
-        isPressed ? 'scale-[0.98] shadow-md' : ''
-      )}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerLeave={handlePointerUp} // Cancel if pointer leaves
+      className="bg-white rounded-2xl shadow-sm border border-transparent hover:shadow-lg transition-all duration-300 active:scale-[0.98] active:shadow-md cursor-pointer"
+      onClick={handleClick}
     >
       <div className="flex items-center p-4 space-x-4">
         <div className="relative h-20 w-20 flex-shrink-0">
@@ -112,3 +85,4 @@ export function ShopCard({ shop, user }: ShopCardProps) {
     </div>
   );
 }
+
