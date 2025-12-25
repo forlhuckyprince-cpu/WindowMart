@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { ShopLocationActions } from '@/components/shared/shop-location-actions';
 
 async function getShop(id: string): Promise<ShopWithDetails> {
   const supabase = createClient();
@@ -168,9 +169,7 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
                                 'Location set on map.'
                                 : 'Location not set.'}
                         </p>
-                        <Button asChild size="sm" disabled={!shop.latitude} className="mt-2">
-                            <Link href={`/map/${shop.id}`}>View on Map</Link>
-                        </Button>
+                        <ShopLocationActions shop={shop} />
                     </div>
                     {(ownerProfile?.phone || ownerProfile?.public_email) && (
                         <div>
