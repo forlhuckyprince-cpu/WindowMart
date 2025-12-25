@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { Shop, Profile } from '@/lib/types';
-import { ShopCard } from './shop-card';
+import { ShopCard } from '@/components/shared/shop-card';
 import { Input } from '@/components/ui/input';
 import {
   Select,
