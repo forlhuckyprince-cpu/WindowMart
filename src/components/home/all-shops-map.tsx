@@ -56,16 +56,14 @@ const clusterCountLayer: LayerProps = {
   }
 };
 
+// This layer is no longer used for rendering, but the ID is needed for interactivity.
 const unclusteredPointLayer: LayerProps = {
   id: 'unclustered-point',
   type: 'circle',
   source: 'shops',
   filter: ['!', ['has', 'point_count']],
   paint: {
-    'circle-color': 'hsl(250, 60%, 55%)',
-    'circle-radius': 6,
-    'circle-stroke-width': 2,
-    'circle-stroke-color': '#fff',
+    'circle-opacity': 0, // Hide the default circle
   },
 };
 
@@ -229,6 +227,16 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
           <Layer {...unclusteredPointLayer} />
           <Layer {...unclusteredPointLabel} />
         </Source>
+        
+        {geojsonShops.map((feature) => (
+            <Marker
+                key={feature.properties.id}
+                longitude={feature.geometry.coordinates[0]}
+                latitude={feature.geometry.coordinates[1]}
+            >
+                <MapPin className="h-6 w-6 text-primary fill-primary/20" />
+            </Marker>
+        ))}
 
         {/* User Location Marker */}
         {userLocation && (
@@ -247,7 +255,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                 anchor="bottom"
                 onClose={() => setPopupInfo(null)}
                 closeOnClick={false}
-                offset={10}
+                offset={25}
                 className="shadow-lg"
             >
                 <div className="p-1">
