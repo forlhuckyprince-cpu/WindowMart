@@ -34,7 +34,6 @@ export async function saveShop(prevState: any, formData: FormData) {
     ...(imageFile && imageFile.size > 0 && { image: imageFile }),
   });
 
-
   if (!parsed.success) {
     return { status: 'error', message: 'Invalid form data. Please check your entries.' };
   }
@@ -46,7 +45,7 @@ export async function saveShop(prevState: any, formData: FormData) {
     owner_id: user.id,
   };
 
-  if (image) {
+  if (image && image.size > 0) {
       const fileExt = image.name.split('.').pop();
       const filePath = `${user.id}/shop-image.${fileExt}`;
 

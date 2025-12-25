@@ -203,7 +203,21 @@ export async function updateProfile(prevState: any, formData: FormData) {
     const { avatar, ...profileData } = parsed.data;
     let updatePayload: any = { ...profileData };
 
-     if (avatar) {
+    // Username uniqueness check
+    const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
+    if (currentProfile?.username !== profileData.username) {
+        const { data: existingProfile } = await supabase
+            .from('profiles')
+            .select('username')
+            .eq('username', profileData.username)
+            .not('id', 'eq', user.id)
+            .single();
+        if (existingProfile) {
+            return { status: 'error', message: 'This username is already taken.' };
+        }
+    }
+    
+    if (avatar && avatar.size > 0) {
         const fileExt = avatar.name.split('.').pop();
         const filePath = `${user.id}/avatar.${fileExt}`;
         const { error: uploadError } = await supabase.storage
@@ -222,19 +236,6 @@ export async function updateProfile(prevState: any, formData: FormData) {
         updatePayload.avatar_url = `${urlData.publicUrl}?t=${new Date().getTime()}`;
     }
 
-    const { data: currentProfile } = await supabase.from('profiles').select('username').eq('id', user.id).single();
-    if (currentProfile?.username !== profileData.username) {
-        const { data: existingProfile } = await supabase
-            .from('profiles')
-            .select('username')
-            .eq('username', profileData.username)
-            .not('id', 'eq', user.id)
-            .single();
-        if (existingProfile) {
-            return { status: 'error', message: 'This username is already taken.' };
-        }
-    }
-
     const { error } = await supabase
         .from('profiles')
         .update(updatePayload)
@@ -246,7 +247,7 @@ export async function updateProfile(prevState: any, formData: FormData) {
     }
     
     revalidatePath('/home/my-profile', 'layout');
-    revalidatePath('/home', 'layout'); // Revalidates layout to update avatar in header
+    revalidatePath('/home', 'layout');
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
