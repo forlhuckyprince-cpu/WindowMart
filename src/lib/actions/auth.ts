@@ -47,7 +47,7 @@ export async function signup(prevState: any, formData: FormData) {
 
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];
-      return { message: `${firstError.path.join('.')}: ${firstError.message}` };
+      return { status: 'error', message: `${firstError.path.join('.')}: ${firstError.message}` };
   }
 
   const { email, password, role, username, phone, public_email } = parsed.data;
@@ -60,7 +60,7 @@ export async function signup(prevState: any, formData: FormData) {
     .single();
 
   if (existingProfile) {
-    return { message: 'This username is already taken. Please choose another one.' };
+    return { status: 'error', message: 'This username is already taken. Please choose another one.' };
   }
 
   const { error: signUpError } = await supabase.auth.signUp({
@@ -79,12 +79,12 @@ export async function signup(prevState: any, formData: FormData) {
 
    if (signUpError) {
      if (signUpError.message.includes('already registered')) {
-        return { message: 'A user with this email address is already registered. Please try logging in.' };
+        return { status: 'error', message: 'A user with this email address is already registered. Please try logging in.' };
      }
-     return { message: signUpError.message };
+     return { status: 'error', message: signUpError.message };
   }
 
-  redirect('/login?message=Check your email to confirm your account and complete your profile.');
+  return { status: 'success', message: 'Check your email to confirm your account and complete your profile.' };
 }
 
 

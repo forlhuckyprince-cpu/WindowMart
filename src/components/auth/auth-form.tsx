@@ -31,6 +31,7 @@ import { signupSchema } from '@/lib/types';
 import { APP_NAME } from '@/lib/constants';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 const loginFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -46,22 +47,25 @@ type AuthFormProps = {
 
 export function AuthForm({ mode }: AuthFormProps) {
   const formAction = mode === 'login' ? login : signup;
-  const [state, dispatch] = useActionState(formAction, { message: '' });
+  const [state, dispatch] = useActionState(formAction, { status: '', message: '' });
   const [isPending, setIsPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const { toast } = useToast();
+  const router = useRouter();
 
   const formSchema = mode === 'login' ? loginFormSchema : signupSchema;
 
   useEffect(() => {
-    if (state?.message) {
+    if (state?.status === 'error') {
       toast({
         variant: 'destructive',
         title: 'Authentication Error',
         description: state.message,
       });
+    } else if (state?.status === 'success' && mode === 'signup') {
+        router.push(`/login?message=${encodeURIComponent(state.message)}`);
     }
-  }, [state, toast]);
+  }, [state, toast, router, mode]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
