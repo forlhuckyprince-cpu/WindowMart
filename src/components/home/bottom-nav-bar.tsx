@@ -1,14 +1,15 @@
+
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Map, Search, User as UserIcon } from 'lucide-react';
+import { Home, Map, Heart, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
   { href: '/home', icon: Home, label: 'Discover' },
   { href: '/home/shops-map', icon: Map, label: 'Map' },
-  { href: '/home/favorites', icon: Search, label: 'Favorites' },
+  { href: '/home/favorites', icon: Heart, label: 'Favorites' },
   { href: '/home/my-profile', icon: UserIcon, label: 'Profile' },
 ];
 
