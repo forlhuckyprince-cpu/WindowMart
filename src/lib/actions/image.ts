@@ -34,7 +34,7 @@ export async function uploadImage(formData: FormData) {
 
   const fileExt = file.name.split('.').pop();
   const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-  const filePath = `public/${fileName}`;
+  const filePath = fileName;
 
   // Use the admin client to bypass RLS for bucket uploads
   const supabaseAdmin = createAdminClient();
