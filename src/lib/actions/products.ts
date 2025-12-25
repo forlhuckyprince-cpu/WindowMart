@@ -48,6 +48,7 @@ export async function addProduct(prevState: any, formData: FormData) {
 
     revalidatePath('/home/my-products');
     revalidatePath(`/shop/${parsed.data.shop_id}`);
+    revalidatePath('/home');
     return { status: 'success', message: 'Product added successfully!' };
 }
 
@@ -84,5 +85,6 @@ export async function deleteProduct(productId: string) {
 
     revalidatePath('/home/my-products');
     revalidatePath(`/shop/${product.shop_id}`);
+    revalidatePath('/home');
     return { status: 'success', message: 'Product deleted.' };
 }

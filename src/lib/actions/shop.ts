@@ -36,20 +36,28 @@ export async function saveShop(prevState: any, formData: FormData) {
   };
   
   let error;
+  let shopId = existingShopId;
+
   if (existingShopId) {
     // Update existing shop
-    ({ error } = await supabase
+    const { data, error: updateError } = await supabase
         .from('shops')
         .update(shopData)
         .eq('id', existingShopId)
         .eq('owner_id', user.id)
-    );
+        .select('id')
+        .single();
+    error = updateError;
+    if(data) shopId = data.id;
   } else {
     // Create new shop
-    ({ error } = await supabase
+    const { data, error: insertError } = await supabase
         .from('shops')
         .insert(shopData)
-    );
+        .select('id')
+        .single();
+    error = insertError;
+    if(data) shopId = data.id;
   }
 
   if (error) {
@@ -59,6 +67,8 @@ export async function saveShop(prevState: any, formData: FormData) {
 
   revalidatePath('/home/my-shop');
   revalidatePath('/home');
-  revalidatePath('/shop/.*');
+  if (shopId) {
+    revalidatePath(`/shop/${shopId}`);
+  }
   return { status: 'success', message: 'Shop saved successfully!' };
 }
