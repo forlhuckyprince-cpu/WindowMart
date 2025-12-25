@@ -13,31 +13,37 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import type { Shop } from '@/lib/types';
+import { User } from '@supabase/supabase-js';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../ui/tooltip';
 
 type ShopCardProps = {
   shop: Shop & { distance: number };
   showDistance: boolean;
+  user: User | null;
 };
 
-export function ShopCard({ shop, showDistance }: ShopCardProps) {
+export function ShopCard({ shop, showDistance, user }: ShopCardProps) {
+  const isLocationAvailable = shop.latitude && shop.longitude;
   
   return (
     <Card className="overflow-hidden flex flex-col h-full shadow-md hover:shadow-xl transition-shadow duration-300">
       <CardHeader className="p-0">
-        <div className="relative h-48 w-full bg-muted">
-          {shop.image_url ? (
-             <Image
-                src={shop.image_url}
-                alt={shop.shop_name}
-                fill
-                className="object-cover"
-              />
-          ) : (
-            <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-              <ShoppingBag className="h-12 w-12" />
+        <Link href={`/shop/${shop.id}`}>
+            <div className="relative h-48 w-full bg-muted">
+            {shop.image_url ? (
+                <Image
+                    src={shop.image_url}
+                    alt={shop.shop_name}
+                    fill
+                    className="object-cover"
+                />
+            ) : (
+                <div className="h-full w-full flex items-center justify-center text-muted-foreground">
+                <ShoppingBag className="h-12 w-12" />
+                </div>
+            )}
             </div>
-          )}
-        </div>
+        </Link>
       </CardHeader>
       <CardContent className="p-4 flex-grow">
         <div className="flex justify-between items-start">
@@ -48,7 +54,7 @@ export function ShopCard({ shop, showDistance }: ShopCardProps) {
       </CardContent>
       <CardFooter className="p-4 bg-muted/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="flex-grow">
-        {showDistance && (
+        {showDistance && user && (
           <p className="text-sm font-medium text-primary">
             {shop.distance.toFixed(1)} km away
           </p>
@@ -57,14 +63,26 @@ export function ShopCard({ shop, showDistance }: ShopCardProps) {
         <div className="flex gap-2">
           <Button asChild variant="outline" size="sm">
             <Link href={`/shop/${shop.id}`}>
-              <ShoppingBag className="mr-2 h-4 w-4" /> Shop
+              <ShoppingBag className="mr-2 h-4 w-4" /> 
+              {user ? "View Products" : "View Shop"}
             </Link>
           </Button>
-          <Button asChild size="sm" disabled={!shop.latitude || !shop.longitude}>
-            <Link href={`/map/${shop.id}`}>
-              <Map className="mr-2 h-4 w-4" /> Map
-            </Link>
-          </Button>
+            <TooltipProvider>
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <Button asChild size="sm" disabled={!isLocationAvailable || !user}>
+                           <Link href={isLocationAvailable && user ? `/map/${shop.id}` : `/login?next=/shop/${shop.id}`}>
+                            <Map className="mr-2 h-4 w-4" /> Map
+                           </Link>
+                        </Button>
+                    </TooltipTrigger>
+                    {!user && isLocationAvailable && (
+                        <TooltipContent>
+                            <p>Log in to view map</p>
+                        </TooltipContent>
+                    )}
+                </Tooltip>
+            </TooltipProvider>
         </div>
       </CardFooter>
     </Card>

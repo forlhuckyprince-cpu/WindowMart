@@ -169,7 +169,7 @@ export function ConsumerDashboard() {
                     ))}
                 </SelectContent>
             </Select>
-            <Button onClick={sortShopsByDistance} disabled={locationLoading}>
+            <Button onClick={sortShopsByDistance} disabled={locationLoading || !user}>
                 {locationLoading && <Loader2 className="animate-spin" />}
                 Sort by Distance
             </Button>
@@ -181,7 +181,7 @@ export function ConsumerDashboard() {
       ) : filteredShops.length > 0 ? (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {filteredShops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} showDistance={hasLocation && isFinite(shop.distance)} />
+            <ShopCard key={shop.id} shop={shop} showDistance={hasLocation && isFinite(shop.distance)} user={user} />
           ))}
         </div>
       ) : (
