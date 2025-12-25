@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState, useMemo, useCallback } from 'react';
@@ -178,14 +179,14 @@ export function ConsumerDashboard() {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-primary/80" />
                 <Input 
                     placeholder={`Search for a ${searchType === 'shops' ? 'shop' : 'product'}...`} 
-                    className="pl-10 bg-background rounded-full" 
+                    className="pl-10 bg-background rounded-full placeholder:text-center" 
                     value={searchTerm}
                     onChange={e => setSearchTerm(e.target.value)}
                 />
             </div>
         </div>
       <div className="mb-8 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4">
              <div className="flex items-center space-x-2">
                 <Store />
                 <Switch 
@@ -195,12 +196,10 @@ export function ConsumerDashboard() {
                 />
                 <ShoppingBag />
                 <Label htmlFor="search-type-switch" className="ml-2 whitespace-nowrap">
-                    Search <span className="font-bold text-primary">{searchType}</span>
+                    <span className="text-muted-foreground">Search </span> <span className="font-bold text-primary">{searchType}</span>
                 </Label>
             </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        
             <Select onValueChange={setSelectedCategory} defaultValue="all">
                 <SelectTrigger className="w-full flex-1 sm:w-auto sm:flex-grow-0">
                     <SelectValue placeholder="All Categories" />
@@ -222,6 +221,7 @@ export function ConsumerDashboard() {
             <Button asChild variant="outline" size="icon" className="w-10">
                 <Link href="/home/shops-map">
                     <MapIcon className="h-4 w-4"/>
+                    <span className="sr-only">View all on map</span>
                 </Link>
             </Button>
         </div>
