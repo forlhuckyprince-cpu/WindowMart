@@ -123,11 +123,12 @@ export function ConsumerDashboard() {
                 description: 'Shops have been sorted by distance.',
             });
         },
-        onError: (error) => {
+        onError: (error, tryAgain) => {
             toast({
                 variant: 'destructive',
                 title: 'Location Error',
                 description: `Could not get your location: ${error.message}`,
+                action: <Button onClick={tryAgain}>Try Again</Button>
             });
         }
     })

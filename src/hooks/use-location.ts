@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback } from 'react';
 
 type LocationOptions = {
   onSuccess?: (position: GeolocationPosition) => void;
-  onError?: (error: GeolocationPositionError) => void;
+  onError?: (error: GeolocationPositionError, tryAgain: () => void) => void;
 };
 
 export function useLocation() {
@@ -14,24 +14,23 @@ export function useLocation() {
   const [error, setError] = useState<GeolocationPositionError | null>(null);
 
   const getLocation = useCallback((options?: LocationOptions) => {
-    setLoading(true);
-    setError(null);
-
+    const geoError: GeolocationPositionError = {
+      code: 0,
+      message: 'Geolocation is not supported by your browser.',
+      PERMISSION_DENIED: 1,
+      POSITION_UNAVAILABLE: 2,
+      TIMEOUT: 3,
+    };
+    
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      const geoError: GeolocationPositionError = {
-        code: 0,
-        message: 'Geolocation is not supported by your browser.',
-        PERMISSION_DENIED: 1,
-        POSITION_UNAVAILABLE: 2,
-        TIMEOUT: 3,
-      };
-      
       console.error(geoError.message);
       setError(geoError);
-      setLoading(false);
-      options?.onError?.(geoError);
+      options?.onError?.(geoError, () => getLocation(options));
       return;
     }
+    
+    setLoading(true);
+    setError(null);
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -43,7 +42,7 @@ export function useLocation() {
         setError(geoError);
         setLoading(false);
         console.error("Geolocation error:", geoError);
-        options?.onError?.(geoError);
+        options?.onError?.(geoError, () => getLocation(options));
       },
       {
         enableHighAccuracy: true,

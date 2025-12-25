@@ -211,6 +211,7 @@ export function ConsumerDashboard() {
     <div className="min-h-screen">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-sm border-b">
         <div className="container mx-auto p-4 flex flex-col gap-4">
+            <h1 className="text-2xl font-bold tracking-tight">Discover</h1>
             <div className="flex items-center gap-2">
                 <div className="relative flex-grow">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
@@ -227,16 +228,15 @@ export function ConsumerDashboard() {
                         <X className="h-5 w-5" />
                     </Button>
                 ) : (
-                    <Button onClick={handleProductSearch} disabled={isSearchingProducts} className="hidden sm:flex">
+                    <Button onClick={handleProductSearch} disabled={isSearchingProducts}>
                         {isSearchingProducts ? <Loader2 className="animate-spin"/> : <Search />}
-                        <span className="ml-2 hidden md:inline">Search</span>
                     </Button>
                 )}
             </div>
             {!hasSearched && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2">
                     <Select onValueChange={setSortBy} defaultValue={sortBy}>
-                        <SelectTrigger className="w-auto flex-1 sm:flex-none sm:w-[150px] bg-white shadow-sm">
+                        <SelectTrigger className="w-auto flex-none sm:w-[150px] bg-white shadow-sm">
                             <SelectValue placeholder="Sort by" />
                         </SelectTrigger>
                         <SelectContent>
@@ -246,7 +246,7 @@ export function ConsumerDashboard() {
                     </Select>
 
                     <Select onValueChange={setSelectedCategory} defaultValue={selectedCategory}>
-                        <SelectTrigger className="w-auto flex-1 sm:flex-none sm:w-[180px] bg-white shadow-sm">
+                        <SelectTrigger className="w-auto flex-none sm:w-[180px] bg-white shadow-sm">
                             <SelectValue placeholder="All Categories" />
                         </SelectTrigger>
                         <SelectContent>
@@ -257,13 +257,6 @@ export function ConsumerDashboard() {
                         ))}
                         </SelectContent>
                     </Select>
-                    
-                    <Button asChild variant="outline" size="icon" className="bg-white shadow-sm">
-                    <Link href="/home/shops-map">
-                        <MapIcon />
-                        <span className="sr-only">Map View</span>
-                    </Link>
-                </Button>
                 </div>
             )}
         </div>

@@ -4,7 +4,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { useActionState, useEffect, useState, useRef, useTransition } from 'react';
+import { useActionState, useEffect, useState, useTransition } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -17,11 +17,11 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { updateProfile, updateAvatar } from '@/lib/actions/auth';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { updateProfile, updateAvatar, logout } from '@/lib/actions/auth';
 import { Profile } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed, Upload, User as UserIcon, KeyRound } from 'lucide-react';
+import { Loader2, LocateFixed, Upload, User as UserIcon, Building, LogOut } from 'lucide-react';
 import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -29,6 +29,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Label } from '../ui/label';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { useRouter } from 'next/navigation';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const profileSchema = z.object({
   username: z.string().min(3, 'Username must be at least 3 characters long').max(20, 'Username must be 20 characters or less.'),
@@ -104,24 +116,26 @@ function AvatarForm({ profile }: { profile: Profile }) {
                 </AvatarFallback>
             </Avatar>
             
-            <Button type="button" variant="outline" asChild>
-                <label htmlFor="avatar-upload" className="cursor-pointer">
-                    Choose Image
-                    <Input
-                        id="avatar-upload"
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={handleFileChange}
-                        disabled={isUploading}
-                    />
-                </label>
-            </Button>
-        
-            <Button type="button" onClick={handleUpload} disabled={isUploading || !selectedFile}>
-                {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
-                Upload Picture
-            </Button>
+            <div className="flex flex-col gap-2">
+                 <Button type="button" variant="outline" asChild>
+                    <label htmlFor="avatar-upload" className="cursor-pointer">
+                        Choose Image
+                        <Input
+                            id="avatar-upload"
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={handleFileChange}
+                            disabled={isUploading}
+                        />
+                    </label>
+                </Button>
+            
+                <Button type="button" onClick={handleUpload} disabled={isUploading || !selectedFile}>
+                    {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
+                    Upload Picture
+                </Button>
+            </div>
         </div>
     </div>
   )
@@ -137,10 +151,12 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
   const { toast } = useToast();
   const { getLocation, loading: locationLoading } = useLocation();
 
+  const isSeller = profile.role === 'retailer' || profile.role === 'wholesaler';
+
   const initialCenter =
     profile?.default_latitude && profile?.default_longitude
       ? { lat: profile.default_latitude, lng: profile.default_longitude }
-      : { lat: 37.7749, lng: -122.4194 }; // Default to SF
+      : { lat: 5.6037, lng: -0.1870 }; // Default to Accra
   
   const [location, setLocation] = useState(initialCenter);
 
@@ -180,118 +196,120 @@ export function MyProfileForm({ profile, apiKey }: MyProfileFormProps) {
             handleLocationChange(position.coords.latitude, position.coords.longitude);
             toast({ title: 'Location Updated', description: 'Your default location has been set to your current position.'});
         },
-        onError: (error) => {
+        onError: (error, tryAgain) => {
             toast({
                 variant: 'destructive',
                 title: 'Location Error',
                 description: `Could not get your location: ${error.message}`,
+                action: <Button onClick={tryAgain}>Try Again</Button>
             });
         }
     })
   }
   
   return (
-    <Card>
-      <CardHeader>
-          <CardTitle>My Profile & Settings</CardTitle>
+    <>
+    <Card className="mb-6">
+       <CardHeader>
+          <CardTitle>My Profile</CardTitle>
           <CardDescription>
-              Update your public profile and account settings.
+              Update your public profile information.
           </CardDescription>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="profile" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="profile">Profile</TabsTrigger>
-                <TabsTrigger value="security">Security</TabsTrigger>
-            </TabsList>
+        <div className="space-y-8">
+            <div className="space-y-2">
+                <Label>Profile Picture</Label>
+                <AvatarForm profile={profile} />
+            </div>
             
-            <TabsContent value="profile" className="mt-6">
-                <div className="space-y-8">
-                    <div className="space-y-2">
-                        <Label>Profile Picture</Label>
-                        <AvatarForm profile={profile} />
-                    </div>
-                    
-                    <Form {...form}>
-                        <form action={dispatch} className="space-y-8">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                               <div className="space-y-6 md:col-span-1">
-                                    <FormField
-                                        control={form.control}
-                                        name="username"
-                                        render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Username</FormLabel>
-                                            <FormControl>
-                                            <Input placeholder="your_username" {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                        )}
-                                    />
-                                </div>
+            <Form {...form}>
+                <form action={dispatch} className="space-y-8">
+                    <div className="space-y-6">
+                        <FormField
+                            control={form.control}
+                            name="username"
+                            render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Username</FormLabel>
+                                <FormControl>
+                                <Input placeholder="your_username" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                            )}
+                        />
 
-                                <div className="space-y-2 md:col-span-2">
-                                     <div className="flex justify-between items-center">
-                                        <div>
-                                            <FormLabel>My Default Location</FormLabel>
-                                            <FormDescription>
-                                                Set a default location for distance-based searches.
-                                            </FormDescription>
-                                        </div>
-                                        <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
-                                            {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
-                                            Use Current Location
-                                        </Button>
-                                     </div>
-                                     <Card className="h-64 overflow-hidden">
-                                        <LocationPicker 
-                                            apiKey={apiKey}
-                                            center={location}
-                                            onLocationChange={handleLocationChange}
-                                        />
-                                     </Card>
-                                     <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
-                                     <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
+                        <div className="space-y-2">
+                             <div className="flex justify-between items-center">
+                                <div>
+                                    <FormLabel>My Default Location</FormLabel>
+                                    <FormDescription>
+                                        Set a default location for distance-based searches.
+                                    </FormDescription>
                                 </div>
-                            </div>
-                             <Button type="submit" disabled={isPending}>
-                                {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
-                            </Button>
-                        </form>
-                    </Form>
-                </div>
-            </TabsContent>
-
-            <TabsContent value="security" className="mt-6">
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Account Security</CardTitle>
-                        <CardDescription>Manage your password and account settings.</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        <div className="flex items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
-                                <Label className="text-base">Password</Label>
-                                <div className="text-sm text-muted-foreground">
-                                    To change your password, you will be redirected to a secure page.
-                                </div>
-                            </div>
-                            <Button asChild>
-                                <Link href="/login">
-                                    <KeyRound className="mr-2 h-4 w-4"/> Change Password
-                                </Link>
-                            </Button>
+                                <Button type="button" variant="outline" size="sm" onClick={handleGetCurrentLocation} disabled={locationLoading}>
+                                    {locationLoading ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+                                    Use Current Location
+                                </Button>
+                             </div>
+                             <Card className="h-64 overflow-hidden">
+                                <LocationPicker 
+                                    apiKey={apiKey}
+                                    center={location}
+                                    onLocationChange={handleLocationChange}
+                                />
+                             </Card>
+                             <FormField control={form.control} name="default_latitude" render={({ field }) => <input type="hidden" {...field} />} />
+                             <FormField control={form.control} name="default_longitude" render={({ field }) => <input type="hidden" {...field} />} />
                         </div>
-                    </CardContent>
-                </Card>
-            </TabsContent>
-        </Tabs>
+                    </div>
+                     <Button type="submit" disabled={isPending}>
+                        {isPending ? <Loader2 className="animate-spin" /> : 'Save Changes'}
+                    </Button>
+                </form>
+            </Form>
+        </div>
       </CardContent>
     </Card>
+
+    <Card>
+        <CardHeader>
+            <CardTitle>Account Actions</CardTitle>
+            <CardDescription>Manage your account and shop.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+             {isSeller && (
+                <Button asChild variant="outline">
+                    <Link href="/home/my-shop">
+                        <Building className="mr-2 h-4 w-4" />
+                        <span>Manage My Shop</span>
+                    </Link>
+                </Button>
+             )}
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive">
+                    <LogOut className="mr-2 h-4 w-4" /> Log Out
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure you want to log out?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    You can always log back in at any time.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <form action={logout}>
+                     <AlertDialogAction type="submit">Continue</AlertDialogAction>
+                  </form>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+        </CardContent>
+    </Card>
+    </>
   );
 }
-
-// Added useRouter import
-import { useRouter } from 'next/navigation';
-

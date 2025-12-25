@@ -5,7 +5,6 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
 import { Profile } from '@/lib/types';
 import { MyProfileForm } from '@/components/home/my-profile-form';
-import { notFound } from 'next/navigation';
 
 async function getProfileData(userId: string): Promise<Profile | null> {
     const supabase = createClient();

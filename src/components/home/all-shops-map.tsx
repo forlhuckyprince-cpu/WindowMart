@@ -125,18 +125,19 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
           duration: 1000,
         });
       },
-      onError: (error) => {
+      onError: (error, tryAgain) => {
         toast({
           variant: 'destructive',
           title: 'Location Error',
           description: `Could not get your location: ${error.message}`,
+          action: <Button onClick={tryAgain}>Try Again</Button>
         });
       },
     });
   };
 
   return (
-    <div className="relative h-[calc(100vh_-_4rem)] w-full">
+    <div className="relative h-screen w-full">
       <Map
         ref={mapRef}
         initialViewState={{

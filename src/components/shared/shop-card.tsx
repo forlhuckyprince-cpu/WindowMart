@@ -2,7 +2,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { MapPin, ShoppingBag, CheckCircle, XCircle } from 'lucide-react';
 import {
   Card
@@ -12,7 +11,6 @@ import type { ShopWithPrice } from '@/lib/types';
 import { User } from '@supabase/supabase-js';
 import { cn } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 
 type ShopCardProps = {
   shop: ShopWithPrice;
@@ -85,4 +83,3 @@ export function ShopCard({ shop, user }: ShopCardProps) {
     </div>
   );
 }
-
