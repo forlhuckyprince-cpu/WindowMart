@@ -231,7 +231,7 @@ export function ConsumerDashboard() {
       <header className="p-4 space-y-4 sticky top-0 bg-background/80 backdrop-blur-sm z-10">
         <div className="flex justify-between items-center">
             <div>
-                 <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground mb-1">
+                 <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground mb-4">
                     <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
                 </h1>
                 <h2 className="text-2xl font-bold">Hello, {profile?.username || 'Guest'}!</h2>
@@ -351,3 +351,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
