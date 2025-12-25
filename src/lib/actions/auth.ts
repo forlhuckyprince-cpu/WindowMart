@@ -118,11 +118,9 @@ const completeProfileSchema = z.object({
 export async function completeProfile(prevState: any, formData: FormData) {
     const supabase = createClient();
     
-    // The user has just verified their email, so they are now logged in.
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
-        // This should not happen if middleware is correct, but as a safeguard.
         return { status: 'error', message: 'User not found. Please try logging in again.' };
     }
 
@@ -140,7 +138,6 @@ export async function completeProfile(prevState: any, formData: FormData) {
         return { status: 'error', message: 'This username is already taken. Please choose another one.' };
     }
     
-    // The `handle_new_user` trigger already created a profile row, so we just update it.
     const { error } = await supabase
         .from('profiles')
         .update({ username, role, phone, public_email })
