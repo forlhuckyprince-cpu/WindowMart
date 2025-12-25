@@ -5,8 +5,12 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { createClient } from '@/lib/supabase/server';
 import { z } from 'zod';
 
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // 4MB
+
 const imageSchema = z.object({
-    file: z.instanceof(File).refine(file => file.size > 0, 'File is required.'),
+    file: z.instanceof(File)
+      .refine(file => file.size > 0, 'File is required.')
+      .refine(file => file.size <= MAX_FILE_SIZE, `File size must be less than 4MB.`),
 });
 
 export async function uploadImage(formData: FormData) {
@@ -18,6 +22,12 @@ export async function uploadImage(formData: FormData) {
   }
   
   const file = formData.get('file') as File;
+  const validation = imageSchema.safeParse({ file });
+
+  if (!validation.success) {
+    return { status: 'error', message: validation.error.errors[0].message };
+  }
+  
   if (!file) {
     return { status: 'error', message: 'No file provided.' };
   }
