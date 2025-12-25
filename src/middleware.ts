@@ -10,26 +10,30 @@ export async function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   
-  // Define public routes that don't require authentication
-  const publicRoutes = ['/', '/login', '/signup', '/auth/callback', '/signup/complete-profile'];
+  // Define all routes that are accessible to unauthenticated users
+  const publicRoutes = [
+    '/', // The root landing page
+    '/login',
+    '/signup',
+    '/signup/complete-profile',
+    '/auth/callback',
+    // Any other public pages like /about, /contact, etc. would go here
+  ];
 
-  const isPublicRoute = publicRoutes.some(route => {
-    if (route.endsWith('*')) {
-      return pathname.startsWith(route.slice(0, -1));
-    }
-    return pathname === route;
-  });
+  const isPublicRoute = publicRoutes.includes(pathname);
 
-  // If the user is on a public route, no action is needed
+  // If a logged-in user visits the root landing page, redirect them to their dashboard.
+  if (session && pathname === '/') {
+      return NextResponse.redirect(new URL('/home', request.url));
+  }
+
+  // If the route is public, allow access for everyone.
   if (isPublicRoute) {
-    // But if a logged-in user tries to visit the root landing page, redirect them to their dashboard
-    if (session && pathname === '/') {
-        return NextResponse.redirect(new URL('/home', request.url));
-    }
     return response;
   }
 
-  // If the user is not logged in and trying to access a protected route
+  // If the user is not logged in and trying to access a non-public (protected) route,
+  // redirect them to the login page.
   if (!session) {
     const redirectUrl = new URL('/login', request.url);
     redirectUrl.searchParams.set('next', pathname); // Remember where they wanted to go
@@ -41,7 +45,6 @@ export async function middleware(request: NextRequest) {
     const newPath = pathname.replace('/dashboard', '/home');
     return NextResponse.redirect(new URL(newPath, request.url));
   }
-
 
   // If all checks pass, allow the request to proceed
   return response;
