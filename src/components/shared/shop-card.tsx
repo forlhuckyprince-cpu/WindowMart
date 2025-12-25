@@ -45,7 +45,11 @@ export function ShopCard({ shop, user }: ShopCardProps) {
   const handlePointerUp = () => {
     clearTimeout(pressTimeout);
     if (!isPressed) {
-      router.push(`/shop/${shop.id}`);
+      if (user && user.id === shop.owner_id) {
+          router.push('/home/my-shop');
+      } else {
+          router.push(`/shop/${shop.id}`);
+      }
     }
     setIsPressed(false);
   };
