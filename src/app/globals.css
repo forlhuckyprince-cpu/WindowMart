@@ -10,19 +10,19 @@
     --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-    --primary: 231 48% 48%;
+    --primary: 250 60% 55%;
     --primary-foreground: 0 0% 98%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+    --accent: 250 60% 96%; /* Lighter primary */
+    --accent-foreground: 250 60% 40%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
+    --ring: 250 60% 55%;
     --radius: 0.5rem;
 
     --chart-1: 12 76% 61%;
@@ -74,8 +74,8 @@
   .premium-background {
     @apply bg-white;
     background-image: 
-        radial-gradient(circle at top left, hsla(231, 48%, 48%, 0.03), transparent 30%),
-        radial-gradient(circle at bottom right, hsla(231, 48%, 48%, 0.03), transparent 30%),
+        radial-gradient(circle at top left, hsla(250, 60%, 55%, 0.03), transparent 30%),
+        radial-gradient(circle at bottom right, hsla(250, 60%, 55%, 0.03), transparent 30%),
         linear-gradient(to bottom, hsl(0 0% 99%), hsl(0 0% 97%), hsl(0 0% 99%));
     position: relative;
     z-index: 0;
@@ -88,7 +88,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><g fill-opacity="0.02" fill="%233F51B5"><circle fill="%233F51B5" cx="400" cy="400" r="400"/><circle fill="%234A5CC9" cx="400" cy="400" r="300"/><circle fill="%235567D6" cx="400" cy="400" r="200"/><circle fill="%236072E3" cx="400" cy="400" r="100"/></g></svg>');
+      background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><g fill-opacity="0.02" fill="%236750A4"><circle fill="%236750A4" cx="400" cy="400" r="400"/><circle fill="%23715AAC" cx="400" cy="400" r="300"/><circle fill="%237C65B4" cx="400" cy="400" r="200"/><circle fill="%238770BD" cx="400" cy="400" r="100"/></g></svg>');
       background-size: cover;
       opacity: 0.4;
       z-index: -1;

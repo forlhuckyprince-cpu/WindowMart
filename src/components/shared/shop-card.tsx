@@ -2,7 +2,7 @@
 'use client';
 
 import Image from 'next/image';
-import { MapPin, ShoppingBag, CheckCircle, XCircle } from 'lucide-react';
+import { MapPin, ShoppingBag } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { ShopWithPrice } from '@/lib/types';
 import { User } from '@supabase/supabase-js';
@@ -29,7 +29,7 @@ export function ShopCard({ shop, user }: ShopCardProps) {
   
   return (
      <div
-      className="bg-card rounded-2xl shadow-sm border border-border/50 hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 active:scale-[0.98] active:shadow-sm cursor-pointer flex flex-col"
+      className="bg-card rounded-2xl shadow-sm border border-transparent hover:border-primary/50 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 active:scale-[0.98] active:shadow-sm cursor-pointer flex flex-col"
       onClick={handleClick}
     >
       <div className="relative h-24 w-full">

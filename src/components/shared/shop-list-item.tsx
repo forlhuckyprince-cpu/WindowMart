@@ -1,0 +1,68 @@
+'use client';
+
+import Image from 'next/image';
+import { MapPin, Send, ShoppingBag } from 'lucide-react';
+import type { ShopWithPrice, Product } from '@/lib/types';
+import { User } from '@supabase/supabase-js';
+import { cn } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
+import { Button } from '../ui/button';
+
+type ShopListItemProps = {
+  shop: ShopWithPrice & { products: Product[] };
+  user: User | null;
+};
+
+export function ShopListItem({ shop, user }: ShopListItemProps) {
+  const router = useRouter();
+
+  const handleCardClick = () => {
+    router.push(`/shop/${shop.id}`);
+  };
+  
+  const handleDirectionsClick = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click event
+    const url = `https://www.google.com/maps/dir/?api=1&destination=${shop.latitude},${shop.longitude}`;
+    window.open(url, '_blank');
+  }
+
+  return (
+    <div
+      className="bg-card rounded-2xl shadow-sm border border-border/30 p-4 flex items-center gap-4 transition-all duration-200 active:scale-[0.98]"
+      onClick={handleCardClick}
+    >
+      <div className="relative h-16 w-16 flex-shrink-0">
+        {shop.image_url ? (
+          <Image
+            src={shop.image_url}
+            alt={shop.shop_name}
+            fill
+            className="object-cover rounded-xl bg-muted"
+          />
+        ) : (
+          <div className="h-full w-full flex items-center justify-center bg-accent rounded-xl text-primary">
+            <ShoppingBag className="h-8 w-8" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <h3 className="font-bold truncate leading-tight">{shop.shop_name}</h3>
+        <p className="text-sm text-primary font-medium">{shop.category}</p>
+        <p className="text-xs text-muted-foreground mt-1">
+          {shop.products.length} products
+        </p>
+      </div>
+
+      <Button 
+        variant="ghost" 
+        size="icon" 
+        className="h-12 w-12 rounded-full bg-primary/10 text-primary hover:bg-primary/20 flex-shrink-0"
+        onClick={handleDirectionsClick}
+        aria-label="Get directions"
+      >
+        <Send className="h-5 w-5" />
+      </Button>
+    </div>
+  );
+}

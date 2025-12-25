@@ -5,34 +5,39 @@ import { useEffect, useState, useMemo, useCallback } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile, Product } from '@/lib/types';
-import { ShopCard } from '@/components/shared/shop-card';
-import { Loader2, SlidersHorizontal, ArrowDownUp, DollarSign, Search, X } from 'lucide-react';
+import { ShopListItem } from '@/components/shared/shop-list-item';
+import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
 import { toast } from '@/hooks/use-toast';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Input } from '../ui/input';
 import { ProductCard } from '../shared/product-card';
+import { cn } from '@/lib/utils';
+import Link from 'next/link';
 
-function ShopListSkeleton() {
+function DashboardSkeleton() {
     return (
-        <div className="grid grid-cols-2 gap-4 px-4 sm:px-0">
-            {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="flex flex-col items-center space-y-2 p-2 bg-card rounded-2xl shadow-sm">
-                    <Skeleton className="h-20 w-20 rounded-xl" />
-                    <div className="space-y-2 w-full px-2">
-                        <Skeleton className="h-5 w-full" />
-                        <Skeleton className="h-4 w-1/2" />
-                    </div>
+        <div className="p-4 space-y-6">
+            <div className="space-y-2">
+                <Skeleton className="h-8 w-40" />
+                <Skeleton className="h-5 w-52" />
+            </div>
+            <Skeleton className="h-12 w-full rounded-full" />
+            <div className="space-y-2">
+                <Skeleton className="h-6 w-32" />
+                 <div className="flex gap-4">
+                    <Skeleton className="h-20 w-20 rounded-full" />
+                    <Skeleton className="h-20 w-20 rounded-full" />
+                    <Skeleton className="h-20 w-20 rounded-full" />
                 </div>
-            ))}
+            </div>
+            <div className="space-y-4">
+                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-24 w-full rounded-xl" />
+                <Skeleton className="h-24 w-full rounded-xl" />
+                <Skeleton className="h-24 w-full rounded-xl" />
+            </div>
         </div>
     );
 }
@@ -65,17 +70,19 @@ const calculatePriceLevel = (avgPrice: number, globalMin: number, globalMax: num
     return 'Expensive';
 }
 
-type ShopWithProductsAndFavorites = (ShopWithPrice['shops'] & { products: Product[], favorites: {user_id: string}[] });
+const categories = [
+    { name: 'Groceries', icon: ShoppingCart, value: 'Groceries'},
+    { name: 'Electronics', icon: Smartphone, value: 'Electronics'},
+    { name: 'Fashion', icon: Shirt, value: 'Apparel'},
+]
 
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const { getLocation, loading: locationLoading } = useLocation();
+  const { location, getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<ShopWithPrice[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [sortBy, setSortBy] = useState('distance');
-  const [hasLocation, setHasLocation] = useState(false);
   
   const [productSearchTerm, setProductSearchTerm] = useState('');
   const [productResults, setProductResults] = useState<ProductWithShop[]>([]);
@@ -91,9 +98,14 @@ export function ConsumerDashboard() {
         if (user) {
             const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
             setProfile(profileData);
-            if (profileData?.default_latitude && profileData?.default_longitude) {
-                setHasLocation(true);
+            
+            // Auto-fetch location if not available in profile
+            if (!profileData?.default_latitude || !profileData?.default_longitude) {
+                getLocation();
             }
+        } else {
+            // Non-logged-in users can still see shops, try to get location
+            getLocation();
         }
     }
     
@@ -104,9 +116,6 @@ export function ConsumerDashboard() {
         if (session?.user) {
              supabase.from('profiles').select('*').eq('id', session.user.id).single().then(({ data }) => {
                 setProfile(data);
-                if (data?.default_latitude && data?.default_longitude) {
-                    setHasLocation(true);
-                }
              });
         } else {
             setProfile(null);
@@ -117,7 +126,6 @@ export function ConsumerDashboard() {
   }, []);
 
   const fetchData = useCallback(async () => {
-      if (!profile) return;
       setLoading(true);
       
       const { data, error } = await supabase
@@ -138,14 +146,17 @@ export function ConsumerDashboard() {
 
         const minPrice = Math.min(...allAvgPrices);
         const maxPrice = Math.max(...allAvgPrices);
+
+        const currentLat = profile?.default_latitude ?? location?.coords.latitude;
+        const currentLng = profile?.default_longitude ?? location?.coords.longitude;
         
         const shopsWithDetails: ShopWithPrice[] = shopsWithProducts.map(shop => {
             const avgPrice = (!shop.products || shop.products.length === 0) ? 0 : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
 
             return {
                 ...shop,
-                distance: (profile.default_latitude && profile.default_longitude && shop.latitude && shop.longitude)
-                    ? getDistance(profile.default_latitude, profile.default_longitude, shop.latitude, shop.longitude)
+                distance: (currentLat && currentLng && shop.latitude && shop.longitude)
+                    ? getDistance(currentLat, currentLng, shop.latitude, shop.longitude)
                     : Infinity,
                 average_price: avgPrice,
                 price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
@@ -160,21 +171,20 @@ export function ConsumerDashboard() {
       }
 
       setLoading(false);
-  }, [profile, supabase]);
+  }, [profile, location, supabase]);
 
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  const handleProductSearch = async () => {
+  const handleProductSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!productSearchTerm.trim()) {
-        setProductResults([]);
-        setHasSearched(false);
         return;
     }
-    setIsSearchingProducts(true);
     setHasSearched(true);
+    setIsSearchingProducts(true);
     const { data, error } = await supabase
         .from('products')
         .select('*, shops(*)')
@@ -189,140 +199,123 @@ export function ConsumerDashboard() {
     }
     setIsSearchingProducts(false);
   };
-  
-  const clearSearch = () => {
-    setProductSearchTerm('');
-    setProductResults([]);
-    setHasSearched(false);
-  }
 
-  const sortedAndFilteredShops = useMemo(() => {
-    let sorted = [...shops];
-    if (sortBy === 'distance') {
-      sorted.sort((a, b) => a.distance - b.distance);
-    } else if (sortBy === 'price') {
-      sorted.sort((a, b) => {
-        if (a.average_price <= 0) return 1;
-        if (b.average_price <= 0) return -1;
-        return a.average_price - b.average_price;
-      });
-    }
-
+  const filteredShops = useMemo(() => {
+    let sorted = [...shops].sort((a, b) => a.distance - b.distance);
     if (selectedCategory === 'all') {
       return sorted;
     }
     return sorted.filter(shop => shop.category === selectedCategory);
-  }, [shops, sortBy, selectedCategory]);
+  }, [shops, selectedCategory]);
 
-  const categories = useMemo(() => {
-    const cats = new Set(shops.map((shop) => shop.category).filter(Boolean));
-    return ['all', ...Array.from(cats)] as string[];
+  const displayedCategories = useMemo(() => {
+    const availableCats = new Set(shops.map((shop) => shop.category).filter(Boolean));
+    return categories.filter(c => availableCats.has(c.value));
   }, [shops]);
   
-  if (!profile) {
-      return <ShopListSkeleton />;
+  if (loading && !profile) {
+      return <DashboardSkeleton />;
   }
 
-  return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-sm border-b">
-        <div className="container mx-auto p-4 flex flex-col gap-4">
-             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground self-start">
-                <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
-            </h1>
-            <div className="flex items-center gap-2">
-                <div className="relative flex-grow">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"/>
-                    <Input 
-                        placeholder="Search for products..."
-                        className="pl-9 bg-card rounded-full shadow-sm"
-                        value={productSearchTerm}
-                        onChange={(e) => setProductSearchTerm(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleProductSearch()}
-                    />
-                </div>
-                {hasSearched ? (
-                    <Button variant="ghost" size="icon" className="rounded-full" onClick={clearSearch}>
-                        <X className="h-5 w-5" />
-                    </Button>
-                ) : (
-                    <Button onClick={handleProductSearch} size="icon" className="rounded-full" disabled={isSearchingProducts}>
-                        {isSearchingProducts ? <Loader2 className="animate-spin"/> : <Search />}
-                    </Button>
-                )}
-            </div>
-            {!hasSearched && (
-                <div className="flex items-center gap-2 overflow-x-auto pb-2 -mb-2">
-                    <Select onValueChange={setSortBy} defaultValue={sortBy}>
-                        <SelectTrigger className="w-auto flex-none sm:w-[150px] bg-card rounded-full shadow-sm">
-                             <SlidersHorizontal className="h-4 w-4 mr-2 text-muted-foreground" />
-                            <SelectValue placeholder="Sort by" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="distance"><ArrowDownUp className="mr-2 h-4 w-4 inline-block" /> Distance</SelectItem>
-                            <SelectItem value="price"><DollarSign className="mr-2 h-4 w-4 inline-block" /> Price</SelectItem>
-                        </SelectContent>
-                    </Select>
+  const locationText = profile?.default_latitude ? 'Default location set' : location ? 'Using current location' : 'Location unavailable';
 
-                    <Select onValueChange={setSelectedCategory} defaultValue={selectedCategory}>
-                        <SelectTrigger className="w-auto flex-none sm:w-[180px] bg-card rounded-full shadow-sm">
-                            <SelectValue placeholder="All Categories" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {categories.map(category => (
-                            <SelectItem key={category} value={category} className="capitalize">
-                                {category === 'all' ? 'All Categories' : category}
-                            </SelectItem>
-                        ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            )}
+  return (
+    <div className="min-h-screen pb-24">
+      <header className="p-4 space-y-4">
+        <div>
+            <h1 className="text-2xl font-bold">Hello, {profile?.username || 'Guest'}!</h1>
+            <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <MapPin className="h-4 w-4 text-primary" />
+                {locationLoading ? 'Finding location...' : locationText}
+            </p>
         </div>
+        <form onSubmit={handleProductSearch}>
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
+                <Input 
+                    placeholder="Search products or vendors..."
+                    className="pl-10 bg-card rounded-xl h-12 shadow-sm border-2 border-transparent focus-visible:border-primary focus-visible:ring-0"
+                    value={productSearchTerm}
+                    onChange={(e) => setProductSearchTerm(e.target.value)}
+                />
+            </div>
+        </form>
       </header>
 
-      <main className="container mx-auto py-4">
-        {isSearchingProducts || (loading && !hasSearched) ? (
-          <ShopListSkeleton />
-        ) : hasSearched ? (
-           <div>
-            <h2 className="text-xl font-bold px-4 mb-4">Found {productResults.length} result(s) for "{productSearchTerm}"</h2>
-             {productResults.length > 0 ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 sm:px-0">
-                    {productResults.map((product, index) => (
-                    <div key={product.id} className="fade-in" style={{ animationDelay: `${index * 50}ms`}}>
-                        <ProductCard product={product} />
+      <main className="space-y-8">
+        {!hasSearched ? (
+            <>
+                {/* Categories Section */}
+                <section className="px-4">
+                    <h2 className="text-lg font-bold mb-3">Categories</h2>
+                    <div className="flex gap-4">
+                        {displayedCategories.map(cat => (
+                            <div key={cat.value} className="flex flex-col items-center gap-2" onClick={() => setSelectedCategory(cat.value)}>
+                                <button className={cn(
+                                    "h-16 w-16 rounded-2xl flex items-center justify-center transition-colors",
+                                    selectedCategory === cat.value ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'
+                                )}>
+                                    <cat.icon className="h-7 w-7" />
+                                </button>
+                                <span className="text-xs font-medium text-muted-foreground">{cat.name}</span>
+                            </div>
+                        ))}
                     </div>
-                    ))}
-                </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg mt-16">
-                    <h3 className="mt-4 text-xl font-semibold">No Products Found</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                    Try a different search term.
-                    </p>
-                </div>
-            )}
-           </div>
-        ) : sortedAndFilteredShops.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 sm:px-0">
-            {sortedAndFilteredShops.map((shop, index) => (
-              <div key={shop.id} className="fade-in" style={{ animationDelay: `${index * 50}ms`}}>
-                <ShopCard shop={shop} user={user} />
-              </div>
-            ))}
-          </div>
+                </section>
+                
+                {/* Nearby Vendors Section */}
+                <section>
+                    <div className="flex justify-between items-center px-4 mb-3">
+                        <h2 className="text-lg font-bold">Nearby Vendors</h2>
+                        <Button asChild variant="link" className="text-primary">
+                            <Link href="/home/shops-map">View Map</Link>
+                        </Button>
+                    </div>
+                    {loading ? (
+                         <div className="px-4 space-y-3">
+                            <Skeleton className="h-24 w-full rounded-xl" />
+                            <Skeleton className="h-24 w-full rounded-xl" />
+                         </div>
+                    ) : filteredShops.length > 0 ? (
+                        <div className="px-4 space-y-3">
+                            {filteredShops.slice(0, 5).map(shop => (
+                                <ShopListItem key={shop.id} shop={shop} user={user} />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="px-4 text-center text-muted-foreground py-8">
+                            <p>No shops found for this category.</p>
+                        </div>
+                    )}
+                </section>
+            </>
         ) : (
-          <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg mt-16">
-            <h3 className="mt-4 text-xl font-semibold">No Shops Found</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try adjusting your filters or check back later.
-            </p>
-          </div>
+            <section>
+                <h2 className="text-xl font-bold px-4 mb-4">Found {productResults.length} result(s) for "{productSearchTerm}"</h2>
+                 {isSearchingProducts ? (
+                    <div className="grid grid-cols-2 gap-4 px-4 sm:px-0">
+                        <Skeleton className="h-48 w-full" />
+                        <Skeleton className="h-48 w-full" />
+                    </div>
+                 ) : productResults.length > 0 ? (
+                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4">
+                        {productResults.map((product, index) => (
+                        <div key={product.id} className="fade-in" style={{ animationDelay: `${index * 50}ms`}}>
+                            <ProductCard product={product} />
+                        </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg mt-16">
+                        <h3 className="mt-4 text-xl font-semibold">No Products Found</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                        Try a different search term.
+                        </p>
+                    </div>
+                )}
+            </section>
         )}
       </main>
     </div>
   );
 }
-
-    
