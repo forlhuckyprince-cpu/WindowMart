@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -49,9 +50,15 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
       <div className="flex-1 min-w-0">
         <h3 className="font-bold truncate leading-tight">{shop.shop_name}</h3>
         <p className="text-sm text-primary font-medium">{shop.category}</p>
-        <p className="text-xs text-muted-foreground mt-1">
-          {shop.products.length} products
-        </p>
+        <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
+            <span>{shop.products.length} products</span>
+            {isFinite(shop.distance) && (
+                <>
+                    <span className="text-muted-foreground/50">•</span>
+                    <span>{shop.distance.toFixed(1)} km away</span>
+                </>
+            )}
+        </div>
       </div>
 
       <Button 
