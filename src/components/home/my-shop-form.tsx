@@ -27,20 +27,16 @@ import { LocationPicker } from '@/components/shared/location-picker';
 import { useLocation } from '@/hooks/use-location';
 import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
+import { useRouter } from 'next/navigation';
 
-const shopDetailsSchema = z.object({
-  shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
-  description: z.string().optional(),
-  category: z.string().optional(),
-  latitude: z.coerce.number().optional(),
-  longitude: z.coerce.number().optional(),
-});
 
 function ShopImageForm({ shop }: { shop: Shop }) {
   const { toast } = useToast();
   const [imagePreview, setImagePreview] = useState<string | null>(shop.image_url);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isUploading, startUploading] = useTransition();
+  const form = useForm();
+  const router = useRouter();
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -87,6 +83,9 @@ function ShopImageForm({ shop }: { shop: Shop }) {
         if (result.status === 'success') {
             toast({ title: 'Success!', description: result.message as string });
             setSelectedFile(null);
+            // Manually refresh the router to show the new image if needed,
+            // as revalidatePath won't trigger a client-side refresh on its own.
+            router.refresh();
         } else {
             toast({ variant: 'destructive', title: 'Error', description: result.message as string });
         }
@@ -94,40 +93,52 @@ function ShopImageForm({ shop }: { shop: Shop }) {
   };
 
   return (
-    <div className="space-y-4">
-      <FormItem>
-        <FormLabel>Shop Image</FormLabel>
-        <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
-          {imagePreview ? (
-            <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
-          ) : (
-            <div className="text-muted-foreground text-sm">No image</div>
-          )}
+    <Form {...form}>
+      <form className="space-y-4">
+        <FormItem>
+          <FormLabel>Shop Image</FormLabel>
+          <div className="mt-2 aspect-video w-full relative bg-muted rounded-lg flex items-center justify-center">
+            {imagePreview ? (
+              <Image src={imagePreview} alt="Shop preview" fill className="object-cover rounded-lg" />
+            ) : (
+              <div className="text-muted-foreground text-sm">No image</div>
+            )}
+          </div>
+        </FormItem>
+        <div className="flex items-center gap-4">
+          <Button type="button" variant="outline" asChild>
+            <label htmlFor="shop-image-upload" className="cursor-pointer">
+              <Upload className="mr-2 h-4 w-4" />
+              Choose Image
+              <Input
+                id="shop-image-upload"
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={handleFileChange}
+                disabled={isUploading}
+              />
+            </label>
+          </Button>
+          <Button type="button" onClick={handleUpload} disabled={isUploading || !selectedFile}>
+            {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
+            Upload Image
+          </Button>
         </div>
-      </FormItem>
-      <div className="flex items-center gap-4">
-        <Button type="button" variant="outline" asChild>
-          <label htmlFor="shop-image-upload" className="cursor-pointer">
-            <Upload className="mr-2 h-4 w-4" />
-            Choose Image
-            <Input
-              id="shop-image-upload"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={handleFileChange}
-              disabled={isUploading}
-            />
-          </label>
-        </Button>
-        <Button type="button" onClick={handleUpload} disabled={isUploading || !selectedFile}>
-          {isUploading ? <Loader2 className="animate-spin" /> : <Upload />}
-          Upload Image
-        </Button>
-      </div>
-    </div>
+      </form>
+    </Form>
   );
 }
+
+
+const shopDetailsSchema = z.object({
+  shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  latitude: z.coerce.number().optional(),
+  longitude: z.coerce.number().optional(),
+});
+
 
 type MyShopFormProps = {
   shop: Shop | null;
@@ -210,6 +221,7 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
             <div className="space-y-6">
                 <Form {...form}>
                     <form action={dispatch} className="space-y-6">
+                      <CardContent className="p-0 space-y-6">
                         {shop?.id && <input type="hidden" name="shop_id" value={shop.id} />}
                          <FormField
                             control={form.control}
@@ -280,11 +292,12 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
                              <FormField control={form.control} name="latitude" render={({ field }) => <input type="hidden" {...field} />} />
                              <FormField control={form.control} name="longitude" render={({ field }) => <input type="hidden" {...field} />} />
                         </div>
-                        <div className="pt-4">
-                            <Button type="submit" disabled={isPending || !form.formState.isDirty}>
-                                {isPending ? <Loader2 className="animate-spin" /> : shop ? 'Save Details' : 'Create Shop'}
-                            </Button>
-                        </div>
+                      </CardContent>
+                      <CardFooter className="p-0">
+                          <Button type="submit" disabled={isPending || !form.formState.isDirty}>
+                              {isPending ? <Loader2 className="animate-spin" /> : shop ? 'Save Details' : 'Create Shop'}
+                          </Button>
+                      </CardFooter>
                     </form>
                 </Form>
             </div>
