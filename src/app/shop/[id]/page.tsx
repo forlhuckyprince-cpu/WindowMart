@@ -43,20 +43,7 @@ async function getShop(id: string): Promise<ShopWithDetails | null> {
   };
 }
 
-function ProductsSection({ products, isLoggedIn }: { products: ShopWithDetails['products'], isLoggedIn: boolean }) {
-    if (!isLoggedIn) {
-        return (
-            <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm">
-                <LogIn className="w-12 h-12 text-muted-foreground mb-4" />
-                <h3 className="mt-4 text-xl font-semibold">Log In to See Products</h3>
-                <p className="mt-1 text-sm text-muted-foreground">Create an account or sign in to view this shop's full product catalog.</p>
-                <Button asChild className="mt-4">
-                    <Link href="/login">Log In / Sign Up</Link>
-                </Button>
-            </div>
-        )
-    }
-
+function ProductsSection({ products }: { products: ShopWithDetails['products'] }) {
     if (products.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center text-center p-8 rounded-lg border border-dashed shadow-sm">
@@ -169,25 +156,12 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
                         <h4 className="font-semibold">Location</h4>
                         <p className="text-muted-foreground text-sm">
                             {shop.latitude && shop.longitude ? 
-                                (user ? 'Location set on map.' : 'Log in to view location.') 
+                                'Location set on map.'
                                 : 'Location not set.'}
                         </p>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="inline-block mt-2">
-                                <Button asChild size="sm" disabled={!user || !shop.latitude}>
-                                    <Link href={user ? `/map/${shop.id}` : `/login?next=/shop/${shop.id}`}>View on Map</Link>
-                                </Button>
-                              </div>
-                            </TooltipTrigger>
-                            {!user && shop.latitude && (
-                               <TooltipContent>
-                                <p>Log in to view map</p>
-                              </TooltipContent>
-                            )}
-                          </Tooltip>
-                        </TooltipProvider>
+                        <Button asChild size="sm" disabled={!shop.latitude} className="mt-2">
+                            <Link href={`/map/${shop.id}`}>View on Map</Link>
+                        </Button>
                     </div>
                     {(ownerProfile?.phone || ownerProfile?.public_email) && (
                         <div>
@@ -215,7 +189,7 @@ export default async function ShopPage({ params }: { params: { id: string } }) {
             <div className="space-y-8">
                 <div>
                     <h2 className="text-2xl font-bold tracking-tight mb-4 flex items-center gap-2"><ShoppingBag className="h-6 w-6 text-primary"/> Products</h2>
-                    <ProductsSection products={shop.products} isLoggedIn={!!user} />
+                    <ProductsSection products={shop.products} />
                 </div>
                 <div>
                     <Reviews shop={shop} user={user} />

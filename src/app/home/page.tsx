@@ -2,6 +2,8 @@
 import { Suspense } from 'react';
 import { ConsumerDashboard } from '@/components/home/consumer-dashboard';
 import { Skeleton } from '@/components/ui/skeleton';
+import { createClient } from '@/lib/supabase/server';
+import { LandingPage } from '@/components/shared/landing-page';
 
 function DashboardSkeleton() {
   return (
@@ -17,6 +19,15 @@ function DashboardSkeleton() {
 }
 
 export default async function HomePage() {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    // This case should not be hit if middleware is configured correctly,
+    // but as a fallback, show the landing page.
+    return <LandingPage />;
+  }
+
   return (
     <Suspense fallback={<DashboardSkeleton />}>
       <ConsumerDashboard />

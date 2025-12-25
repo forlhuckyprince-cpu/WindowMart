@@ -59,7 +59,7 @@ export function ShopCard({ shop, showDistance, user }: ShopCardProps) {
       </CardContent>
       <CardFooter className="p-4 bg-muted/50 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div className="flex-grow">
-        {showDistance && user && isFinite(shop.distance) && (
+        {showDistance && isFinite(shop.distance) && (
           <p className="text-sm font-medium text-primary">
             {shop.distance.toFixed(1)} km away
           </p>
@@ -69,25 +69,14 @@ export function ShopCard({ shop, showDistance, user }: ShopCardProps) {
           <Button asChild variant="outline" size="sm">
             <Link href={`/shop/${shop.id}`}>
               <ShoppingBag className="mr-2 h-4 w-4" /> 
-              {user ? "View Products" : "View Shop"}
+              View Products
             </Link>
           </Button>
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button asChild size="sm" disabled={!isLocationAvailable || !user}>
-                           <Link href={isLocationAvailable && user ? `/map/${shop.id}` : `/login?next=/shop/${shop.id}`}>
-                            <Map className="mr-2 h-4 w-4" /> Map
-                           </Link>
-                        </Button>
-                    </TooltipTrigger>
-                    {!user && isLocationAvailable && (
-                        <TooltipContent>
-                            <p>Log in to view map</p>
-                        </TooltipContent>
-                    )}
-                </Tooltip>
-            </TooltipProvider>
+          <Button asChild size="sm" disabled={!isLocationAvailable}>
+              <Link href={`/map/${shop.id}`}>
+              <Map className="mr-2 h-4 w-4" /> Map
+              </Link>
+          </Button>
         </div>
       </CardFooter>
     </Card>

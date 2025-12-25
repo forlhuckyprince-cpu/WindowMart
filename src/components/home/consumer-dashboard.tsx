@@ -60,7 +60,6 @@ const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
   const { getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<(Shop & { distance: number })[]>([]);
   const [products, setProducts] = useState<ProductWithShop[]>([]);
@@ -79,7 +78,8 @@ export function ConsumerDashboard() {
             const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
             setProfile(profileData);
         }
-        setAuthChecked(true);
+        // This component now assumes a user is always logged in,
+        // so no need to check for auth, just fetch profile.
     }
     
     fetchUserAndProfile();
@@ -91,18 +91,16 @@ export function ConsumerDashboard() {
         } else {
             setProfile(null);
         }
-        // Ensure auth is checked after state changes
-        setAuthChecked(true);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
   const fetchData = useCallback(async () => {
-      if (!authChecked) return;
+      if (!profile) return; // Don't fetch if profile isn't loaded yet
       setLoading(true);
       
-      const userRole = profile?.role;
+      const userRole = profile.role;
       const canSeeWholesale = userRole === 'retailer' || userRole === 'wholesaler';
       
       if (searchType === 'shops') {
@@ -118,7 +116,6 @@ export function ConsumerDashboard() {
           if (error.message) console.error('Error fetching shops:', error);
           setShops([]);
         } else if (data) {
-          // We cast because the join with profiles is not automatically typed
           const visibleShops = data as unknown as (Shop & { favorites: { user_id: string }[], profiles: { role: string } })[];
           const shopsWithoutDistance = visibleShops.map(shop => ({...shop, distance: Infinity})).sort((a, b) => a.created_at < b.created_at ? 1 : -1);
           setShops(shopsWithoutDistance);
@@ -138,7 +135,6 @@ export function ConsumerDashboard() {
           if (error.message) console.error('Error fetching products:', error);
           setProducts([]);
         } else if (data) {
-          // The nested selects can be complex for TS, so we cast.
           setProducts(data as unknown as ProductWithShop[]);
         } else {
           setProducts([]);
@@ -146,14 +142,14 @@ export function ConsumerDashboard() {
       }
 
       setLoading(false);
-  }, [searchType, authChecked, profile]);
+  }, [searchType, profile]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
   const sortShopsByDistance = useCallback(() => {
-    if (!user) {
+    if (!user) { // Should not happen, but for safety
         toast({
             variant: 'destructive',
             title: 'Login Required',
@@ -207,6 +203,10 @@ export function ConsumerDashboard() {
         return matchesSearch && matchesCategory;
     });
   }, [products, searchTerm, selectedCategory]);
+  
+  if (!profile) {
+      return <ListSkeleton />; // Show skeleton while profile is loading
+  }
 
   return (
     <div className="container mx-auto py-8">

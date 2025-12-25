@@ -14,17 +14,19 @@ export async function middleware(request: NextRequest) {
   // 1. Auth routes are for logging in and signing up.
   const authRoutes = ['/login', '/signup', '/auth/callback', '/signup/complete-profile'];
 
-  // 2. Publicly accessible content routes (guests can see them)
-  const publicContentRoutes = ['/home', '/shop', '/map'];
-
-  // 3. Protected routes that require a user to be logged in
-  const protectedRoutes = ['/home/my-shop', '/home/my-products', '/dashboard'];
+  // 2. Protected routes that require a user to be logged in.
+  // Viewing any shop/product data now requires login.
+  const protectedRoutes = [
+    '/home', 
+    '/shop', 
+    '/map',
+    '/dashboard' // Legacy, will be redirected
+  ];
 
   // --- Middleware Logic ---
 
   const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
   const isProtectedRoute = protectedRoutes.some(route => pathname.startsWith(route));
-  const isPublicContentRoute = publicContentRoutes.some(route => pathname.startsWith(route));
   const isRoot = pathname === '/';
 
   // Allow access to the root page (splash screen)
@@ -54,7 +56,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Allow access to all other routes (public content, unprotected pages, etc.)
+  // Allow access to all other routes (e.g. public API endpoints if any are added)
   return response;
 }
 
