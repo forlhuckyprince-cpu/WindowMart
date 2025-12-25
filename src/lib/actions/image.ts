@@ -36,7 +36,7 @@ export async function uploadImage(formData: FormData) {
   const filePath = fileName;
 
   const { error } = await supabase.storage
-    .from('images')
+    .from('uploads')
     .upload(filePath, file);
 
   if (error) {
@@ -44,7 +44,7 @@ export async function uploadImage(formData: FormData) {
     return { status: 'error', message: 'Failed to upload image to storage.' };
   }
 
-  const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(filePath);
+  const { data: { publicUrl } } = supabase.storage.from('uploads').getPublicUrl(filePath);
 
   return { status: 'success', message: 'Image uploaded.', url: publicUrl };
 }
