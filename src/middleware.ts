@@ -30,7 +30,7 @@ export async function middleware(request: NextRequest) {
         .single();
         
       // If profile is incomplete (no role) and they are not trying to complete it, redirect them.
-      if (!profile?.role && pathname !== '/signup/complete-profile') {
+      if (profile?.role === null && pathname !== '/signup/complete-profile') {
           return NextResponse.redirect(new URL('/signup/complete-profile', request.url));
       }
       

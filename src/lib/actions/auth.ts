@@ -122,6 +122,7 @@ export async function completeProfile(prevState: any, formData: FormData) {
     const { data: { user } } = await supabase.auth.getUser();
 
     if (!user) {
+        // This should not happen if middleware is correct, but as a safeguard.
         return { status: 'error', message: 'User not found. Please try logging in again.' };
     }
 
