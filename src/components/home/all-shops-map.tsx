@@ -17,6 +17,24 @@ type AllShopsMapProps = {
   shops: Shop[];
 };
 
+// Haversine formula to calculate distance
+const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
+  if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) {
+    return Infinity;
+  }
+  const R = 6371; // Radius of the Earth in km
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c; // Distance in km
+};
+
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
   const mapRef = useRef<MapRef>(null);
@@ -77,6 +95,13 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
       latitude: 5.603717,
       zoom: 6,
   };
+  
+  const distance = popupInfo && userLocation ? getDistance(
+    userLocation.coords.latitude,
+    userLocation.coords.longitude,
+    popupInfo.latitude!,
+    popupInfo.longitude!
+  ) : null;
 
   return (
     <div className="h-screen w-full relative">
@@ -136,6 +161,12 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             <div className="p-1">
               <h3 className="font-bold text-base">{popupInfo.shop_name}</h3>
               <p className="text-sm text-muted-foreground">{popupInfo.category}</p>
+              {distance !== null && (
+                 <p className="text-xs text-muted-foreground mt-1 flex items-center">
+                    <MapPin className="h-3 w-3 mr-1" />
+                    {distance.toFixed(1)} km away
+                </p>
+              )}
               <Button asChild size="sm" className="mt-2 w-full">
                 <Link href={`/shop/${popupInfo.id}`}>View Shop</Link>
               </Button>
