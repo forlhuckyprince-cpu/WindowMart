@@ -22,6 +22,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const mapRef = useRef<MapRef>(null);
   const { location: userLocation, getLocation, loading: locationLoading } = useLocation();
   const router = useRouter();
+  const [isMapLoaded, setIsMapLoaded] = useState(false);
 
   const handleMapClick = (e: MapLayerMouseEvent) => {
     // Clicks on the map canvas itself are not used to open popups.
@@ -37,11 +38,13 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     getLocation({
       onSuccess: (position) => {
         toast({ title: 'Location Found!', description: 'Zooming to your position.' });
-        mapRef.current?.easeTo({
-          center: [position.coords.longitude, position.coords.latitude],
-          zoom: 14,
-          duration: 1000,
-        });
+        if (mapRef.current) {
+          mapRef.current.easeTo({
+            center: [position.coords.longitude, position.coords.latitude],
+            zoom: 14,
+            duration: 1000,
+          });
+        }
       },
       onError: (error, tryAgain) => {
         toast({
@@ -62,8 +65,10 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
 
   useEffect(() => {
     // Automatically get the user's location and zoom to it when the map loads.
-    handleZoomToUser();
-  }, []);
+    if (isMapLoaded) {
+      handleZoomToUser();
+    }
+  }, [isMapLoaded]);
 
   const initialViewState = {
       longitude: -0.186964,
@@ -79,6 +84,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
         style={{ width: '100%', height: '100%' }}
         mapStyle={`https://api.maptiler.com/maps/streets-v2/style.json?key=${apiKey}`}
         onClick={handleMapClick}
+        onLoad={() => setIsMapLoaded(true)}
       >
         {shops
           .filter(shop => shop.latitude && shop.longitude)
