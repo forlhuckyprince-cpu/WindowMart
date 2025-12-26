@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -11,17 +10,20 @@ const onboardingScreens = [
   {
     icon: <BarChart className="h-10 w-10 text-primary" />,
     headline: "Know prices before you buy",
-    body: "See real prices from nearby shops and avoid unexpected costs.",
+    body: "View real prices from nearby shops and avoid unexpected or unfair costs.",
+    support: "Make informed decisions, every time.",
   },
   {
     icon: <MapPin className="h-10 w-10 text-primary" />,
-    headline: "Compare nearby shops",
-    body: "View shops around you on a map and choose the best price before you move.",
+    headline: "Compare shops around you",
+    body: "See nearby shops on a map and compare prices before you step out.",
+    highlights: ["Nearby price discovery", "Clear shop listings", "No guesswork"],
   },
   {
     icon: <ShieldCheck className="h-10 w-10 text-primary" />,
     headline: "Buy with confidence",
     body: "Transparent pricing helps you plan better and shop fairly.",
+    trustPoints: ["Seller-controlled prices", "No hidden charges", "Fair competition"],
   },
 ];
 
@@ -52,53 +54,84 @@ function OnboardingFlow() {
   }
 
   return (
-    <div className="relative flex h-screen flex-col items-center justify-center overflow-hidden bg-background md:hidden">
-      {/* Background Styling */}
+    <div className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden bg-background md:hidden">
+      {/* Background System */}
       <div className="absolute inset-0 z-0 premium-background" />
+      
+      {/* Skip Button */}
+      <div className="absolute top-0 right-0 z-20 p-4">
+        <Button asChild variant="link" className="text-muted-foreground h-auto p-2">
+            <Link href="/signup">Skip</Link>
+        </Button>
+      </div>
 
       {/* Main Content */}
-      <div className="relative z-10 flex h-full w-full max-w-md flex-col justify-between p-4 pt-16 pb-8">
+      <div className="relative z-10 flex h-full w-full max-w-md flex-col justify-between pt-16 pb-8">
         {/* Swipable Screens */}
         <div 
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          className="flex h-full w-full snap-x snap-mandatory overflow-x-auto"
+          className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth"
         >
           {onboardingScreens.map((screen, index) => (
-            <div key={index} className="flex h-full w-full flex-shrink-0 snap-center flex-col items-center justify-center p-4 text-center">
-              <div className="mb-6 rounded-full bg-primary/10 p-5">{screen.icon}</div>
-              <h2 className="text-2xl font-bold tracking-tight">{screen.headline}</h2>
-              <p className="mt-2 text-muted-foreground">{screen.body}</p>
+            <div key={index} className="flex h-full w-full flex-shrink-0 snap-center flex-col items-center justify-center p-6 text-center">
+              <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
+                <div className="mb-6 rounded-full bg-primary/10 p-5 fly-in">
+                    {screen.icon}
+                </div>
+                <h2 className="text-2xl font-bold tracking-tight fly-in">{screen.headline}</h2>
+                <p className="mt-2 text-muted-foreground fly-in fly-in-delay">{screen.body}</p>
+                
+                {screen.support && (
+                  <p className="mt-4 text-sm text-primary/80 font-medium fly-in fly-in-delay">{screen.support}</p>
+                )}
+
+                {screen.highlights && (
+                    <div className="mt-4 space-y-1 text-left text-sm text-muted-foreground fly-in fly-in-delay">
+                        {screen.highlights.map((item, i) => (
+                            <p key={i} className="flex items-center"><ShieldCheck className="h-4 w-4 mr-2 text-primary/50" /> {item}</p>
+                        ))}
+                    </div>
+                )}
+
+                 {screen.trustPoints && (
+                    <div className="mt-4 space-y-1 text-left text-sm text-muted-foreground fly-in fly-in-delay">
+                        {screen.trustPoints.map((item, i) => (
+                            <p key={i} className="flex items-center"><ShieldCheck className="h-4 w-4 mr-2 text-primary/50" /> {item}</p>
+                        ))}
+                    </div>
+                )}
+              </div>
             </div>
           ))}
         </div>
 
         {/* Pagination and CTA */}
-        <div className="flex flex-col items-center gap-8">
+        <div className="flex flex-col items-center gap-8 px-6">
           <div className="flex gap-2">
             {onboardingScreens.map((_, index) => (
               <button
                 key={index}
                 onClick={() => handleDotClick(index)}
                 className={cn(
-                  'h-2 w-2 rounded-full bg-muted-foreground/30 transition-all',
-                  activeIndex === index ? 'w-4 bg-primary' : ''
+                  'h-2 w-2 rounded-full bg-slate-300 transition-all duration-300',
+                  activeIndex === index ? 'w-5 bg-primary' : 'hover:bg-slate-400'
                 )}
                 aria-label={`Go to slide ${index + 1}`}
               />
             ))}
           </div>
           
-          <div className="w-full h-12">
+          <div className="w-full h-[76px] flex flex-col items-center justify-start">
             {activeIndex === onboardingScreens.length - 1 && (
                 <div className="flex flex-col items-center gap-4 animate-fade-in w-full">
-                    <Button asChild size="lg" className="w-full">
+                    <Button asChild size="lg" className="w-full h-12">
                         <Link href="/signup">
                             Get Started <ArrowRight className="ml-2 h-5 w-5" />
                         </Link>
                     </Button>
                     <p className="text-sm text-muted-foreground">
-                        Already have an account?{' '}
+                        I already have an account.{' '}
                         <Link href="/login" className="font-semibold text-primary hover:underline">
                             Log in
                         </Link>
@@ -114,5 +147,7 @@ function OnboardingFlow() {
 
 
 export default function Home() {
+  // We will render a different component for desktop later.
+  // For now, the focus is the mobile onboarding.
   return <OnboardingFlow />;
 }

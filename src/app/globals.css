@@ -4,37 +4,36 @@
 
 @layer base {
   :root {
-    --background: 220 40% 98%; /* Lighter blue-gray */
-    --foreground: 240 10% 3.9%;
+    --background: 220 100% 98%; /* #F5F9FF */
+    --background-gradient-end: 220 100% 96%; /* #EAF1FF */
+    --foreground: 222 47% 11%;
+    
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 222 47% 11%;
+    
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 221 83% 53%; /* A nice, solid blue */
+    --popover-foreground: 222 47% 11%;
+    
+    --primary: 217 91% 60%; /* #3B82F6 */
     --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 221 83% 96%; /* Lighter blue for accent */
-    --accent-foreground: 221 83% 40%;
+    
+    --secondary: 217 91% 71%; /* #60A5FA */
+    --secondary-foreground: 222 47% 11%;
+    
+    --muted: 220 9% 45%; /* #64748B */
+    --muted-foreground: 215 20% 65%; /* #94A3B8 */
+    
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 221 83% 53%; /* Blue for ring */
+    
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 217 91% 60%;
+    
     --radius: 0.5rem;
-
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-
-    /* Custom colors for price indicators */
-    --price-cheaper: 142 76% 36%; /* green-600 */
-    --price-average: 240 3.8% 46.1%; /* neutral-500 */
-    --price-expensive: 0 84.2% 60.2%; /* red-500 */
   }
 }
 
@@ -65,30 +64,11 @@
 }
 
 @layer utilities {
-  .fade-in {
-    animation: fadeIn 0.5s ease-out forwards;
-  }
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  
-  .animate-fade-in {
-    animation: fadeIn 0.5s ease-out forwards;
-  }
-
   .premium-background {
-    @apply bg-background;
     background-image: 
-        radial-gradient(circle at 10% 20%, hsla(var(--primary) / 0.1), transparent 35%),
-        radial-gradient(circle at 90% 80%, hsla(var(--primary) / 0.1), transparent 40%),
-        linear-gradient(to bottom, hsl(var(--background)), hsl(var(--accent)));
+        radial-gradient(circle at 15% 30%, hsl(var(--secondary) / 0.1), transparent 40%),
+        radial-gradient(circle at 85% 70%, hsl(var(--primary) / 0.1), transparent 40%),
+        linear-gradient(to bottom, hsl(var(--background)), hsl(var(--background-gradient-end)));
     position: relative;
     z-index: 0;
   }
@@ -102,8 +82,48 @@
       bottom: 0;
       background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><filter id="noise-filter"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noise-filter)"/></svg>');
       background-size: cover;
-      opacity: 0.015;
+      opacity: 0.02;
       z-index: -1;
       pointer-events: none;
+  }
+
+  .fly-in {
+    animation: fly-in 280ms ease-out forwards;
+    opacity: 0;
+  }
+
+  .fly-in-delay {
+    animation-delay: 80ms;
+  }
+  
+  @keyframes fly-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0px);
+    }
+  }
+
+  @media (prefers-reduced-motion) {
+    .fly-in, .fly-in-delay {
+      animation: none;
+      opacity: 1;
+    }
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }
