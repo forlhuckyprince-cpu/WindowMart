@@ -58,8 +58,8 @@ function OnboardingFlow() {
     <div
       className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden bg-background md:hidden"
       style={{
-          '--background': '217 91% 85%',
-          '--background-gradient-end': '217 91% 80%',
+          '--background': '217 91% 95%',
+          '--background-gradient-end': '217 91% 90%',
       } as React.CSSProperties}
     >
       {/* Background System */}
@@ -87,11 +87,17 @@ function OnboardingFlow() {
           className="flex h-full w-full snap-x snap-mandatory overflow-x-auto scroll-smooth"
         >
           {onboardingScreens.map((screen, index) => (
-            <div key={index} className="flex h-full w-full flex-shrink-0 snap-center flex-col items-center justify-center p-6 text-center">
+            <div key={index} className="flex h-full w-full flex-shrink-0 snap-center flex-col items-center justify-between p-6 text-center">
+              {/* This div is for vertical spacing */}
+              <div className="w-full">
+                  <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
+                    <div className="mb-6 rounded-full bg-primary/10 p-5 fly-in inline-block">
+                        {screen.icon}
+                    </div>
+                  </div>
+              </div>
+
               <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
-                <div className="mb-6 rounded-full bg-primary/10 p-5 fly-in">
-                    {screen.icon}
-                </div>
                 <h2 className="text-2xl font-bold tracking-tight fly-in">{screen.headline}</h2>
                 <p className="mt-2 text-muted-foreground fly-in fly-in-delay">{screen.body}</p>
                 
@@ -115,12 +121,15 @@ function OnboardingFlow() {
                     </div>
                 )}
               </div>
+
+               {/* This div is for vertical spacing */}
+               <div className="w-full h-[76px]">{/* Spacer for pagination */}</div>
             </div>
           ))}
         </div>
 
         {/* Pagination and CTA */}
-        <div className="flex flex-col items-center gap-8 px-6">
+        <div className="absolute bottom-8 left-0 right-0 flex flex-col items-center gap-8 px-6">
           <div className="flex gap-2">
             {onboardingScreens.map((_, index) => (
               <button
