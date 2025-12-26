@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { ArrowRight, BarChart, MapPin, ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
 
 const onboardingScreens = [
   {
@@ -58,8 +59,9 @@ function OnboardingFlow() {
     <div
       className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden bg-background md:hidden"
       style={{
-          '--background': '217 91% 95%',
-          '--background-gradient-end': '217 91% 90%',
+          '--background': '210 40% 98%',
+          '--background-gradient-end': '210 40% 96.1%',
+          '--primary': '221 83% 53%'
       } as React.CSSProperties}
     >
       {/* Background System */}
@@ -88,6 +90,17 @@ function OnboardingFlow() {
         >
           {onboardingScreens.map((screen, index) => (
             <div key={index} className="flex h-full w-full flex-shrink-0 snap-center flex-col items-center justify-between p-6 text-center">
+              {index === 0 && (
+                <>
+                  <Image
+                    src="https://image2url.com/r2/bucket2/images/1766768451344-a52ab94a-1629-4ad4-85bc-e62f225910f7.jpg"
+                    alt="Marketplace"
+                    fill
+                    className="object-cover -z-10"
+                  />
+                  <div className="absolute inset-0 bg-black/30 -z-10" />
+                </>
+              )}
               {/* This div is for vertical spacing */}
               <div className="w-full">
                   <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
@@ -97,9 +110,9 @@ function OnboardingFlow() {
                   </div>
               </div>
 
-              <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
+              <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0", index === 0 && 'text-white')}>
                 <h2 className="text-2xl font-bold tracking-tight fly-in">{screen.headline}</h2>
-                <p className="mt-2 text-muted-foreground fly-in fly-in-delay">{screen.body}</p>
+                <p className={cn("mt-2 fly-in fly-in-delay", index !== 0 && 'text-muted-foreground')}>{screen.body}</p>
                 
                 {screen.support && (
                   <p className="mt-4 text-sm text-primary/80 font-medium fly-in fly-in-delay">{screen.support}</p>
