@@ -17,7 +17,7 @@ function Message({ message }: { message?: string }) {
 
 export default function LoginPage({ searchParams }: { searchParams: { message?: string, error?: string } }) {
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-center p-4 premium-background">
+    <div className="flex min-h-screen w-full flex-col items-center justify-start pt-16 md:pt-24 p-4 premium-background">
       <div className="w-full max-w-md space-y-4">
         <Suspense fallback={null}>
             <Message message={searchParams.message} />
