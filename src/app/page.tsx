@@ -65,11 +65,17 @@ function OnboardingFlow() {
       {/* Background System */}
       <div className="absolute inset-0 z-0 premium-background" />
       
-      {/* Skip Button */}
-      <div className="absolute top-0 right-0 z-20 p-4">
-        <Button asChild variant="link" className="text-muted-foreground h-auto p-2">
-            <Link href="/signup">Skip</Link>
-        </Button>
+      {/* Top Bar with Logo and Skip Button */}
+      <div className="absolute top-0 left-0 right-0 z-20 p-4 flex justify-between items-center h-16 max-w-md mx-auto">
+        <div className="w-16"></div>
+        <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
+            <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
+        </h1>
+        <div className="w-16 text-right">
+            <Button asChild variant="link" className="text-muted-foreground h-auto p-2">
+                <Link href="/signup">Skip</Link>
+            </Button>
+        </div>
       </div>
 
       {/* Main Content */}
