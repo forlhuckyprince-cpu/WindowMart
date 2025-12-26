@@ -58,8 +58,8 @@ function OnboardingFlow() {
     <div
       className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden bg-background md:hidden"
       style={{
-          '--background': '217 91% 95%',
-          '--background-gradient-end': '217 91% 90%',
+          '--background': '217 91% 85%',
+          '--background-gradient-end': '217 91% 80%',
       } as React.CSSProperties}
     >
       {/* Background System */}
