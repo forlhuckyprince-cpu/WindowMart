@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
@@ -54,7 +55,13 @@ function OnboardingFlow() {
   }
 
   return (
-    <div className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden bg-background md:hidden">
+    <div
+      className="relative flex h-[100svh] flex-col items-center justify-center overflow-hidden bg-background md:hidden"
+      style={{
+          '--background': '220 100% 98%',
+          '--background-gradient-end': '220 100% 96%',
+      } as React.CSSProperties}
+    >
       {/* Background System */}
       <div className="absolute inset-0 z-0 premium-background" />
       
