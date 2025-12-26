@@ -151,7 +151,10 @@ export function ConsumerDashboard() {
             if (viewerRole === 'consumer' || viewerRole === null) {
                 return ownerRole === 'retailer';
             }
-            return true; // Retailers and wholesalers see all
+            if(viewerRole === 'retailer' || viewerRole === 'wholesaler'){
+                return ownerRole === 'retailer' || ownerRole === 'wholesaler';
+            }
+            return true;
         });
 
 
@@ -397,3 +400,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
