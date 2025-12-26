@@ -4,24 +4,40 @@ import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AllShopsMap } from '@/components/home/all-shops-map';
 import { Shop } from '@/lib/types';
+import { User } from '@supabase/supabase-js';
 
-async function getAllShops(): Promise<Shop[] | null> {
+async function getAllShops(user: User | null): Promise<Shop[] | null> {
   const supabase = createClient();
   
-  // Simplified query to fetch all shops. The complex filtering was causing errors.
   const { data, error } = await supabase
     .from('shops')
-    .select('*');
+    .select('*, profiles(role)');
 
   if (error) {
     console.error('Error fetching all shops:', error);
     return null;
   }
-  return data as Shop[];
+  
+  const viewerRole = user 
+    ? (await supabase.from('profiles').select('role').eq('id', user.id).single()).data?.role
+    : null;
+
+  const visibleShops = (data as any[]).filter(shop => {
+      const ownerRole = shop.profiles?.role;
+      if (viewerRole === 'consumer' || viewerRole === null) {
+          return ownerRole === 'retailer';
+      }
+      return true; // Retailers and wholesalers see all
+  });
+
+
+  return visibleShops as Shop[];
 }
 
 export default async function AllShopsMapPage() {
-  const shops = await getAllShops();
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const shops = await getAllShops(user);
   const apiKey = process.env.NEXT_PUBLIC_MAPTILER_API_KEY;
 
   if (!apiKey || apiKey === "YOUR_MAPTILER_API_KEY") {

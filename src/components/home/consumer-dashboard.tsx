@@ -84,7 +84,7 @@ export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const { location, getLocation, loading: locationLoading } = useLocation();
-  const [shops, setShops] = useState<(ShopWithPrice & {products: Product[]})[]>([]);
+  const [shops, setShops] = useState<(ShopWithPrice & {products: Product[], profiles: { role: string | null } | null })[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
   
@@ -138,13 +138,24 @@ export function ConsumerDashboard() {
       
       const { data, error } = await supabase
         .from('shops')
-        .select('*, products(*), favorites(user_id)');
+        .select('*, products(*), favorites(user_id), profiles(role)');
 
       if (error) {
         console.error('Error fetching shops:', error);
         setShops([]);
       } else if (data) {
-        const shopsWithProducts = data as any[];
+        const viewerRole = profile?.role ?? null;
+
+        const visibleShops = (data as any[]).filter(shop => {
+            const ownerRole = shop.profiles?.role;
+            if (viewerRole === 'consumer' || viewerRole === null) {
+                return ownerRole === 'retailer';
+            }
+            return true; // Retailers and wholesalers see all
+        });
+
+
+        const shopsWithProducts = visibleShops;
 
         const allAvgPrices: number[] = shopsWithProducts.map(s => {
             if (!s.products || s.products.length === 0) return 0;
@@ -158,7 +169,7 @@ export function ConsumerDashboard() {
         const currentLat = profile?.default_latitude ?? location?.coords.latitude;
         const currentLng = profile?.default_longitude ?? location?.coords.longitude;
         
-        const shopsWithDetails: (ShopWithPrice & {products: Product[]})[] = shopsWithProducts.map(shop => {
+        const shopsWithDetails: (ShopWithPrice & {products: Product[], profiles: { role: string | null } | null })[] = shopsWithProducts.map(shop => {
             const avgPrice = (!shop.products || shop.products.length === 0) ? 0 : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
 
             return {
@@ -169,7 +180,7 @@ export function ConsumerDashboard() {
                 average_price: avgPrice,
                 price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
                 is_open: true, // Placeholder
-                shop_type: null, // Placeholder
+                shop_type: shop.profiles?.role,
                 products: shop.products || [],
             };
         }).sort((a,b) => a.distance - b.distance);
