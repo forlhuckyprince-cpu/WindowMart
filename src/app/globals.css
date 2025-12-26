@@ -4,25 +4,25 @@
 
 @layer base {
   :root {
-    --background: 228 9% 97%; /* #F5F6F7 */
+    --background: 220 40% 98%; /* Lighter blue-gray */
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
     --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-    --primary: 250 60% 55%;
+    --primary: 221 83% 53%; /* A nice, solid blue */
     --primary-foreground: 0 0% 98%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
-    --accent: 250 60% 96%; /* Lighter primary */
-    --accent-foreground: 250 60% 40%;
+    --accent: 221 83% 96%; /* Lighter blue for accent */
+    --accent-foreground: 221 83% 40%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 250 60% 55%;
+    --ring: 221 83% 53%; /* Blue for ring */
     --radius: 0.5rem;
 
     --chart-1: 12 76% 61%;
