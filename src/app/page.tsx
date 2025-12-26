@@ -93,7 +93,7 @@ function OnboardingFlow() {
               {index === 0 && (
                 <>
                   <Image
-                    src="https://image2url.com/r2/bucket2/images/1766769456759-5c860e96-6b8b-4c4f-900a-759763c25395.webp"
+                    src="https://media.istockphoto.com/id/1289383957/photo/blurred-bangkok-city-night-background.jpg?s=612x612&w=0&k=20&c=703HmMWVVGZEzIidIjBe71s2btnHmSX1uJABxhkGaZs="
                     alt="Marketplace"
                     fill
                     className="object-cover -z-10"
