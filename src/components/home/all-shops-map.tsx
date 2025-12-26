@@ -9,7 +9,7 @@ import { Button } from '../ui/button';
 import Link from 'next/link';
 import { useLocation } from '@/hooks/use-location';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed, MapPin } from 'lucide-react';
+import { Loader2, LocateFixed, Store, MapPin } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 type AllShopsMapProps = {
@@ -102,7 +102,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                 <div className="bg-white text-gray-800 text-xs font-bold rounded-lg px-2 py-1 shadow-lg mb-1 whitespace-nowrap">
                   {shop.shop_name}
                 </div>
-                <MapPin className="h-8 w-8 text-primary fill-primary/30 drop-shadow-md" />
+                <Store className="h-8 w-8 text-primary fill-primary/30 drop-shadow-md" />
               </div>
             </Marker>
           ))
