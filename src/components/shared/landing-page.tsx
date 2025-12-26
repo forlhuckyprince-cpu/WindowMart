@@ -1,4 +1,5 @@
 
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -51,7 +52,7 @@ export function LandingPage() {
                 </div>
                 <div className="w-full max-w-sm space-y-2">
                    <Button asChild size="lg" className="w-full">
-                        <Link href="/login">
+                        <Link href="/signup">
                             Get Started
                             <ArrowRight className="ml-2 h-5 w-5" />
                         </Link>

@@ -19,6 +19,12 @@ export async function middleware(request: NextRequest) {
     // Any other public pages like /about, /contact, etc. would go here
   ];
   
+  // The new onboarding page should only be seen by unauthenticated users.
+  // If a logged-in user hits the root, redirect them to their home.
+  if (session && pathname === '/') {
+      return NextResponse.redirect(new URL('/home', request.url));
+  }
+  
   const isPublicRoute = publicRoutes.some(path => pathname === path || (path !== '/' && pathname.startsWith(path)));
   
   // If user is logged in, check if their profile is complete.
@@ -32,11 +38,6 @@ export async function middleware(request: NextRequest) {
       // If profile is incomplete (no role) and they are not trying to complete it, redirect them.
       if (profile?.role === null && pathname !== '/signup/complete-profile') {
           return NextResponse.redirect(new URL('/signup/complete-profile', request.url));
-      }
-      
-      // If a logged-in user with a complete profile visits the root landing page, redirect them to their home page.
-      if (profile?.role && pathname === '/') {
-          return NextResponse.redirect(new URL('/home', request.url));
       }
   }
 
