@@ -112,8 +112,14 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             <Marker 
                 longitude={userLocation.coords.longitude} 
                 latitude={userLocation.coords.latitude}
+                anchor="bottom"
             >
-                 <div className="h-4 w-4 rounded-full bg-blue-500 ring-4 ring-blue-500/30" />
+                 <div className="flex flex-col items-center">
+                    <div className="bg-blue-500 text-white text-xs font-bold rounded-lg px-2 py-1 shadow-lg mb-1">
+                        You
+                    </div>
+                    <div className="h-4 w-4 rounded-full bg-blue-500 border-2 border-white shadow-md" />
+                 </div>
             </Marker>
         )}
 
