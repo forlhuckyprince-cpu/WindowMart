@@ -68,6 +68,8 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     if (isMapLoaded) {
       handleZoomToUser();
     }
+  // This effect should only run once when the map is loaded.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMapLoaded]);
 
   const initialViewState = {
@@ -94,8 +96,14 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
               longitude={shop.longitude!}
               latitude={shop.latitude!}
               onClick={(e) => handleMarkerClick(e, shop)}
+              anchor="bottom"
             >
-              <MapPin className="h-8 w-8 text-primary fill-primary/20 cursor-pointer" />
+              <div className="flex flex-col items-center cursor-pointer">
+                <div className="bg-white text-gray-800 text-xs font-bold rounded-lg px-2 py-1 shadow-lg mb-1 whitespace-nowrap">
+                  {shop.shop_name}
+                </div>
+                <MapPin className="h-8 w-8 text-primary fill-primary/30 drop-shadow-md" />
+              </div>
             </Marker>
           ))
         }
@@ -116,7 +124,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             anchor="bottom"
             onClose={() => setPopupInfo(null)}
             closeOnClick={false}
-            offset={25}
+            offset={40}
             className="shadow-lg"
           >
             <div className="p-1">
