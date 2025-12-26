@@ -81,10 +81,20 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     });
   };
 
+  // Initial zoom and live tracking
   useEffect(() => {
-    // Automatically get the user's location and zoom to it when the map loads.
     if (isMapLoaded) {
+      // Zoom to user on initial load
       handleZoomToUser();
+
+      // Set up live tracking interval
+      const intervalId = setInterval(() => {
+        // Silently get location without showing a toast on success
+        getLocation();
+      }, 120000); // 2 minutes in milliseconds
+
+      // Clean up interval on component unmount
+      return () => clearInterval(intervalId);
     }
   // This effect should only run once when the map is loaded.
   // eslint-disable-next-line react-hooks/exhaustive-deps
