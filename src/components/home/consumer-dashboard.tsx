@@ -84,7 +84,7 @@ export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const { location, getLocation, loading: locationLoading } = useLocation();
-  const [shops, setShops] = useState<(ShopWithPrice & {products: Product[], profiles: { role: string | null } | null })[]>([]);
+  const [shops, setShops] = useState<(ShopWithPrice & {products: Product[]})[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
   
@@ -134,67 +134,101 @@ export function ConsumerDashboard() {
   }, []);
 
   const fetchData = useCallback(async () => {
-      setLoading(true);
-      
-      const { data, error } = await supabase
-        .from('shops')
-        .select('*, products(*), favorites(user_id), profiles(role)');
-
-      if (error) {
-        console.error('Error fetching shops:', error);
-        setShops([]);
-      } else if (data) {
-        const viewerRole = profile?.role ?? null;
-
-        const visibleShops = (data as any[]).filter(shop => {
-            const ownerRole = shop.profiles?.role;
-            if (viewerRole === 'consumer' || viewerRole === null) {
-                return ownerRole === 'retailer';
-            }
-            if(viewerRole === 'retailer' || viewerRole === 'wholesaler'){
-                return ownerRole === 'retailer' || ownerRole === 'wholesaler';
-            }
-            return true;
-        });
-
-
-        const shopsWithProducts = visibleShops;
-
-        const allAvgPrices: number[] = shopsWithProducts.map(s => {
-            if (!s.products || s.products.length === 0) return 0;
-            const total = s.products.reduce((acc: number, p: Product) => acc + p.price, 0);
-            return total / s.products.length;
-        }).filter((p: number) => p > 0);
-
-        const minPrice = Math.min(...allAvgPrices);
-        const maxPrice = Math.max(...allAvgPrices);
-
-        const currentLat = profile?.default_latitude ?? location?.coords.latitude;
-        const currentLng = profile?.default_longitude ?? location?.coords.longitude;
-        
-        const shopsWithDetails: (ShopWithPrice & {products: Product[], profiles: { role: string | null } | null })[] = shopsWithProducts.map(shop => {
-            const avgPrice = (!shop.products || shop.products.length === 0) ? 0 : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
-
-            return {
-                ...shop,
-                distance: (currentLat && currentLng && shop.latitude && shop.longitude)
-                    ? getDistance(currentLat, currentLng, shop.latitude, shop.longitude)
-                    : Infinity,
-                average_price: avgPrice,
-                price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
-                is_open: true, // Placeholder
-                shop_type: shop.profiles?.role,
-                products: shop.products || [],
-            };
-        }).sort((a,b) => a.distance - b.distance);
-
-        setShops(shopsWithDetails);
-      } else {
-        setShops([]);
+    setLoading(true);
+    try {
+      // 1. Get current user's role if logged in
+      let viewerRole: string | null = null;
+      if (user) {
+          const { data: userProfile, error: profileError } = await supabase
+              .from('profiles')
+              .select('role')
+              .eq('id', user.id)
+              .single();
+          if (profileError) {
+              console.error('Error fetching user profile:', profileError);
+          } else {
+              viewerRole = userProfile?.role ?? null;
+          }
       }
 
-      setLoading(false);
-  }, [profile, location, supabase]);
+      // 2. Fetch all shops with their products
+      const { data: allShops, error: shopsError } = await supabase
+          .from('shops')
+          .select('*, products(*)');
+
+      if (shopsError) {
+          console.error('Error fetching shops:', shopsError);
+          setShops([]);
+          setLoading(false);
+          return;
+      }
+      if (!allShops) {
+          setShops([]);
+          setLoading(false);
+          return;
+      }
+
+      // 3. Get unique owner IDs
+      const ownerIds = [...new Set(allShops.map(shop => shop.owner_id))];
+
+      // 4. Fetch roles for all owners
+      const { data: owners, error: ownersError } = await supabase
+          .from('profiles')
+          .select('id, role')
+          .in('id', ownerIds);
+
+      if (ownersError) {
+          console.error('Error fetching owner roles:', ownersError);
+          setShops([]); // Or handle more gracefully
+          setLoading(false);
+          return;
+      }
+
+      // 5. Create a lookup map for owner roles
+      const roleByOwnerId = new Map(owners.map(owner => [owner.id, owner.role]));
+
+      // 6. Filter shops based on viewer's role (DISPLAY-ONLY FILTER)
+      const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
+          ? allShops.filter(shop => roleByOwnerId.get(shop.owner_id) !== 'wholesaler')
+          : allShops;
+
+      // 7. Process and enrich the visible shops
+      const allAvgPrices: number[] = visibleShops.map(s => {
+          if (!s.products || s.products.length === 0) return 0;
+          const total = s.products.reduce((acc: number, p: Product) => acc + p.price, 0);
+          return total / s.products.length;
+      }).filter((p: number) => p > 0);
+
+      const minPrice = Math.min(...allAvgPrices);
+      const maxPrice = Math.max(...allAvgPrices);
+
+      const currentLat = profile?.default_latitude ?? location?.coords.latitude;
+      const currentLng = profile?.default_longitude ?? location?.coords.longitude;
+
+      const shopsWithDetails: (ShopWithPrice & { products: Product[] })[] = visibleShops.map(shop => {
+          const avgPrice = (!shop.products || shop.products.length === 0) ? 0 : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
+
+          return {
+              ...shop,
+              distance: (currentLat && currentLng && shop.latitude && shop.longitude)
+                  ? getDistance(currentLat, currentLng, shop.latitude, shop.longitude)
+                  : Infinity,
+              average_price: avgPrice,
+              price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
+              is_open: true, // Placeholder
+              shop_type: (roleByOwnerId.get(shop.owner_id) as 'retailer' | 'wholesaler' | null) || null,
+              products: shop.products || [],
+          };
+      }).sort((a, b) => a.distance - b.distance);
+
+      setShops(shopsWithDetails);
+
+    } catch (err) {
+        console.error('An unexpected error occurred in fetchData:', err);
+    } finally {
+        setLoading(false);
+    }
+}, [user, profile, location, supabase]);
 
 
   useEffect(() => {
