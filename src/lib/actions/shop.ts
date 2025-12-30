@@ -13,7 +13,6 @@ const shopSchema = z.object({
   category: z.string().optional(),
   latitude: z.coerce.number().optional(),
   longitude: z.coerce.number().optional(),
-  image: z.instanceof(File).optional(),
 });
 
 type ActionState = {
@@ -40,14 +39,12 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
     return { status: 'error', message: 'Invalid form data. Please check your entries.' };
   }
 
-  const { image, ...shopDetails } = parsed.data;
+  const { ...shopDetails } = parsed.data;
   let imageUrl: string | undefined = undefined;
   
   let savedShop: Shop | null = null;
 
   try {
-      // Step 1: Insert or Update shop details to get an ID.
-      // If we are creating a new shop, we need the ID before we can upload the image to the correct path.
       if (existingShopId) {
         const { data, error: updateError } = await supabase
             .from('shops')
@@ -68,7 +65,6 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
         savedShop = data;
       }
       
-      // Step 2: If there's an image, upload it.
       if (imageFile && savedShop) {
         const fileExt = imageFile.name.split('.').pop();
         const filePath = `${user.id}/${savedShop.id}/shop-image.${fileExt}`;
@@ -87,7 +83,6 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
             
         imageUrl = `${urlData.publicUrl}?t=${new Date().getTime()}`;
 
-        // Step 3: Update the shop with the new image URL.
         const { data: finalShop, error: imageUrlUpdateError } = await supabase
             .from('shops')
             .update({ image_url: imageUrl })
@@ -101,7 +96,6 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
 
   } catch (err: any) {
       console.error('Error saving shop:', err);
-      // Attempt to clean up if something went wrong during creation
       if (!existingShopId && savedShop?.id) {
           const adminClient = createAdminClient();
           await adminClient.from('shops').delete().eq('id', savedShop.id);
@@ -146,4 +140,3 @@ export async function updateShopImage(shopId: string, url: string) {
         return { status: 'error', message: `Failed to update image: ${error.message}` };
     }
 }
-
