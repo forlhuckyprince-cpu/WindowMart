@@ -52,14 +52,21 @@ export async function login(prevState: any, formData: FormData) {
 const signupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  terms: z.string().refine(value => value === 'on', {
+  terms: z.boolean().refine(value => value === true, {
     message: 'You must accept the terms and conditions.',
   }),
 });
 
 export async function signup(prevState: any, formData: FormData) {
   const supabase = createClient();
-  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
+
+  const plainData = Object.fromEntries(formData);
+  const dataWithBoolean = {
+    ...plainData,
+    terms: plainData.terms === 'on',
+  };
+
+  const parsed = signupSchema.safeParse(dataWithBoolean);
 
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];

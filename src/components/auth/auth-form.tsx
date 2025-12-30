@@ -185,6 +185,7 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                         <Checkbox
                           checked={field.value}
                           onCheckedChange={field.onChange}
+                          name={field.name}
                         />
                       </FormControl>
                       <div className="space-y-1 leading-none">
