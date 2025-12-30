@@ -3,10 +3,10 @@ import { createClient } from '@/lib/supabase/server';
 import { AlertCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AllShopsMap } from '@/components/home/all-shops-map';
-import { Shop } from '@/lib/types';
+import { ShopWithPrice, Product } from '@/lib/types';
 import { User } from '@supabase/supabase-js';
 
-async function getAllShops(user: User | null): Promise<Shop[]> {
+async function getAllShops(user: User | null): Promise<ShopWithPrice[]> {
   const supabase = createClient();
 
   // 1. Get viewer role
@@ -24,10 +24,10 @@ async function getAllShops(user: User | null): Promise<Shop[]> {
     }
   }
 
-  // 2. Fetch all shops
+  // 2. Fetch all shops with their products
   const { data: shops, error: shopsError } = await supabase
     .from('shops')
-    .select('*');
+    .select('*, products(*)');
 
   if (shopsError) {
     console.error('Error fetching all shops:', shopsError);
@@ -41,7 +41,16 @@ async function getAllShops(user: User | null): Promise<Shop[]> {
   const ownerIds = Array.from(new Set(shops.map(shop => shop.owner_id)));
 
   if (ownerIds.length === 0) {
-      return shops;
+      // Cast to the correct return type
+      return shops.map(s => ({
+          ...s,
+          products: s.products || [],
+          distance: Infinity,
+          average_price: 0,
+          price_level: 'Average',
+          is_open: true,
+          shop_type: null
+      }));
   }
 
   // 4. Fetch owners' roles
@@ -53,17 +62,35 @@ async function getAllShops(user: User | null): Promise<Shop[]> {
   if (ownersError) {
     console.error('Error fetching owner roles:', ownersError);
     // Return shops without filtering if owner roles can't be fetched
-    return shops;
+    return shops.map(s => ({
+        ...s,
+        products: s.products || [],
+        distance: Infinity,
+        average_price: 0,
+        price_level: 'Average',
+        is_open: true,
+        shop_type: null
+    }));
   }
 
   const roleByOwnerId = new Map(owners.map(o => [o.id, o.role]));
 
   // 5. Apply display-only filter
+  let visibleShopsData = shops;
   if (viewerRole === 'consumer' || viewerRole === null) {
-    return shops.filter(shop => roleByOwnerId.get(shop.owner_id) !== 'wholesaler');
+    visibleShopsData = shops.filter(shop => roleByOwnerId.get(shop.owner_id) !== 'wholesaler');
   }
 
-  return shops;
+  // 6. Map to final type
+  return visibleShopsData.map(s => ({
+      ...s,
+      products: s.products || [],
+      distance: Infinity, // Distance isn't calculated on this page
+      average_price: 0,
+      price_level: 'Average',
+      is_open: true, // Placeholder
+      shop_type: (roleByOwnerId.get(s.owner_id) as 'retailer' | 'wholesaler' | null) || null,
+  }));
 }
 
 

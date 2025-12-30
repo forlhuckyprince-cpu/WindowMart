@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation';
 import { Button } from '../ui/button';
 
 type ShopListItemProps = {
-  shop: ShopWithPrice & { products: Product[] };
+  shop: ShopWithPrice;
   user: User | null;
 };
 
@@ -64,7 +64,7 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
               </div>
             )}
             <span className="text-muted-foreground/50">•</span>
-            <span>{shop.products.length} products</span>
+            <span>{shop.products?.length ?? 0} products</span>
         </div>
       </div>
 

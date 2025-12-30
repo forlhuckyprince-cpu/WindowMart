@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect } from 'react';
 import Map, { Marker, Popup, MapRef, MapLayerMouseEvent } from 'react-map-gl/maplibre';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { Shop } from '@/lib/types';
+import type { Shop, ShopWithPrice } from '@/lib/types';
 import { Button } from '../ui/button';
 import Link from 'next/link';
 import { useLocation } from '@/hooks/use-location';
@@ -17,7 +17,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 
 type AllShopsMapProps = {
   apiKey: string;
-  shops: Shop[];
+  shops: ShopWithPrice[];
 };
 
 // Haversine formula to calculate distance
@@ -39,7 +39,7 @@ const getDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => 
 };
 
 export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
-  const [popupInfo, setPopupInfo] = useState<Shop | null>(null);
+  const [popupInfo, setPopupInfo] = useState<ShopWithPrice | null>(null);
   const mapRef = useRef<MapRef>(null);
   const { location: userLocation, getLocation, loading: locationLoading } = useLocation();
   const router = useRouter();
@@ -50,7 +50,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     // Popups are opened by clicking the markers directly.
   };
 
-  const handleMarkerClick = (e: any, shop: Shop) => {
+  const handleMarkerClick = (e: any, shop: ShopWithPrice) => {
     e.originalEvent.stopPropagation();
     setPopupInfo(shop);
     mapRef.current?.easeTo({
@@ -202,7 +202,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
                     </SheetHeader>
                     <div className="py-4 space-y-3 overflow-y-auto">
                         {shopsWithLocation.map(shop => (
-                            <ShopListItem key={shop.id} shop={shop as any} user={null} />
+                            <ShopListItem key={shop.id} shop={shop} user={null} />
                         ))}
                     </div>
                 </SheetContent>
