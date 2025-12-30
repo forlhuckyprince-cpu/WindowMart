@@ -12,7 +12,7 @@ export function ProductCard({ product }: { product: ProductWithShop }) {
     // Fallback if shops relation is not loaded
     if (!product.shops) {
         return (
-            <Card className="overflow-hidden group opacity-50">
+            <Card className="overflow-hidden group opacity-50 rounded-2xl">
                  <CardHeader className="p-0">
                     <div className="relative h-40 w-full bg-muted flex items-center justify-center">
                          <ShoppingBag className="w-10 h-10 text-muted-foreground"/>
@@ -28,7 +28,7 @@ export function ProductCard({ product }: { product: ProductWithShop }) {
     }
 
     return (
-        <Card className="overflow-hidden group flex flex-col h-full">
+        <Card className="overflow-hidden group flex flex-col h-full rounded-2xl shadow-md border border-border/20">
              <Link href={`/shop/${product.shops.id}`} className="flex flex-col h-full">
                 <CardHeader className="p-0">
                     <div className="relative aspect-[4/3] w-full bg-muted overflow-hidden">
@@ -46,7 +46,7 @@ export function ProductCard({ product }: { product: ProductWithShop }) {
                     <p className="text-lg font-bold text-primary my-1">GHC{product.price.toFixed(2)}</p>
                     <CardDescription className="text-xs line-clamp-2">{product.description}</CardDescription>
                 </CardContent>
-                <CardFooter className="p-3 bg-muted/50 mt-auto">
+                <CardFooter className="p-3 bg-muted/20 mt-auto">
                     <p className="text-xs font-medium text-muted-foreground truncate">Sold by: <span className="text-foreground font-semibold">{product.shops.shop_name}</span></p>
                 </CardFooter>
             </Link>

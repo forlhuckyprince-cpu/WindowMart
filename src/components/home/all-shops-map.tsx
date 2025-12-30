@@ -9,8 +9,11 @@ import { Button } from '../ui/button';
 import Link from 'next/link';
 import { useLocation } from '@/hooks/use-location';
 import { toast } from '@/hooks/use-toast';
-import { Loader2, LocateFixed, Store, MapPin } from 'lucide-react';
+import { Loader2, LocateFixed, Store, MapPin, List } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '../ui/sheet';
+import { ShopListItem } from '../shared/shop-list-item';
+import { AnimatePresence, motion } from 'framer-motion';
 
 type AllShopsMapProps = {
   apiKey: string;
@@ -50,6 +53,11 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
   const handleMarkerClick = (e: any, shop: Shop) => {
     e.originalEvent.stopPropagation();
     setPopupInfo(shop);
+    mapRef.current?.easeTo({
+        center: [shop.longitude!, shop.latitude!],
+        zoom: 14,
+        duration: 500,
+    });
   };
   
   const handleZoomToUser = () => {
@@ -86,15 +94,6 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     if (isMapLoaded) {
       // Zoom to user on initial load
       handleZoomToUser();
-
-      // Set up live tracking interval
-      const intervalId = setInterval(() => {
-        // Silently get location without showing a toast on success
-        getLocation();
-      }, 120000); // 2 minutes in milliseconds
-
-      // Clean up interval on component unmount
-      return () => clearInterval(intervalId);
     }
   // This effect should only run once when the map is loaded.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,6 +112,8 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
     popupInfo.longitude!
   ) : null;
 
+  const shopsWithLocation = shops.filter(s => s.latitude && s.longitude);
+
   return (
     <div className="h-screen w-full relative">
       <Map
@@ -123,8 +124,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
         onClick={handleMapClick}
         onLoad={() => setIsMapLoaded(true)}
       >
-        {shops
-          .filter(shop => shop.latitude && shop.longitude)
+        {shopsWithLocation
           .map(shop => (
             <Marker
               key={shop.id}
@@ -133,12 +133,7 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
               onClick={(e) => handleMarkerClick(e, shop)}
               anchor="bottom"
             >
-              <div className="flex flex-col items-center cursor-pointer">
-                <div className="bg-white text-gray-800 text-xs font-bold rounded-lg px-2 py-1 shadow-lg mb-1 whitespace-nowrap">
-                  {shop.shop_name}
-                </div>
-                <Store className="h-8 w-8 text-primary fill-primary/30 drop-shadow-md" />
-              </div>
+              <Store className="h-8 w-8 text-primary drop-shadow-lg" style={{transform: `scale(${popupInfo?.id === shop.id ? 1.25 : 1})`}} />
             </Marker>
           ))
         }
@@ -147,17 +142,13 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             <Marker 
                 longitude={userLocation.coords.longitude} 
                 latitude={userLocation.coords.latitude}
-                anchor="bottom"
+                anchor="center"
             >
-                 <div className="flex flex-col items-center">
-                    <div className="bg-blue-500 text-white text-xs font-bold rounded-lg px-2 py-1 shadow-lg mb-1">
-                        You
-                    </div>
-                    <div className="h-4 w-4 rounded-full bg-blue-500 border-2 border-white shadow-md" />
-                 </div>
+                 <div className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-md animate-pulse-sm" />
             </Marker>
         )}
 
+        <AnimatePresence>
         {popupInfo && (
           <Popup
             longitude={popupInfo.longitude!}
@@ -166,34 +157,57 @@ export function AllShopsMap({ apiKey, shops }: AllShopsMapProps) {
             onClose={() => setPopupInfo(null)}
             closeOnClick={false}
             offset={40}
-            className="shadow-lg"
+            className="shadow-lg !rounded-2xl"
           >
-            <div className="p-1">
-              <h3 className="font-bold text-base">{popupInfo.shop_name}</h3>
-              <p className="text-sm text-muted-foreground">{popupInfo.category}</p>
-              {distance !== null && (
-                 <p className="text-xs text-muted-foreground mt-1 flex items-center">
-                    <MapPin className="h-3 w-3 mr-1" />
-                    {distance.toFixed(1)} km away
-                </p>
-              )}
-              <Button asChild size="sm" className="mt-2 w-full">
-                <Link href={`/shop/${popupInfo.id}`}>View Shop</Link>
-              </Button>
-            </div>
+             <motion.div initial={{opacity: 0, y: 10}} animate={{opacity: 1, y: 0}} exit={{opacity: 0, y: 10}}>
+                <div className="p-1">
+                <h3 className="font-bold text-base">{popupInfo.shop_name}</h3>
+                <p className="text-sm text-muted-foreground">{popupInfo.category}</p>
+                {distance !== null && (
+                    <p className="text-xs text-muted-foreground mt-1 flex items-center">
+                        <MapPin className="h-3 w-3 mr-1" />
+                        {distance.toFixed(1)} km away
+                    </p>
+                )}
+                <Button asChild size="sm" className="mt-2 w-full">
+                    <Link href={`/shop/${popupInfo.id}`}>View Shop</Link>
+                </Button>
+                </div>
+            </motion.div>
           </Popup>
         )}
+        </AnimatePresence>
       </Map>
-      <div className="absolute top-4 right-4 z-10">
-        <Button onClick={handleZoomToUser} disabled={locationLoading} variant="secondary" size="icon" className="rounded-full shadow-lg">
-          {locationLoading && !userLocation ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            <LocateFixed className="h-5 w-5" />
-          )}
-          <span className="sr-only">Zoom to my location</span>
-        </Button>
-      </div>
+
+        <div className="absolute top-4 right-4 z-10 flex flex-col gap-2">
+            <Button onClick={handleZoomToUser} disabled={locationLoading} variant="secondary" size="icon" className="rounded-full shadow-lg">
+            {locationLoading && !userLocation ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+                <LocateFixed className="h-5 w-5" />
+            )}
+            <span className="sr-only">Zoom to my location</span>
+            </Button>
+
+            <Sheet>
+                <SheetTrigger asChild>
+                    <Button variant="secondary" size="icon" className="rounded-full shadow-lg">
+                        <List className="h-5 w-5" />
+                        <span className="sr-only">View list of shops</span>
+                    </Button>
+                </SheetTrigger>
+                <SheetContent side="bottom" className="rounded-t-2xl max-h-[80vh]">
+                    <SheetHeader>
+                        <SheetTitle>Nearby Shops</SheetTitle>
+                    </SheetHeader>
+                    <div className="py-4 space-y-3 overflow-y-auto">
+                        {shopsWithLocation.map(shop => (
+                            <ShopListItem key={shop.id} shop={shop as any} user={null} />
+                        ))}
+                    </div>
+                </SheetContent>
+            </Sheet>
+        </div>
     </div>
   );
 }

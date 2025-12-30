@@ -25,7 +25,7 @@ function ShopListSkeleton() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="space-y-3">
-                    <Skeleton className="h-48 w-full" />
+                    <Skeleton className="h-48 w-full rounded-2xl" />
                     <Skeleton className="h-6 w-3/4" />
                     <Skeleton className="h-4 w-1/2" />
                     <Skeleton className="h-4 w-1/4" />
@@ -83,7 +83,7 @@ export function ConsumerDashboard() {
   const fetchShops = useCallback(async () => {
       setLoadingShops(true);
       const supabase = createClient();
-      const { data, error } = await supabase.from('shops').select('*');
+      const { data, error } = await supabase.from('shops').select('*, favorites(user_id)');
       
       if (error || !data) {
         console.error('Error fetching shops:', error);
@@ -180,9 +180,9 @@ export function ConsumerDashboard() {
       {loadingShops ? (
         <ShopListSkeleton />
       ) : filteredShops.length > 0 ? (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {filteredShops.map((shop) => (
-            <ShopCard key={shop.id} shop={shop} showDistance={hasLocation && isFinite(shop.distance)} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 md:gap-6">
+          {filteredShops.map((shop, index) => (
+            <ShopCard key={shop.id} shop={shop as any} user={user} index={index} />
           ))}
         </div>
       ) : (

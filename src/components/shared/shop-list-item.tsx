@@ -29,7 +29,7 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
 
   return (
     <div
-      className="bg-card rounded-2xl shadow-sm border border-border/30 p-4 flex items-center gap-4 transition-all duration-200 active:scale-[0.98]"
+      className="bg-card rounded-2xl shadow-md border border-border/20 p-4 flex items-center gap-4 transition-all duration-200 active:scale-[0.98] cursor-pointer"
       onClick={handleCardClick}
     >
       <div className="relative h-16 w-16 flex-shrink-0">
@@ -48,7 +48,7 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
       </div>
 
       <div className="flex-1 min-w-0">
-        <h3 className="font-bold truncate leading-tight">{shop.shop_name}</h3>
+        <h3 className="font-bold truncate text-base">{shop.shop_name}</h3>
         <p className="text-sm text-primary font-medium">{shop.category}</p>
         <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
             <span>{shop.products.length} products</span>

@@ -312,10 +312,10 @@ export function ConsumerDashboard() {
         <div className="p-4 pt-0">
           <form onSubmit={handleProductSearch}>
               <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
                   <Input 
                       placeholder="Search products or vendors..."
-                      className="pl-10 bg-card rounded-xl h-12 shadow-sm border-2 border-transparent focus-visible:border-primary focus-visible:ring-0"
+                      className="pl-12 bg-card rounded-full h-14 shadow-sm border-2 border-transparent focus-visible:border-primary focus-visible:ring-0"
                       value={productSearchTerm}
                       onChange={(e) => setProductSearchTerm(e.target.value)}
                   />
@@ -336,7 +336,7 @@ export function ConsumerDashboard() {
                     </p>
                      <Button variant="outline" size="sm" onClick={handleRefreshLocation} disabled={locationLoading}>
                         {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <LocateFixed className="w-4 h-4" />}
-                        <span className="ml-2">Update Location</span>
+                        <span className="ml-2 hidden sm:inline">Update</span>
                      </Button>
                   </div>
                 </div>
@@ -346,10 +346,10 @@ export function ConsumerDashboard() {
                     <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
                          <div className="flex flex-col items-center gap-2 flex-shrink-0" onClick={() => setSelectedCategory('all')}>
                             <button className={cn(
-                                "h-16 w-16 rounded-2xl flex items-center justify-center transition-colors",
-                                selectedCategory === 'all' ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'
+                                "h-20 w-20 rounded-2xl flex items-center justify-center transition-all duration-300",
+                                selectedCategory === 'all' ? 'bg-primary text-primary-foreground shadow-lg scale-105' : 'bg-card text-foreground'
                             )}>
-                                <Store className="h-7 w-7" />
+                                <Store className="h-8 w-8" />
                             </button>
                             <span className="text-xs font-medium text-muted-foreground">All</span>
                         </div>
@@ -358,10 +358,10 @@ export function ConsumerDashboard() {
                             return (
                                 <div key={cat} className="flex flex-col items-center gap-2 flex-shrink-0" onClick={() => setSelectedCategory(cat)}>
                                     <button className={cn(
-                                        "h-16 w-16 rounded-2xl flex items-center justify-center transition-colors",
-                                        selectedCategory === cat ? 'bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'
+                                        "h-20 w-20 rounded-2xl flex items-center justify-center transition-all duration-300",
+                                        selectedCategory === cat ? 'bg-primary text-primary-foreground shadow-lg scale-105' : 'bg-card text-foreground'
                                     )}>
-                                        <Icon className="h-7 w-7" />
+                                        <Icon className="h-8 w-8" />
                                     </button>
                                     <span className="text-xs font-medium text-muted-foreground">{cat}</span>
                                 </div>
@@ -385,8 +385,8 @@ export function ConsumerDashboard() {
                     </div>
                     {loading ? (
                          <div className="px-4 space-y-3">
-                            <Skeleton className="h-24 w-full rounded-xl" />
-                            <Skeleton className="h-24 w-full rounded-xl" />
+                            <Skeleton className="h-24 w-full rounded-2xl" />
+                            <Skeleton className="h-24 w-full rounded-2xl" />
                          </div>
                     ) : filteredShops.length > 0 ? (
                         <div className="px-4 space-y-3">
@@ -409,8 +409,8 @@ export function ConsumerDashboard() {
                 </div>
                  {isSearchingProducts ? (
                     <div className="grid grid-cols-2 gap-4 px-4">
-                        <Skeleton className="h-48 w-full rounded-xl" />
-                        <Skeleton className="h-48 w-full rounded-xl" />
+                        <Skeleton className="h-48 w-full rounded-2xl" />
+                        <Skeleton className="h-48 w-full rounded-2xl" />
                     </div>
                  ) : productResults.length > 0 ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4">
