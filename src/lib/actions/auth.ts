@@ -52,8 +52,8 @@ export async function login(prevState: any, formData: FormData) {
 const signupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  terms: z.literal('on', {
-    errorMap: () => ({ message: 'You must accept the terms and conditions.' }),
+  terms: z.string().refine(value => value === 'on', {
+    message: 'You must accept the terms and conditions.',
   }),
 });
 
@@ -85,15 +85,6 @@ export async function signup(prevState: any, formData: FormData) {
     }
     console.error('Signup error:', signUpError);
     return { status: 'error', message: `Could not authenticate user: ${signUpError.message}` };
-  }
-
-  if (!authData.user) {
-      return { status: 'error', message: 'User was not created. Please try again.' };
-  }
-  
-  // If the user already existed but was unconfirmed, Supabase resends the confirmation email.
-  if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
-    return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
   }
   
   return { status: 'success', message: 'Check your email to continue the sign up process' };
@@ -149,7 +140,7 @@ export async function completeProfile(prevState: any, formData: FormData) {
     
     const { error } = await supabase
         .from('profiles')
-        .update({ username, role, phone, public_email, default_latitude, default_longitude })
+        .update({ username, role, phone, public_email, default_latitude, default_longitude, updated_at: new Date().toISOString() })
         .eq('id', user.id);
     
     if (error) {
@@ -242,5 +233,3 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
-
-

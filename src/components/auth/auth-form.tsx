@@ -47,8 +47,8 @@ const signupFormSchema = z.object({
   password: z
     .string()
     .min(8, { message: 'Password must be at least 8 characters.' }),
-  terms: z.literal('on', {
-    errorMap: () => ({ message: 'You must accept the terms and conditions.' }),
+  terms: z.boolean().refine(value => value === true, {
+    message: 'You must accept the terms and conditions.',
   }),
 });
 
@@ -81,7 +81,7 @@ export function AuthForm({ mode, error }: AuthFormProps) {
     defaultValues: {
       email: '',
       password: '',
-      ...(mode === 'signup' && { terms: undefined }),
+      ...(mode === 'signup' && { terms: false }),
     },
   });
   
@@ -139,7 +139,7 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                     <div className="relative">
                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                        <FormControl>
-                        <Input placeholder="you@example.com" {...field} className="pl-10" />
+                        <Input placeholder="you@example.com" {...field} />
                       </FormControl>
                     </div>
                     <FormMessage />
@@ -182,11 +182,9 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                     <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                       <FormControl>
                         <Checkbox
-                          {...field}
-                          checked={field.value === 'on'}
-                          onCheckedChange={(checked) => {
-                            field.onChange(checked ? 'on' : 'off');
-                          }}
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          name={field.name}
                         />
                       </FormControl>
                       <div className="space-y-1 leading-none">
@@ -194,7 +192,15 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                           I accept the terms and conditions
                         </FormLabel>
                         <FormDescription>
-                          You agree to our Terms of Service and Privacy Policy.
+                          You agree to our{' '}
+                          <Link href="/terms" className="underline hover:text-primary">
+                            Terms of Service
+                          </Link>{' '}
+                          and{' '}
+                          <Link href="/privacy" className="underline hover:text-primary">
+                            Privacy Policy
+                          </Link>
+                          .
                         </FormDescription>
                          <FormMessage />
                       </div>
