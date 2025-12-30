@@ -49,17 +49,17 @@ export async function login(prevState: any, formData: FormData) {
   redirect('/home?login_success=true');
 }
 
-const simpleSignupSchema = z.object({
+const signupSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  terms: z.literal('true', {
+  terms: z.literal('on', {
     errorMap: () => ({ message: 'You must accept the terms and conditions.' }),
   }),
 });
 
 export async function signup(prevState: any, formData: FormData) {
   const supabase = createClient();
-  const parsed = simpleSignupSchema.safeParse(Object.fromEntries(formData));
+  const parsed = signupSchema.safeParse(Object.fromEntries(formData));
 
   if (!parsed.success) {
       const firstError = parsed.error.issues[0];
@@ -70,7 +70,7 @@ export async function signup(prevState: any, formData: FormData) {
   
   const redirectURL = `${new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002').origin}/auth/callback`;
 
-  // Step 1: Create the user in the authentication system.
+  // The database trigger 'on_auth_user_created' will handle creating the profile.
   const { data: authData, error: signUpError } = await supabase.auth.signUp({
     email,
     password,
@@ -91,9 +91,6 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: 'User was not created. Please try again.' };
   }
   
-  // A trigger in the database will automatically create the profile row.
-  // We just need to handle the success/error of the auth operation.
-
   // If the user already existed but was unconfirmed, Supabase resends the confirmation email.
   if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
     return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
@@ -245,4 +242,5 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
+
 

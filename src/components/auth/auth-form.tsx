@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -31,6 +32,8 @@ import { Eye, EyeOff, Loader2, Mail, Lock, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { CheckCircle } from 'lucide-react';
+import { Checkbox } from '../ui/checkbox';
+import { Label } from '../ui/label';
 
 const loginFormSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -44,6 +47,9 @@ const signupFormSchema = z.object({
   password: z
     .string()
     .min(8, { message: 'Password must be at least 8 characters.' }),
+  terms: z.literal('on', {
+    errorMap: () => ({ message: 'You must accept the terms and conditions.' }),
+  }),
 });
 
 
@@ -75,6 +81,7 @@ export function AuthForm({ mode, error }: AuthFormProps) {
     defaultValues: {
       email: '',
       password: '',
+      ...(mode === 'signup' && { terms: undefined }),
     },
   });
   
@@ -167,6 +174,34 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                   </FormItem>
                 )}
               />
+              {mode === 'signup' && (
+                <FormField
+                    control={form.control}
+                    name="terms"
+                    render={({ field }) => (
+                    <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
+                      <FormControl>
+                        <Checkbox
+                          {...field}
+                          checked={field.value === 'on'}
+                          onCheckedChange={(checked) => {
+                            field.onChange(checked ? 'on' : 'off');
+                          }}
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <FormLabel>
+                          I accept the terms and conditions
+                        </FormLabel>
+                        <FormDescription>
+                          You agree to our Terms of Service and Privacy Policy.
+                        </FormDescription>
+                         <FormMessage />
+                      </div>
+                    </FormItem>
+                    )}
+                />
+              )}
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
               <Button type="submit" className="w-full" disabled={isPending}>
