@@ -4,12 +4,12 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* Soft Gray */
-    --background-start-rgb: 248 250 252; /* Soft Gray */
-    --background-mid-rgb: 248 250 252;   /* Soft Gray */
-    --background-end-rgb: 248 250 252;   /* Soft Gray */
+    --background: 252 100% 98%;      /* Soft Lavender */
+    --background-start-rgb: 245 243 255; /* Soft Lavender */
+    --background-mid-rgb: 255 241 242;   /* Peach Tint */
+    --background-end-rgb: 255 241 242;   /* Peach Tint */
 
-    --foreground: 222 47% 11%; /* Midnight Blue */
+    --foreground: 222 47% 11%;     /* Midnight Blue (for contrast) */
 
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
@@ -17,28 +17,28 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 222 47% 11%;   /* Midnight Blue */
+    --primary: 222 83% 53%;         /* Electric Blue */
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 244 59% 51%; /* Indigo */
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 276 82% 56%;       /* Hot Purple */
+    --secondary-foreground: 210 40% 98%;
     
-    --accent-teal: 187 85% 53%; /* Cyan */
-    --accent-orange: 45 96% 53%;  /* Gold */
-    --accent-rose: 334 88% 70%;  /* Rose */
+    --accent-teal: 145 63% 45%;     /* Neon Green */
+    --accent-orange: 38 92% 50%;    /* Amber */
+    --accent-rose: 330 83% 60%;    /* Neon Pink */
 
     --muted: 215 28% 47%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 187 85% 53%; /* Cyan for general accent */
-    --accent-foreground: 222 47% 11%;
+    --accent: 145 63% 45%;          /* Neon Green for general accent */
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 334 88% 70%; /* Rose for destructive */
+    --destructive: 330 83% 60%;     /* Neon Pink for destructive */
     --destructive-foreground: 0 0% 98%;
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 244 59% 51%; /* Indigo for ring */
+    --ring: 276 82% 56%;            /* Hot Purple for ring */
 
     --radius: 0.8rem;
   }
