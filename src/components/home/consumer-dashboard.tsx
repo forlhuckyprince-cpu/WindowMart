@@ -275,14 +275,19 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 pb-4 backdrop-blur-sm">
-        <div className="p-4 pt-6">
+      <header className="sticky top-0 bg-background/80 z-10 py-4 backdrop-blur-sm">
+        <div className="px-4 text-center mb-4">
+            <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
+                <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
+            </h1>
+        </div>
+        <div className="px-4">
             <form onSubmit={handleProductSearch}>
                 <div className="relative">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
                     <Input 
-                        placeholder="Search products or vendors..."
-                        className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-foreground/40"
+                        placeholder="Search for products or vendors..."
+                        className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-foreground/50"
                         value={productSearchTerm}
                         onChange={(e) => setProductSearchTerm(e.target.value)}
                     />
@@ -304,10 +309,10 @@ export function ConsumerDashboard() {
             </form>
         </div>
         {!hasSearched && (
-            <div className="px-4 mt-2">
+            <div className="px-4 mt-4">
                 <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
+                    <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-primary font-medium")}>
                         <MapPin className="h-4 w-4 text-accent-teal" />
                         {locationLoading ? 'Finding location...' : locationText}
                     </p>
@@ -330,7 +335,7 @@ export function ConsumerDashboard() {
                                 "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
                                 selectedCategory === 'all' ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : 'bg-card text-foreground'
                             )}>
-                                <Store className="h-7 w-7" />
+                                <Store className="h-8 w-8" />
                             </button>
                             <span className="text-xs font-medium text-foreground">All</span>
                         </div>
@@ -342,7 +347,7 @@ export function ConsumerDashboard() {
                                         "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
                                         selectedCategory === cat ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : style.color
                                     )}>
-                                        <style.icon className="h-7 w-7" />
+                                        <style.icon className="h-8 w-8" />
                                     </button>
                                     <span className="text-xs font-medium text-foreground">{cat}</span>
                                 </div>
