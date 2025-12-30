@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { Shop } from '../types';
-import { createAdminClient } from '../supabase/admin';
 
 const shopSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -39,79 +38,78 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
     return { status: 'error', message: 'Invalid form data. Please check your entries.' };
   }
 
-  const shopDetails = parsed.data;
+  let shopData = parsed.data;
+  let shopId = existingShopId;
+  let savedShop: Shop | null = null;
   let imageUrl: string | undefined = undefined;
 
-  // Step 1: Handle image upload first, if an image is provided.
-  if (imageFile && imageFile.size > 0) {
-    const shopIdForPath = existingShopId || crypto.randomUUID();
-    const fileExt = imageFile.name.split('.').pop();
-    const filePath = `${user.id}/${shopIdForPath}/shop-image.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-        .from('shops')
-        .upload(filePath, imageFile, { upsert: true });
-
-    if (uploadError) {
-        console.error('Image upload failed:', uploadError);
-        return { status: 'error', message: `Image upload failed: ${uploadError.message}` };
-    }
-    
-    const { data: urlData } = supabase.storage
-        .from('shops')
-        .getPublicUrl(filePath);
-        
-    imageUrl = `${urlData.publicUrl}?t=${new Date().getTime()}`;
-  }
-
-  let savedShop: Shop | null = null;
-  
   try {
-      const dataToSave = { 
-        ...shopDetails, 
-        ...(imageUrl && { image_url: imageUrl })
-      };
+    // If it's a NEW shop, create it first to get an ID.
+    if (!shopId) {
+      const { data: newShop, error: insertError } = await supabase
+        .from('shops')
+        .insert({ ...shopData, owner_id: user.id })
+        .select()
+        .single();
+      
+      if (insertError) throw new Error(`Failed to create shop: ${insertError.message}`);
+      
+      savedShop = newShop;
+      shopId = newShop.id;
+    }
 
-      if (existingShopId) {
-        // Update existing shop
-        const { data, error: updateError } = await supabase
+    // Now, handle the image upload if a file exists. We need a shopId for this.
+    if (imageFile && imageFile.size > 0 && shopId) {
+      const filePath = `${user.id}/${shopId}/shop-image.${imageFile.name.split('.').pop()}`;
+
+      // 1. Upload image
+      const { error: uploadError } = await supabase.storage
+          .from('shops')
+          .upload(filePath, imageFile, { upsert: true });
+
+      if (uploadError) throw new Error(`Image upload failed: ${uploadError.message}`);
+      
+      // 2. Get public URL
+      const { data: urlData } = supabase.storage
+          .from('shops')
+          .getPublicUrl(filePath);
+          
+      if (!urlData.publicUrl) throw new Error("Failed to get public URL for the image.");
+
+      imageUrl = `${urlData.publicUrl}?t=${new Date().getTime()}`;
+    }
+
+    // If we have an image URL OR if it's an existing shop being updated, run the update.
+    const dataToUpdate = { 
+        ...shopData, 
+        ...(imageUrl && { image_url: imageUrl })
+    };
+    
+    // We only need to update if it's an existing shop OR if a new shop had an image to link.
+    if (existingShopId || imageUrl) {
+        const { data: updatedShop, error: updateError } = await supabase
             .from('shops')
-            .update(dataToSave)
-            .eq('id', existingShopId)
+            .update(dataToUpdate)
+            .eq('id', shopId!)
             .eq('owner_id', user.id)
             .select()
             .single();
-        if (updateError) throw updateError;
-        savedShop = data;
-      } else {
-        // Create new shop
-        const { data, error: insertError } = await supabase
-            .from('shops')
-            .insert({ ...dataToSave, owner_id: user.id })
-            .select()
-            .single();
-        if (insertError) throw insertError;
-        savedShop = data;
-      }
+
+        if (updateError) throw new Error(`Failed to update shop details: ${updateError.message}`);
+        savedShop = updatedShop;
+    }
+
+    // Revalidate paths
+    revalidatePath('/home/my-shop');
+    revalidatePath('/home');
+    if (shopId) {
+      revalidatePath(`/shop/${shopId}`);
+    }
+  
+    return { status: 'success', message: 'Shop details saved successfully!', data: savedShop };
 
   } catch (err: any) {
-      console.error('Error saving shop to database:', err);
-      // If DB operation fails, especially during creation, try to clean up the uploaded image.
-      if (imageUrl && !existingShopId) {
-        const filePath = new URL(imageUrl).pathname.split('/shops/')[1];
-        if (filePath) {
-            const adminClient = createAdminClient();
-            await adminClient.storage.from('shops').remove([decodeURIComponent(filePath)]);
-        }
-      }
-      return { status: 'error', message: `There was an error saving your shop: ${err.message}` };
+      console.error('Error in saveShop action:', err);
+      return { status: 'error', message: err.message || 'An unexpected error occurred.' };
   }
-
-  revalidatePath('/home/my-shop');
-  revalidatePath('/home');
-  if (savedShop) {
-    revalidatePath(`/shop/${savedShop.id}`);
-  }
-  
-  return { status: 'success', message: 'Shop details saved successfully!', data: savedShop };
 }
