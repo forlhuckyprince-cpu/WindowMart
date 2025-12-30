@@ -106,7 +106,7 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
         const filePath = new URL(imageUrl).pathname.split('/shops/')[1];
         if (filePath) {
             const adminClient = createAdminClient();
-            await adminClient.storage.from('shops').remove([filePath]);
+            await adminClient.storage.from('shops').remove([decodeURIComponent(filePath)]);
         }
       }
       return { status: 'error', message: `There was an error saving your shop: ${err.message}` };
