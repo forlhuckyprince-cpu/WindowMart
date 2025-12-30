@@ -326,10 +326,10 @@ export function ConsumerDashboard() {
                     <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar px-4" style={{scrollSnapType: 'x mandatory'}}>
                          <div className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory('all')}>
                             <button className={cn(
-                                "h-28 w-28 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
+                                "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
                                 selectedCategory === 'all' ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : 'bg-card text-foreground'
                             )}>
-                                <Store className="h-10 w-10" />
+                                <Store className="h-8 w-8" />
                             </button>
                             <span className="text-xs font-medium text-foreground">All</span>
                         </div>
@@ -338,10 +338,10 @@ export function ConsumerDashboard() {
                             return (
                                 <div key={cat} className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory(cat)}>
                                     <button className={cn(
-                                        "h-28 w-28 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
+                                        "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
                                         selectedCategory === cat ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : style.color
                                     )}>
-                                        <style.icon className="h-10 w-10" />
+                                        <style.icon className="h-8 w-8" />
                                     </button>
                                     <span className="text-xs font-medium text-foreground">{cat}</span>
                                 </div>
