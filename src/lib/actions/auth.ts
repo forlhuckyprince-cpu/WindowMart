@@ -51,7 +51,10 @@ export async function login(prevState: any, formData: FormData) {
 
 const simpleSignupSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6, "Password must be at least 6 characters."),
+  password: z.string().min(8, "Password must be at least 8 characters."),
+  terms: z.literal('true', {
+    errorMap: () => ({ message: 'You must accept the terms and conditions.' }),
+  }),
 });
 
 export async function signup(prevState: any, formData: FormData) {
@@ -88,20 +91,12 @@ export async function signup(prevState: any, formData: FormData) {
       return { status: 'error', message: 'User was not created. Please try again.' };
   }
   
+  // A trigger in the database will automatically create the profile row.
+  // We just need to handle the success/error of the auth operation.
+
+  // If the user already existed but was unconfirmed, Supabase resends the confirmation email.
   if (authData.user && authData.user.identities && authData.user.identities.length === 0) {
-    const { error: profileError } = await supabase.from('profiles').upsert({ id: authData.user.id }, { onConflict: 'id' });
-    if (profileError) console.error("Error ensuring profile exists on re-signup:", profileError);
-
     return { status: 'success', message: 'A user with this email already exists. We have sent a new confirmation link to your email.' };
-  }
-
-  const { error: profileError } = await supabase
-    .from('profiles')
-    .insert({ id: authData.user.id });
-
-  if (profileError) {
-      console.error('Error creating profile:', profileError);
-      return { status: 'error', message: `Your account was created, but we couldn't set up your profile. Error: ${profileError.message}` };
   }
   
   return { status: 'success', message: 'Check your email to continue the sign up process' };
@@ -111,7 +106,7 @@ export async function signup(prevState: any, formData: FormData) {
 export async function logout() {
   const supabase = createClient();
   await supabase.auth.signOut();
-  redirect('/login');
+  redirect('/');
 }
 
 const completeProfileSchema = z.object({
@@ -250,3 +245,4 @@ export async function updateProfile(prevState: any, formData: FormData) {
 
     return { status: 'success', message: 'Profile updated successfully!' };
 }
+
