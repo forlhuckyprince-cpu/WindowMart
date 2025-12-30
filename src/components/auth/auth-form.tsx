@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useForm, useWatch } from 'react-hook-form';
@@ -139,7 +140,7 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                     <div className="relative">
                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                        <FormControl>
-                        <Input placeholder="you@example.com" {...field} />
+                        <Input placeholder="you@example.com" {...field} className="pl-10 placeholder:text-center" />
                       </FormControl>
                     </div>
                     <FormMessage />
@@ -184,7 +185,6 @@ export function AuthForm({ mode, error }: AuthFormProps) {
                         <Checkbox
                           checked={field.value}
                           onCheckedChange={field.onChange}
-                          name={field.name}
                         />
                       </FormControl>
                       <div className="space-y-1 leading-none">
