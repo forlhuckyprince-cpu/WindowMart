@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Map, Heart, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const navItems = [
   { href: '/home', icon: Home, label: 'Discover' },
@@ -18,8 +18,8 @@ export function BottomNavBar() {
   const pathname = usePathname();
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 h-24 px-4 pb-4 pointer-events-none">
-      <nav className="relative flex justify-around items-center h-full bg-card/70 backdrop-blur-xl border border-border/30 rounded-2xl shadow-2xl shadow-black/10 overflow-hidden pointer-events-auto">
+    <div className="fixed bottom-0 left-0 right-0 z-50 h-20 px-2 pb-2 pointer-events-none">
+      <nav className="relative flex justify-around items-center h-full bg-background/80 backdrop-blur-xl border border-border/30 rounded-2xl shadow-2xl shadow-black/10 overflow-hidden pointer-events-auto">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (
@@ -28,7 +28,7 @@ export function BottomNavBar() {
               href={item.href}
               className={cn(
                 'relative flex flex-col items-center justify-center text-muted-foreground w-full h-full transition-colors z-10',
-                isActive ? 'text-secondary' : 'hover:text-primary/80'
+                isActive ? 'text-primary' : 'hover:text-primary/80'
               )}
             >
               <item.icon className={cn('h-6 w-6 mb-0.5 transition-all', isActive ? 'scale-110 stroke-[2.5px]' : '')} />
@@ -48,7 +48,7 @@ export function BottomNavBar() {
               {isActive && (
                  <motion.div
                     layoutId="active-nav-indicator"
-                    className="absolute inset-0 bg-secondary/10 z-0"
+                    className="absolute inset-0 bg-primary/10 z-0"
                     initial={false}
                     animate={{ opacity: 1 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 30 }}
