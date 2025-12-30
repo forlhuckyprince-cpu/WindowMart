@@ -119,5 +119,3 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
   }
   return { status: 'success', message: 'Shop details saved successfully!', data: savedShop };
 }
-
-```
