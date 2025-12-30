@@ -36,6 +36,8 @@ const shopDetailsSchema = z.object({
   category: z.string().optional(),
   latitude: z.coerce.number().optional(),
   longitude: z.coerce.number().optional(),
+  image: z.instanceof(File).optional(),
+  shop_id: z.string().optional(),
 });
 
 
@@ -51,8 +53,6 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
   const [shop, setShop] = useState(initialShop);
 
   const [imagePreview, setImagePreview] = useState<string | null>(initialShop?.image_url || null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-
   const router = useRouter();
 
   const initialCenter =
@@ -70,6 +70,7 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
       category: shop?.category || '',
       latitude: shop?.latitude || undefined,
       longitude: shop?.longitude || undefined,
+      shop_id: shop?.id || undefined,
     },
   });
   
@@ -85,7 +86,8 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
           if (state.data) {
             setShop(state.data as Shop);
           }
-          setSelectedFile(null);
+          const imageField = document.getElementById('shop-image-upload') as HTMLInputElement;
+          if(imageField) imageField.value = '';
           router.refresh();
       }
     }
@@ -116,30 +118,10 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setSelectedFile(file);
+      form.setValue('image', file, { shouldDirty: true });
       setImagePreview(URL.createObjectURL(file));
-      // Mark the form as dirty to enable the submit button
-      form.setValue('shop_name', form.getValues('shop_name'), { shouldDirty: true });
     }
   };
-
-  const handleFormSubmit = async (data: z.infer<typeof shopDetailsSchema>) => {
-    const formData = new FormData();
-    Object.entries(data).forEach(([key, value]) => {
-      if (value !== undefined) {
-        formData.append(key, String(value));
-      }
-    });
-
-    if (shop?.id) {
-        formData.append('shop_id', shop.id);
-    }
-    if (selectedFile) {
-        formData.append('image', selectedFile);
-    }
-
-    dispatch(formData);
-  }
   
   return (
     <Card>
@@ -150,7 +132,7 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
           </CardDescription>
       </CardHeader>
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+        <form action={dispatch}>
             <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-6">
@@ -164,20 +146,31 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
                                 )}
                             </div>
                         </FormItem>
-                        <Button type="button" variant="outline" asChild className="w-full">
-                            <label htmlFor="shop-image-upload" className="cursor-pointer">
-                                <Upload className="mr-2 h-4 w-4" />
-                                {imagePreview ? 'Change Image' : 'Choose Image'}
-                                <Input
-                                    id="shop-image-upload"
-                                    type="file"
-                                    accept="image/*"
-                                    className="sr-only"
-                                    onChange={handleFileChange}
-                                    disabled={isPending}
-                                />
-                            </label>
-                        </Button>
+                        <FormField
+                            control={form.control}
+                            name="image"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormControl>
+                                    <Button type="button" variant="outline" asChild className="w-full">
+                                        <label htmlFor="shop-image-upload" className="cursor-pointer">
+                                            <Upload className="mr-2 h-4 w-4" />
+                                            {imagePreview ? 'Change Image' : 'Choose Image'}
+                                            <Input
+                                                id="shop-image-upload"
+                                                type="file"
+                                                accept="image/*"
+                                                className="sr-only"
+                                                onChange={handleFileChange}
+                                                disabled={isPending}
+                                            />
+                                        </label>
+                                    </Button>
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
                     </div>
                     <div className="space-y-6">
                         <FormField
@@ -251,6 +244,7 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
                             <FormField control={form.control} name="longitude" render={({ field }) => <input type="hidden" {...field} />} />
                     </div>
                 </div>
+                 {shop?.id && <input type="hidden" name="shop_id" value={shop.id} />}
             </CardContent>
             <CardFooter>
                 <Button type="submit" disabled={isPending || !form.formState.isDirty}>
