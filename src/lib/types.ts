@@ -1,4 +1,5 @@
 
+
 import { Database } from './database.types';
 import { User } from '@supabase/supabase-js';
 import { z } from 'zod';
@@ -37,6 +38,7 @@ export type ShopWithPrice = Shop & {
     is_open: boolean; // Placeholder for open status
     shop_type: 'retailer' | 'wholesaler' | null;
     favorites?: { user_id: string }[];
+    products: Product[];
 };
 
 

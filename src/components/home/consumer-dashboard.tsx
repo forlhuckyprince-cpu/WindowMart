@@ -84,7 +84,7 @@ export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const { location, getLocation, loading: locationLoading } = useLocation();
-  const [shops, setShops] = useState<(ShopWithPrice & {products: Product[]})[]>([]);
+  const [shops, setShops] = useState<ShopWithPrice[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
   
@@ -138,30 +138,38 @@ export function ConsumerDashboard() {
     try {
       const viewerRole = profile?.role ?? null;
 
-      // Fetch all shops with their products and owner's role
-      const { data: allShops, error: shopsError } = await supabase
-        .from('shops')
-        .select('*, products(*), profiles:owner_id(role)');
+      // Fetch shops and their products separately
+      const { data: shopsData, error: shopsError } = await supabase
+        .from('shop_with_owner_role')
+        .select('*');
 
-      if (shopsError) {
-        console.error('Error fetching shops:', shopsError);
+      const { data: productsData, error: productsError } = await supabase
+        .from('products')
+        .select('*');
+
+      if (shopsError || productsError) {
+        console.error('Error fetching data:', shopsError || productsError);
         setShops([]);
         return;
       }
-      if (!allShops) {
-        setShops([]);
-        return;
-      }
 
-      const typedShops = allShops as (Shop & {
-        products: Product[];
-        profiles: { role: string | null } | null;
-      })[];
+      const productsByShopId = (productsData || []).reduce((acc, product) => {
+        if (!acc[product.shop_id]) {
+          acc[product.shop_id] = [];
+        }
+        acc[product.shop_id].push(product);
+        return acc;
+      }, {} as Record<string, Product[]>);
+      
+      const allShops = (shopsData || []).map(shop => ({
+          ...shop,
+          products: productsByShopId[shop.id] || []
+      }));
 
       // Filter shops based on viewer's role
       const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
-        ? typedShops.filter(shop => shop.profiles?.role !== 'wholesaler')
-        : typedShops;
+        ? allShops.filter(shop => shop.role !== 'wholesaler')
+        : allShops;
 
       // Process and enrich the visible shops
       const allAvgPrices: number[] = visibleShops
@@ -178,7 +186,7 @@ export function ConsumerDashboard() {
       const currentLat = profile?.default_latitude ?? location?.coords.latitude;
       const currentLng = profile?.default_longitude ?? location?.coords.longitude;
 
-      const shopsWithDetails: (ShopWithPrice & { products: Product[] })[] = visibleShops.map(shop => {
+      const shopsWithDetails: ShopWithPrice[] = visibleShops.map(shop => {
         const avgPrice = (!shop.products || shop.products.length === 0)
           ? 0
           : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
@@ -191,7 +199,7 @@ export function ConsumerDashboard() {
           average_price: avgPrice,
           price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
           is_open: true, // Placeholder
-          shop_type: (shop.profiles?.role as 'retailer' | 'wholesaler' | null) || null,
+          shop_type: (shop.role as 'retailer' | 'wholesaler' | null) || null,
           products: shop.products || [],
         };
       }).sort((a, b) => a.distance - b.distance);
@@ -409,5 +417,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
