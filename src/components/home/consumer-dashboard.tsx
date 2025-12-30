@@ -27,9 +27,9 @@ function DashboardSkeleton() {
             <div className="space-y-2">
                 <Skeleton className="h-6 w-32" />
                  <div className="flex gap-4 overflow-x-hidden">
-                    <Skeleton className="h-28 w-28 rounded-2xl flex-shrink-0" />
-                    <Skeleton className="h-28 w-28 rounded-2xl flex-shrink-0" />
-                    <Skeleton className="h-28 w-28 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
                 </div>
             </div>
             <div className="space-y-4">
@@ -275,36 +275,36 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 pt-4 pb-4 backdrop-blur-sm">
-        <div className="p-4">
-          <form onSubmit={handleProductSearch}>
-              <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
-                  <Input 
-                      placeholder="Search products or vendors..."
-                      className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-foreground/40"
-                      value={productSearchTerm}
-                      onChange={(e) => setProductSearchTerm(e.target.value)}
-                  />
-                  {productSearchTerm && (
-                    <Button 
-                      type="button" 
-                      variant="ghost" 
-                      size="icon" 
-                      className="absolute right-4 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full"
-                      onClick={() => {
-                        setProductSearchTerm('');
-                        setHasSearched(false);
-                      }}
-                    >
-                      <X className="h-4 w-4"/>
-                    </Button>
-                  )}
-              </div>
-          </form>
+      <header className="sticky top-0 bg-background/80 z-10 pb-4 backdrop-blur-sm">
+        <div className="p-4 pt-6">
+            <form onSubmit={handleProductSearch}>
+                <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
+                    <Input 
+                        placeholder="Search products or vendors..."
+                        className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-foreground/40"
+                        value={productSearchTerm}
+                        onChange={(e) => setProductSearchTerm(e.target.value)}
+                    />
+                    {productSearchTerm && (
+                      <Button 
+                        type="button" 
+                        variant="ghost" 
+                        size="icon" 
+                        className="absolute right-4 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full"
+                        onClick={() => {
+                          setProductSearchTerm('');
+                          setHasSearched(false);
+                        }}
+                      >
+                        <X className="h-4 w-4"/>
+                      </Button>
+                    )}
+                </div>
+            </form>
         </div>
         {!hasSearched && (
-             <div className="px-4 mt-2">
+            <div className="px-4 mt-2">
                 <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
@@ -327,7 +327,7 @@ export function ConsumerDashboard() {
                     <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar px-4" style={{scrollSnapType: 'x mandatory'}}>
                          <div className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory('all')}>
                             <button className={cn(
-                                "h-20 w-20 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
+                                "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
                                 selectedCategory === 'all' ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : 'bg-card text-foreground'
                             )}>
                                 <Store className="h-7 w-7" />
@@ -339,7 +339,7 @@ export function ConsumerDashboard() {
                             return (
                                 <div key={cat} className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory(cat)}>
                                     <button className={cn(
-                                        "h-20 w-20 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
+                                        "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
                                         selectedCategory === cat ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : style.color
                                     )}>
                                         <style.icon className="h-7 w-7" />
