@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile, Product, Shop } from '@/lib/types';
 import { ShopListItem } from '@/components/shared/shop-list-item';
-import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw, X } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -18,7 +18,7 @@ import Link from 'next/link';
 
 function DashboardSkeleton() {
     return (
-        <div className="p-4 space-y-6">
+        <div className="p-4 space-y-6 animate-pulse">
             <div className="space-y-2">
                 <Skeleton className="h-8 w-40" />
                 <Skeleton className="h-5 w-52" />
@@ -26,17 +26,17 @@ function DashboardSkeleton() {
             <Skeleton className="h-12 w-full rounded-full" />
             <div className="space-y-2">
                 <Skeleton className="h-6 w-32" />
-                 <div className="flex gap-4">
-                    <Skeleton className="h-20 w-20 rounded-full" />
-                    <Skeleton className="h-20 w-20 rounded-full" />
-                    <Skeleton className="h-20 w-20 rounded-full" />
+                 <div className="flex gap-4 overflow-x-hidden">
+                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
                 </div>
             </div>
             <div className="space-y-4">
                 <Skeleton className="h-6 w-40" />
-                <Skeleton className="h-24 w-full rounded-xl" />
-                <Skeleton className="h-24 w-full rounded-xl" />
-                <Skeleton className="h-24 w-full rounded-xl" />
+                <Skeleton className="h-28 w-full rounded-2xl" />
+                <Skeleton className="h-28 w-full rounded-2xl" />
+                <Skeleton className="h-28 w-full rounded-2xl" />
             </div>
         </div>
     );
@@ -74,7 +74,7 @@ const categoryIcons: { [key: string]: React.ElementType } = {
     'Groceries': ShoppingCart,
     'Electronics': Smartphone,
     'Apparel': Shirt,
-    'Books': Store, // Example, add more as needed
+    'Books': Store,
     'Cafe': Store,
     'default': Store,
 };
@@ -103,14 +103,12 @@ export function ConsumerDashboard() {
             const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
             setProfile(profileData);
             
-            // Auto-fetch location if not available in profile
             if (!profileData?.default_latitude || !profileData?.default_longitude) {
                 getLocation({
                     onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
                 });
             }
         } else {
-            // Non-logged-in users can still see shops, try to get location
             getLocation({
                 onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
             });
@@ -138,7 +136,6 @@ export function ConsumerDashboard() {
     try {
       const viewerRole = profile?.role ?? null;
 
-      // Fetch shops and their products separately
       const { data: shopsData, error: shopsError } = await supabase
         .from('shop_with_owner_role')
         .select('*');
@@ -166,12 +163,10 @@ export function ConsumerDashboard() {
           products: productsByShopId[shop.id] || []
       }));
 
-      // Filter shops based on viewer's role
       const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
         ? allShops.filter(shop => shop.role !== 'wholesaler')
         : allShops;
 
-      // Process and enrich the visible shops
       const allAvgPrices: number[] = visibleShops
         .map(s => {
           if (!s.products || s.products.length === 0) return 0;
@@ -221,7 +216,7 @@ export function ConsumerDashboard() {
   const handleRefreshLocation = () => {
       getLocation({
           onSuccess: () => {
-              fetchData(); // Refetch data with new location
+              fetchData(); 
               toast({ title: 'Location Updated', description: 'Distances have been recalculated.' });
           },
           onError: (err, tryAgain) => {
@@ -279,102 +274,101 @@ export function ConsumerDashboard() {
   const locationText = profile?.default_latitude ? 'Default location set' : location ? 'Using current location' : 'Location unavailable';
 
   return (
-    <div className="min-h-screen pb-24">
-      <header className="sticky top-0 bg-background/80 backdrop-blur-sm z-10">
-        <div className="flex items-center justify-between p-4 h-16 border-b">
-          <div className="w-10"></div>
-          <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
-              <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
-          </h1>
-          <Button asChild variant="ghost" size="icon" className="w-10">
-              <Link href="/home/my-profile">
-                  <SlidersHorizontal />
-              </Link>
-          </Button>
-        </div>
-        <div className="p-4 pt-0">
+    <div className="min-h-screen">
+      <header className="sticky top-0 bg-background/80 backdrop-blur-md z-10">
+        <div className="p-4 pt-6">
           <form onSubmit={handleProductSearch}>
               <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"/>
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-destructive"/>
                   <Input 
                       placeholder="Search products or vendors..."
-                      className="pl-12 bg-card rounded-full h-14 shadow-sm border-2 border-transparent focus-visible:border-primary focus-visible:ring-0"
+                      className="pl-12 bg-card rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-primary focus-visible:ring-0 focus-visible:ring-offset-0"
                       value={productSearchTerm}
                       onChange={(e) => setProductSearchTerm(e.target.value)}
                   />
+                  {productSearchTerm && (
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      size="icon" 
+                      className="absolute right-4 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full"
+                      onClick={() => {
+                        setProductSearchTerm('');
+                        setHasSearched(false);
+                      }}
+                    >
+                      <X className="h-4 w-4"/>
+                    </Button>
+                  )}
               </div>
           </form>
         </div>
       </header>
 
-      <main className="space-y-8">
+      <main className="space-y-8 py-4">
         {!hasSearched ? (
             <>
-                <div className="px-4 mt-4">
-                  <h2 className="text-2xl font-bold mb-4">Hello, {profile?.username || 'Guest'}!</h2>
+                <div className="px-4">
+                  <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <p className="flex items-center gap-1">
-                        <MapPin className="h-4 w-4 text-primary" />
+                    <p className="flex items-center gap-1.5">
+                        <MapPin className="h-4 w-4 text-secondary" />
                         {locationLoading ? 'Finding location...' : locationText}
                     </p>
-                     <Button variant="outline" size="sm" onClick={handleRefreshLocation} disabled={locationLoading}>
-                        {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <LocateFixed className="w-4 h-4" />}
-                        <span className="ml-2 hidden sm:inline">Update</span>
+                     <Button variant="ghost" size="sm" onClick={handleRefreshLocation} disabled={locationLoading} className="h-auto p-1 -mr-1">
+                        {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
                      </Button>
                   </div>
                 </div>
-                {/* Categories Section */}
-                <section className="px-4">
-                    <h2 className="text-lg font-bold mb-3">Categories</h2>
-                    <div className="flex gap-4 overflow-x-auto pb-2 -mx-4 px-4">
-                         <div className="flex flex-col items-center gap-2 flex-shrink-0" onClick={() => setSelectedCategory('all')}>
+
+                <section>
+                    <h2 className="text-lg font-bold mb-3 px-4">Categories</h2>
+                    <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar px-4" style={{scrollSnapType: 'x mandatory'}}>
+                         <div className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory('all')}>
                             <button className={cn(
-                                "h-20 w-20 rounded-2xl flex items-center justify-center transition-all duration-300",
-                                selectedCategory === 'all' ? 'bg-primary text-primary-foreground shadow-lg scale-105' : 'bg-card text-foreground'
+                                "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 soft-shadow",
+                                selectedCategory === 'all' ? 'bg-primary text-primary-foreground scale-105' : 'bg-card text-foreground'
                             )}>
-                                <Store className="h-8 w-8" />
+                                <Store className="h-9 w-9" />
                             </button>
-                            <span className="text-xs font-medium text-muted-foreground">All</span>
+                            <span className="text-xs font-medium text-foreground">All</span>
                         </div>
                         {displayedCategories.map(cat => {
                             const Icon = categoryIcons[cat] || categoryIcons.default;
                             return (
-                                <div key={cat} className="flex flex-col items-center gap-2 flex-shrink-0" onClick={() => setSelectedCategory(cat)}>
+                                <div key={cat} className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory(cat)}>
                                     <button className={cn(
-                                        "h-20 w-20 rounded-2xl flex items-center justify-center transition-all duration-300",
-                                        selectedCategory === cat ? 'bg-primary text-primary-foreground shadow-lg scale-105' : 'bg-card text-foreground'
+                                        "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 soft-shadow",
+                                        selectedCategory === cat ? 'bg-primary text-primary-foreground scale-105' : 'bg-card text-foreground'
                                     )}>
-                                        <Icon className="h-8 w-8" />
+                                        <Icon className="h-9 w-9" />
                                     </button>
-                                    <span className="text-xs font-medium text-muted-foreground">{cat}</span>
+                                    <span className="text-xs font-medium text-foreground">{cat}</span>
                                 </div>
                             )
                         })}
                     </div>
                 </section>
                 
-                {/* Nearby Vendors Section */}
                 <section>
                     <div className="flex justify-between items-center px-4 mb-3">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-lg font-bold">Nearby Vendors</h2>
-                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handleRefreshLocation} disabled={locationLoading || loading}>
-                                {(locationLoading || loading) ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                            </Button>
-                        </div>
-                        <Button asChild variant="link" className="text-primary">
+                         <h2 className="text-lg font-bold">Nearby Vendors</h2>
+                        <Button asChild variant="link" className="text-primary h-auto p-0">
                             <Link href="/home/shops-map">View Map</Link>
                         </Button>
                     </div>
                     {loading ? (
                          <div className="px-4 space-y-3">
-                            <Skeleton className="h-24 w-full rounded-2xl" />
-                            <Skeleton className="h-24 w-full rounded-2xl" />
+                            <Skeleton className="h-28 w-full rounded-2xl" />
+                            <Skeleton className="h-28 w-full rounded-2xl" />
+                            <Skeleton className="h-28 w-full rounded-2xl" />
                          </div>
                     ) : filteredShops.length > 0 ? (
                         <div className="px-4 space-y-3">
-                            {filteredShops.slice(0, 5).map(shop => (
-                                <ShopListItem key={shop.id} shop={shop} user={user} />
+                            {filteredShops.slice(0, 10).map((shop, i) => (
+                                <div key={shop.id} className="fly-in" style={{animationDelay: `${i * 50}ms`}}>
+                                    <ShopListItem shop={shop} user={user} />
+                                </div>
                             ))}
                         </div>
                     ) : (
@@ -396,9 +390,9 @@ export function ConsumerDashboard() {
                         <Skeleton className="h-48 w-full rounded-2xl" />
                     </div>
                  ) : productResults.length > 0 ? (
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4">
+                    <div className="grid grid-cols-2 gap-4 px-4">
                         {productResults.map((product, index) => (
-                        <div key={product.id} className="fade-in" style={{ animationDelay: `${index * 50}ms`}}>
+                        <div key={product.id} className="fly-in" style={{ animationDelay: `${index * 50}ms`}}>
                             <ProductCard product={product} />
                         </div>
                         ))}

@@ -29,10 +29,10 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
 
   return (
     <div
-      className="bg-card rounded-2xl shadow-md border border-border/20 p-4 flex items-center gap-4 transition-all duration-200 active:scale-[0.98] cursor-pointer"
+      className="bg-card rounded-2xl shadow-md border border-border/20 p-3 flex items-center gap-4 transition-transform duration-200 active:scale-[0.98] cursor-pointer"
       onClick={handleCardClick}
     >
-      <div className="relative h-16 w-16 flex-shrink-0">
+      <div className="relative h-20 w-20 flex-shrink-0">
         {shop.image_url ? (
           <Image
             src={shop.image_url}
@@ -51,20 +51,21 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
         <h3 className="font-bold truncate text-base">{shop.shop_name}</h3>
         <p className="text-sm text-primary font-medium">{shop.category}</p>
         <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
-            <span>{shop.products.length} products</span>
             {isFinite(shop.distance) && (
-                <>
-                    <span className="text-muted-foreground/50">•</span>
-                    <span>{shop.distance.toFixed(1)} km away</span>
-                </>
+              <div className="flex items-center gap-1">
+                <MapPin className="h-3 w-3" />
+                <span>{shop.distance.toFixed(1)} km</span>
+              </div>
             )}
+            <span className="text-muted-foreground/50">•</span>
+            <span>{shop.products.length} products</span>
         </div>
       </div>
 
       <Button 
         variant="ghost" 
         size="icon" 
-        className="h-12 w-12 rounded-full bg-primary/10 text-primary hover:bg-primary/20 flex-shrink-0"
+        className="h-11 w-11 rounded-full bg-primary/10 text-primary hover:bg-primary/20 flex-shrink-0"
         onClick={handleDirectionsClick}
         aria-label="Get directions"
       >
