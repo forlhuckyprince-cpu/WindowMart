@@ -18,8 +18,8 @@ export function BottomNavBar() {
   const pathname = usePathname();
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-sm z-50">
-      <nav className="relative flex justify-around items-center h-16 bg-card/70 backdrop-blur-lg border border-border/20 rounded-2xl shadow-lg">
+    <div className="fixed bottom-0 left-0 right-0 z-50">
+      <nav className="relative flex justify-around items-center h-16 bg-card/70 backdrop-blur-lg border-t border-border/20">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (
@@ -36,7 +36,7 @@ export function BottomNavBar() {
               {isActive && (
                  <motion.div
                     layoutId="active-nav-indicator"
-                    className="absolute inset-0 bg-primary/10 rounded-xl z-0"
+                    className="absolute inset-0 bg-primary/10 z-0"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.3 }}
