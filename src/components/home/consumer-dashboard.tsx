@@ -23,13 +23,13 @@ function DashboardSkeleton() {
                 <Skeleton className="h-8 w-40" />
                 <Skeleton className="h-5 w-52" />
             </div>
-            <Skeleton className="h-12 w-full rounded-full" />
+            <Skeleton className="h-14 w-full rounded-full" />
             <div className="space-y-2">
                 <Skeleton className="h-6 w-32" />
                  <div className="flex gap-4 overflow-x-hidden">
-                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
-                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
-                    <Skeleton className="h-24 w-24 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-28 w-28 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-28 w-28 rounded-2xl flex-shrink-0" />
+                    <Skeleton className="h-28 w-28 rounded-2xl flex-shrink-0" />
                 </div>
             </div>
             <div className="space-y-4">
@@ -70,13 +70,13 @@ const calculatePriceLevel = (avgPrice: number, globalMin: number, globalMax: num
     return 'Expensive';
 }
 
-const categoryIcons: { [key: string]: React.ElementType } = {
-    'Groceries': ShoppingCart,
-    'Electronics': Smartphone,
-    'Apparel': Shirt,
-    'Books': Store,
-    'Cafe': Store,
-    'default': Store,
+const categoryStyles: { [key: string]: { icon: React.ElementType, color: string } } = {
+    'Groceries': { icon: ShoppingCart, color: 'bg-green-100 text-green-800' },
+    'Electronics': { icon: Smartphone, color: 'bg-blue-100 text-blue-800' },
+    'Apparel': { icon: Shirt, color: 'bg-rose-100 text-rose-800' },
+    'Books': { icon: Store, color: 'bg-orange-100 text-orange-800' },
+    'Cafe': { icon: Store, color: 'bg-yellow-100 text-yellow-800' },
+    'default': { icon: Store, color: 'bg-slate-100 text-slate-800' },
 };
 
 
@@ -275,14 +275,14 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 backdrop-blur-md z-10">
-        <div className="p-4 pt-6">
+      <header className="sticky top-0 bg-transparent z-10 pt-6 backdrop-blur-sm">
+        <div className="p-4">
           <form onSubmit={handleProductSearch}>
               <div className="relative">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-destructive"/>
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
                   <Input 
                       placeholder="Search products or vendors..."
-                      className="pl-12 bg-card rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-primary focus-visible:ring-0 focus-visible:ring-offset-0"
+                      className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground"
                       value={productSearchTerm}
                       onChange={(e) => setProductSearchTerm(e.target.value)}
                   />
@@ -312,10 +312,10 @@ export function ConsumerDashboard() {
                   <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <p className="flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4 text-secondary" />
+                        <MapPin className="h-4 w-4 text-accent-teal" />
                         {locationLoading ? 'Finding location...' : locationText}
                     </p>
-                     <Button variant="ghost" size="sm" onClick={handleRefreshLocation} disabled={locationLoading} className="h-auto p-1 -mr-1">
+                     <Button variant="ghost" size="sm" onClick={handleRefreshLocation} disabled={locationLoading} className="h-auto p-1 -mr-1 text-secondary">
                         {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
                      </Button>
                   </div>
@@ -326,22 +326,22 @@ export function ConsumerDashboard() {
                     <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar px-4" style={{scrollSnapType: 'x mandatory'}}>
                          <div className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory('all')}>
                             <button className={cn(
-                                "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 soft-shadow",
-                                selectedCategory === 'all' ? 'bg-primary text-primary-foreground scale-105' : 'bg-card text-foreground'
+                                "h-28 w-28 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
+                                selectedCategory === 'all' ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : 'bg-card text-foreground'
                             )}>
-                                <Store className="h-9 w-9" />
+                                <Store className="h-10 w-10" />
                             </button>
                             <span className="text-xs font-medium text-foreground">All</span>
                         </div>
                         {displayedCategories.map(cat => {
-                            const Icon = categoryIcons[cat] || categoryIcons.default;
+                            const style = categoryStyles[cat] || categoryStyles.default;
                             return (
                                 <div key={cat} className="flex flex-col items-center gap-2 flex-shrink-0" style={{scrollSnapAlign: 'start'}} onClick={() => setSelectedCategory(cat)}>
                                     <button className={cn(
-                                        "h-24 w-24 rounded-2xl flex items-center justify-center transition-all duration-300 soft-shadow",
-                                        selectedCategory === cat ? 'bg-primary text-primary-foreground scale-105' : 'bg-card text-foreground'
+                                        "h-28 w-28 rounded-2xl flex items-center justify-center transition-all duration-300 shadow-lg",
+                                        selectedCategory === cat ? 'bg-gradient-to-br from-primary to-secondary text-primary-foreground scale-105' : style.color
                                     )}>
-                                        <Icon className="h-9 w-9" />
+                                        <style.icon className="h-10 w-10" />
                                     </button>
                                     <span className="text-xs font-medium text-foreground">{cat}</span>
                                 </div>
@@ -353,7 +353,7 @@ export function ConsumerDashboard() {
                 <section>
                     <div className="flex justify-between items-center px-4 mb-3">
                          <h2 className="text-lg font-bold">Nearby Vendors</h2>
-                        <Button asChild variant="link" className="text-primary h-auto p-0">
+                        <Button asChild variant="link" className="text-secondary h-auto p-0">
                             <Link href="/home/shops-map">View Map</Link>
                         </Button>
                     </div>

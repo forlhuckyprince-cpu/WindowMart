@@ -18,8 +18,8 @@ export function BottomNavBar() {
   const pathname = usePathname();
 
   return (
-    <div className="fixed bottom-4 left-4 right-4 z-50 h-16">
-      <nav className="relative flex justify-around items-center h-full bg-card/80 backdrop-blur-xl border border-border/20 rounded-2xl shadow-lg overflow-hidden">
+    <div className="fixed bottom-0 left-0 right-0 z-50 h-24 px-4 pb-4 pointer-events-none">
+      <nav className="relative flex justify-around items-center h-full bg-card/70 backdrop-blur-xl border border-border/30 rounded-2xl shadow-2xl shadow-black/10 overflow-hidden pointer-events-auto">
         {navItems.map((item) => {
           const isActive = pathname === item.href;
           return (
@@ -28,16 +28,28 @@ export function BottomNavBar() {
               href={item.href}
               className={cn(
                 'relative flex flex-col items-center justify-center text-muted-foreground w-full h-full transition-colors z-10',
-                isActive ? 'text-primary' : 'hover:text-primary/80'
+                isActive ? 'text-secondary' : 'hover:text-primary/80'
               )}
             >
-              <item.icon className={cn('h-6 w-6 mb-0.5 transition-transform', isActive ? 'scale-110 stroke-[2.5px]' : '')} />
-              <span className={cn('text-xs font-medium transition-opacity', isActive ? 'opacity-100' : 'opacity-0 h-0')}>{item.label}</span>
+              <item.icon className={cn('h-6 w-6 mb-0.5 transition-all', isActive ? 'scale-110 stroke-[2.5px]' : '')} />
+              <AnimatePresence>
+                {isActive && (
+                  <motion.span 
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    transition={{ duration: 0.2 }}
+                    className="text-xs font-bold"
+                  >
+                    {item.label}
+                  </motion.span>
+                )}
+              </AnimatePresence>
               {isActive && (
                  <motion.div
                     layoutId="active-nav-indicator"
-                    className="absolute inset-0 bg-primary/10 z-0"
-                    initial={{ opacity: 0 }}
+                    className="absolute inset-0 bg-secondary/10 z-0"
+                    initial={false}
                     animate={{ opacity: 1 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 30 }}
                 />

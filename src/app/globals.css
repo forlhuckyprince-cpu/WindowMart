@@ -4,38 +4,43 @@
 
 @layer base {
   :root {
-    --background: 220 25% 97%; /* #F4F6FA */
-    --background-gradient-start: 220 25% 97%; /* #F4F6FA */
-    --background-gradient-end: 225 43% 96%; /* #EEF1F8 */
-    
-    --foreground: 222 47% 11%; /* #0F172A */
-    
+    --background: 220 25% 97%; /* Fallback */
+    --background-start-rgb: 240 247 255; /* #F0F7FF */
+    --background-mid-rgb: 246 243 255;   /* #F6F3FF */
+    --background-end-rgb: 255 247 237;   /* #FFF7ED */
+
+    --foreground: 222 47% 11%;
+
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
-    
+
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
-    
-    --primary: 230 90% 64%; /* #4F6EF7 */
+
+    --primary: 230 90% 64%;   /* Blue: #4F6EF7 */
     --primary-foreground: 0 0% 98%;
-    
-    --secondary: 145 77% 36%; /* #16A34A */
+
+    --secondary: 255 95% 68%; /* Purple: #7C5CFA */
     --secondary-foreground: 0 0% 98%;
     
-    --muted: 215 28% 47%; /* #475569 */
-    --muted-foreground: 215 20% 65%; /* #64748B */
-    
+    --accent-teal: 173 80% 40%; /* #14B8A6 */
+    --accent-orange: 38 92% 51%;  /* #F59E0B */
+    --accent-rose: 350 93% 75%;  /* #FB7185 */
+
+    --muted: 215 28% 47%;
+    --muted-foreground: 215 20% 65%;
+
     --accent: 210 40% 96.1%;
     --accent-foreground: 224 71% 4%;
-    
-    --destructive: 38 92% 51%; /* #F59E0B */
+
+    --destructive: 350 93% 75%; /* Rose for destructive */
     --destructive-foreground: 0 0% 98%;
-    
+
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 230 90% 64%;
-    
-    --radius: 0.75rem; /* 12px */
+    --ring: 255 95% 68%; /* Purple for ring */
+
+    --radius: 0.8rem;
   }
 }
 
@@ -45,14 +50,16 @@
   }
   body {
     @apply bg-background text-foreground;
+    background: linear-gradient(180deg, rgb(var(--background-start-rgb)) 0%, rgb(var(--background-mid-rgb)) 45%, rgb(var(--background-end-rgb)) 100%);
+    min-height: 100vh;
   }
   /* Hide scrollbar for webkit-based browsers */
   .no-scrollbar::-webkit-scrollbar {
-      display: none;
+    display: none;
   }
   /* Hide scrollbar for Firefox */
   .no-scrollbar {
-      scrollbar-width: none;
+    scrollbar-width: none;
   }
 }
 
@@ -67,41 +74,34 @@
 
 @layer utilities {
   .premium-background {
-    background-image: 
-        radial-gradient(circle at 15% 30%, hsl(var(--primary) / 0.05), transparent 40%),
-        radial-gradient(circle at 85% 70%, hsl(var(--secondary) / 0.05), transparent 40%),
-        linear-gradient(to bottom, hsl(var(--background-gradient-start)), hsl(var(--background-gradient-end)));
+    background: linear-gradient(180deg, rgb(var(--background-start-rgb)) 0%, rgb(var(--background-mid-rgb)) 45%, rgb(var(--background-end-rgb)) 100%);
     position: relative;
     z-index: 0;
   }
 
   .premium-background::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><filter id="noise-filter"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noise-filter)"/></svg>');
-      background-size: cover;
-      opacity: 0.025;
-      z-index: -1;
-      pointer-events: none;
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800"><filter id="noise-filter"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noise-filter)"/></svg>');
+    background-size: cover;
+    opacity: 0.03;
+    z-index: -1;
+    pointer-events: none;
   }
 
   .fly-in {
-    animation: fly-in 280ms ease-out forwards;
+    animation: fly-in 350ms ease-out forwards;
     opacity: 0;
   }
 
-  .fly-in-delay {
-    animation-delay: 80ms;
-  }
-  
   @keyframes fly-in {
     from {
       opacity: 0;
-      transform: translateY(12px);
+      transform: translateY(16px);
     }
     to {
       opacity: 1;
@@ -110,12 +110,12 @@
   }
 
   @media (prefers-reduced-motion) {
-    .fly-in, .fly-in-delay {
+    .fly-in {
       animation: none;
       opacity: 1;
     }
   }
-  
+
   .fade-in {
     animation: fadeIn 0.5s ease-out forwards;
   }
@@ -130,8 +130,13 @@
   }
 
   @keyframes pulse-sm {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.05); }
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.05);
+    }
   }
 
   .animate-pulse-sm {

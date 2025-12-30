@@ -10,7 +10,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="flex flex-col min-h-screen premium-background">
-        <main className="flex-1 pb-24">
+        <main className="flex-1 pb-28">
           <Suspense fallback={null}>
             <ToastManager />
           </Suspense>

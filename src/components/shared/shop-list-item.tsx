@@ -27,9 +27,15 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
     window.open(url, '_blank');
   }
 
+  const categoryColor = shop.category === 'Groceries' ? 'bg-green-50' 
+    : shop.category === 'Electronics' ? 'bg-blue-50'
+    : shop.category === 'Apparel' ? 'bg-rose-50'
+    : shop.category === 'Books' ? 'bg-orange-50'
+    : 'bg-slate-50';
+
   return (
     <div
-      className="bg-card rounded-2xl shadow-md border border-border/20 p-3 flex items-center gap-4 transition-transform duration-200 active:scale-[0.98] cursor-pointer"
+      className={cn("rounded-2xl shadow-lg border border-border/10 p-3 flex items-center gap-4 transition-transform duration-200 active:scale-[0.98] cursor-pointer", categoryColor)}
       onClick={handleCardClick}
     >
       <div className="relative h-20 w-20 flex-shrink-0">
@@ -49,11 +55,11 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
 
       <div className="flex-1 min-w-0">
         <h3 className="font-bold truncate text-base">{shop.shop_name}</h3>
-        <p className="text-sm text-primary font-medium">{shop.category}</p>
+        <p className="text-sm text-secondary font-medium">{shop.category}</p>
         <div className="text-xs text-muted-foreground mt-1 flex items-center gap-2">
             {isFinite(shop.distance) && (
               <div className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" />
+                <MapPin className="h-3 w-3 text-accent-teal" />
                 <span>{shop.distance.toFixed(1)} km</span>
               </div>
             )}
@@ -65,7 +71,7 @@ export function ShopListItem({ shop, user }: ShopListItemProps) {
       <Button 
         variant="ghost" 
         size="icon" 
-        className="h-11 w-11 rounded-full bg-primary/10 text-primary hover:bg-primary/20 flex-shrink-0"
+        className="h-11 w-11 rounded-full bg-secondary/10 text-secondary hover:bg-secondary/20 flex-shrink-0"
         onClick={handleDirectionsClick}
         aria-label="Get directions"
       >
