@@ -4,10 +4,10 @@
 
 @layer base {
   :root {
-    --background: 136 86% 97%; /* Pale Green */
-    --background-start-rgb: 236 254 255; /* Light Mint */
-    --background-mid-rgb: 240 253 244;   /* Pale Green */
-    --background-end-rgb: 236 254 255;   /* Light Mint */
+    --background: 228 100% 98%; /* Off-white Blue */
+    --background-start-rgb: 243 246 255; /* Off-white Blue */
+    --background-mid-rgb: 243 246 255;   /* Off-white Blue */
+    --background-end-rgb: 255 247 237;   /* Warm Light Cream */
 
     --foreground: 222 47% 11%;
 
@@ -17,28 +17,28 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 175 82% 31%;   /* Deep Teal: #0D9488 */
+    --primary: 229 91% 64%;   /* Royal Blue: #4F6EF7 */
     --primary-foreground: 0 0% 98%;
 
-    --secondary: 203 94% 60%; /* Sky Blue: #38BDF8 */
+    --secondary: 250 95% 67%; /* Soft Purple: #7C5CFA */
     --secondary-foreground: 0 0% 98%;
     
-    --accent-teal: 175 82% 31%; /* Deep Teal */
-    --accent-orange: 32 97% 72%;  /* Soft Orange: #FDBA74 */
-    --accent-rose: 353 94% 71%;  /* Coral: #FB7185 */
+    --accent-teal: 173 80% 39%; /* Teal: #14B8A6 */
+    --accent-orange: 38 92% 50%;  /* Orange: #F59E0B */
+    --accent-rose: 353 94% 71%;  /* Rose: #FB7185 */
 
     --muted: 215 28% 47%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 81 82% 44%; /* Lime Green: #84CC16 */
-    --accent-foreground: 224 71% 4%;
+    --accent: 173 80% 39%; /* Teal for general accent */
+    --accent-foreground: 0 0% 98%;
 
-    --destructive: 353 94% 71%; /* Coral for destructive */
+    --destructive: 353 94% 71%; /* Rose/Coral for destructive */
     --destructive-foreground: 0 0% 98%;
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 203 94% 60%; /* Sky Blue for ring */
+    --ring: 229 91% 64%; /* Royal Blue for ring */
 
     --radius: 0.8rem;
   }
