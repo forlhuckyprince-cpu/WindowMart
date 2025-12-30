@@ -44,7 +44,6 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
 
   // Step 1: Handle image upload first, if an image is provided.
   if (imageFile && imageFile.size > 0) {
-    // Use existingShopId or generate a new ID for the path to keep it consistent.
     const shopIdForPath = existingShopId || crypto.randomUUID();
     const fileExt = imageFile.name.split('.').pop();
     const filePath = `${user.id}/${shopIdForPath}/shop-image.${fileExt}`;
@@ -65,19 +64,19 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
     imageUrl = `${urlData.publicUrl}?t=${new Date().getTime()}`;
   }
 
-
-  // Step 2 & 3: Create or update the shop with all data.
   let savedShop: Shop | null = null;
-
+  
   try {
+      const dataToSave = { 
+        ...shopDetails, 
+        ...(imageUrl && { image_url: imageUrl })
+      };
+
       if (existingShopId) {
         // Update existing shop
         const { data, error: updateError } = await supabase
             .from('shops')
-            .update({ 
-                ...shopDetails, 
-                ...(imageUrl && { image_url: imageUrl }) // Only include image_url if it was updated
-            })
+            .update(dataToSave)
             .eq('id', existingShopId)
             .eq('owner_id', user.id)
             .select()
@@ -88,11 +87,7 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
         // Create new shop
         const { data, error: insertError } = await supabase
             .from('shops')
-            .insert({ 
-                ...shopDetails, 
-                owner_id: user.id,
-                image_url: imageUrl, // Include the new image URL
-            })
+            .insert({ ...dataToSave, owner_id: user.id })
             .select()
             .single();
         if (insertError) throw insertError;
@@ -101,8 +96,8 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
 
   } catch (err: any) {
       console.error('Error saving shop to database:', err);
-      // If something goes wrong, especially during creation, try to clean up the uploaded image.
-      if (imageUrl) {
+      // If DB operation fails, especially during creation, try to clean up the uploaded image.
+      if (imageUrl && !existingShopId) {
         const filePath = new URL(imageUrl).pathname.split('/shops/')[1];
         if (filePath) {
             const adminClient = createAdminClient();
@@ -117,5 +112,6 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
   if (savedShop) {
     revalidatePath(`/shop/${savedShop.id}`);
   }
+  
   return { status: 'success', message: 'Shop details saved successfully!', data: savedShop };
 }
