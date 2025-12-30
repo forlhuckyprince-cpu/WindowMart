@@ -275,7 +275,7 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-transparent z-10 pt-6 backdrop-blur-sm">
+      <header className="sticky top-0 bg-background/80 z-10 pt-4 pb-4 backdrop-blur-sm">
         <div className="p-4">
           <form onSubmit={handleProductSearch}>
               <div className="relative">
@@ -303,24 +303,25 @@ export function ConsumerDashboard() {
               </div>
           </form>
         </div>
+        {!hasSearched && (
+             <div className="px-4 mt-2">
+                <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
+                <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
+                        <MapPin className="h-4 w-4 text-accent-teal" />
+                        {locationLoading ? 'Finding location...' : locationText}
+                    </p>
+                    <Button variant="ghost" size="sm" onClick={handleRefreshLocation} disabled={locationLoading} className="h-auto p-1 -mr-1 text-secondary">
+                        {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
+                    </Button>
+                </div>
+            </div>
+        )}
       </header>
 
       <main className="space-y-8 py-4">
         {!hasSearched ? (
             <>
-                <div className="px-4">
-                  <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
-                  <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
-                        <MapPin className="h-4 w-4 text-accent-teal" />
-                        {locationLoading ? 'Finding location...' : locationText}
-                    </p>
-                     <Button variant="ghost" size="sm" onClick={handleRefreshLocation} disabled={locationLoading} className="h-auto p-1 -mr-1 text-secondary">
-                        {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
-                     </Button>
-                  </div>
-                </div>
-
                 <section>
                     <h2 className="text-lg font-bold mb-3 px-4">Categories</h2>
                     <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar px-4" style={{scrollSnapType: 'x mandatory'}}>
@@ -411,5 +412,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-  
