@@ -1,3 +1,4 @@
+
 'use client';
 
 import { BottomNavBar } from '@/components/home/bottom-nav-bar';
@@ -8,15 +9,15 @@ import { MotionConfig } from 'framer-motion';
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <MotionConfig reducedMotion="user">
-        <div className="flex flex-col min-h-screen premium-background">
+      <div className="flex flex-col min-h-screen premium-background">
         <main className="flex-1 pb-20">
-            <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <ToastManager />
-            </Suspense>
-            {children}
+          </Suspense>
+          {children}
         </main>
-        <BottomNavBar />
-        </div>
+      </div>
+      <BottomNavBar />
     </MotionConfig>
   );
 }
