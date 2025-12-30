@@ -136,25 +136,12 @@ export function ConsumerDashboard() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      // 1. Get current user's role if logged in
-      let viewerRole: string | null = null;
-      if (user) {
-          const { data: userProfile, error: profileError } = await supabase
-              .from('profiles')
-              .select('role')
-              .eq('id', user.id)
-              .single();
-          if (profileError) {
-              console.error('Error fetching user profile:', profileError);
-          } else {
-              viewerRole = userProfile?.role ?? null;
-          }
-      }
+      let viewerRole: string | null = profile?.role ?? null;
 
-      // 2. Fetch all shops with their products
+      // Fetch all shops with their products and owner's role
       const { data: allShops, error: shopsError } = await supabase
           .from('shops')
-          .select('*, products(*)');
+          .select('*, products(*), profiles!shops_owner_id_fkey(role)');
 
       if (shopsError) {
           console.error('Error fetching shops:', shopsError);
@@ -167,32 +154,15 @@ export function ConsumerDashboard() {
           setLoading(false);
           return;
       }
+      
+      const typedShops = allShops as (Shop & { products: Product[], profiles: { role: string | null } | null })[];
 
-      // 3. Get unique owner IDs
-      const ownerIds = [...new Set(allShops.map(shop => shop.owner_id))];
-
-      // 4. Fetch roles for all owners
-      const { data: owners, error: ownersError } = await supabase
-          .from('profiles')
-          .select('id, role')
-          .in('id', ownerIds);
-
-      if (ownersError) {
-          console.error('Error fetching owner roles:', ownersError);
-          setShops([]); // Or handle more gracefully
-          setLoading(false);
-          return;
-      }
-
-      // 5. Create a lookup map for owner roles
-      const roleByOwnerId = new Map(owners.map(owner => [owner.id, owner.role]));
-
-      // 6. Filter shops based on viewer's role (DISPLAY-ONLY FILTER)
+      // Filter shops based on viewer's role
       const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
-          ? allShops.filter(shop => roleByOwnerId.get(shop.owner_id) !== 'wholesaler')
-          : allShops;
-
-      // 7. Process and enrich the visible shops
+          ? typedShops.filter(shop => shop.profiles?.role !== 'wholesaler')
+          : typedShops;
+      
+      // Process and enrich the visible shops
       const allAvgPrices: number[] = visibleShops.map(s => {
           if (!s.products || s.products.length === 0) return 0;
           const total = s.products.reduce((acc: number, p: Product) => acc + p.price, 0);
@@ -216,7 +186,7 @@ export function ConsumerDashboard() {
               average_price: avgPrice,
               price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
               is_open: true, // Placeholder
-              shop_type: (roleByOwnerId.get(shop.owner_id) as 'retailer' | 'wholesaler' | null) || null,
+              shop_type: (shop.profiles?.role as 'retailer' | 'wholesaler' | null) || null,
               products: shop.products || [],
           };
       }).sort((a, b) => a.distance - b.distance);
@@ -228,7 +198,7 @@ export function ConsumerDashboard() {
     } finally {
         setLoading(false);
     }
-}, [user, profile, location, supabase]);
+}, [profile, location, supabase]);
 
 
   useEffect(() => {
@@ -434,5 +404,7 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
 
     
