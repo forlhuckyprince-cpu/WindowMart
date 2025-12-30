@@ -4,6 +4,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { Shop } from '../types';
 
 const shopSchema = z.object({
   shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
@@ -14,8 +15,9 @@ const shopSchema = z.object({
 });
 
 type ActionState = {
-  status: 'success' | 'error';
+  status: 'success' | 'error' | '';
   message: string;
+  data?: Shop | null;
 }
 
 export async function saveShop(prevState: any, formData: FormData): Promise<ActionState> {
@@ -41,7 +43,7 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
     owner_id: user.id,
   };
 
-  let shopId = existingShopId;
+  let savedShop: Shop | null = null;
 
   try {
       if (existingShopId) {
@@ -50,18 +52,18 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
             .update(shopData)
             .eq('id', existingShopId)
             .eq('owner_id', user.id)
-            .select('id')
+            .select()
             .single();
         if (updateError) throw updateError;
-        if(data) shopId = data.id;
+        savedShop = data;
       } else {
         const { data, error: insertError } = await supabase
             .from('shops')
             .insert(shopData)
-            .select('id')
+            .select()
             .single();
         if (insertError) throw insertError;
-        if(data) shopId = data.id;
+        savedShop = data;
       }
   } catch (err: any) {
       console.error('Error saving shop:', err);
@@ -70,10 +72,10 @@ export async function saveShop(prevState: any, formData: FormData): Promise<Acti
 
   revalidatePath('/home/my-shop');
   revalidatePath('/home');
-  if (shopId) {
-    revalidatePath(`/shop/${shopId}`);
+  if (savedShop) {
+    revalidatePath(`/shop/${savedShop.id}`);
   }
-  return { status: 'success', message: 'Shop details saved successfully!' };
+  return { status: 'success', message: 'Shop details saved successfully!', data: savedShop };
 }
 
 export async function updateShopImage(shopId: string, url: string) {

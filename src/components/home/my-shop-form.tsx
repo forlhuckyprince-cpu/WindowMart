@@ -38,6 +38,10 @@ function ShopImageForm({ shop }: { shop: Shop }) {
   const form = useForm();
   const router = useRouter();
 
+  useEffect(() => {
+    setImagePreview(shop.image_url);
+  }, [shop.image_url]);
+
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
@@ -145,10 +149,11 @@ type MyShopFormProps = {
   apiKey: string;
 };
 
-export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
-  const [state, dispatch, isPending] = useActionState(saveShop, { status: '', message: '' });
+export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
+  const [state, dispatch, isPending] = useActionState(saveShop, { status: '', message: '', data: null });
   const { toast } = useToast();
   const { getLocation, loading: locationLoading } = useLocation();
+  const [shop, setShop] = useState(initialShop);
 
   const initialCenter =
     shop?.latitude && shop?.longitude
@@ -177,6 +182,10 @@ export function MyShopForm({ shop, apiKey }: MyShopFormProps) {
       });
       if (state.status === 'success') {
           form.reset(form.getValues()); // Mark form as not dirty
+          if (state.data) {
+            // If a new shop was created, update the local state to show the image form
+            setShop(state.data as Shop);
+          }
       }
     }
   }, [state, toast, form]);
