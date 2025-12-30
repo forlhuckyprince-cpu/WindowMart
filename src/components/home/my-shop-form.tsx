@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -117,7 +118,8 @@ export function MyShopForm({ shop: initialShop, apiKey }: MyShopFormProps) {
     if (file) {
       setSelectedFile(file);
       setImagePreview(URL.createObjectURL(file));
-      form.markAsDirty();
+      // Mark the form as dirty to enable the submit button
+      form.setValue('shop_name', form.getValues('shop_name'), { shouldDirty: true });
     }
   };
 
