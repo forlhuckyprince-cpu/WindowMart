@@ -58,3 +58,12 @@ export const signupSchema = z.object({
     message: 'Phone number is required for sellers.',
     path: ['phone'],
 });
+
+export const shopSchema = z.object({
+  shop_name: z.string().min(3, 'Shop name must be at least 3 characters long'),
+  description: z.string().optional(),
+  category: z.string().optional(),
+  latitude: z.coerce.number().optional(),
+  longitude: z.coerce.number().optional(),
+  image_url: z.string().url('An image is required.').min(1, 'An image is required.'),
+});
