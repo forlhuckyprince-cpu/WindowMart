@@ -4,41 +4,41 @@
 
 @layer base {
   :root {
-    --background: 252 100% 98%;      /* Soft Lavender */
-    --background-start-rgb: 245 243 255; /* Soft Lavender */
-    --background-mid-rgb: 255 241 242;   /* Peach Tint */
-    --background-end-rgb: 255 241 242;   /* Peach Tint */
+    --background: 210 17% 98%;      /* Cool Gray */
+    --background-start-rgb: 239 246 255; /* Light Blue Gray */
+    --background-mid-rgb: 248 250 252;   /* Cool Gray */
+    --background-end-rgb: 248 250 252;   /* Cool Gray */
 
-    --foreground: 222 47% 11%;     /* Midnight Blue (for contrast) */
+    --foreground: 215 25% 27%;     /* Slate */
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 215 25% 27%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 215 25% 27%;
 
-    --primary: 222 83% 53%;         /* Electric Blue */
+    --primary: 217 91% 60%;         /* Blue */
     --primary-foreground: 210 40% 98%;
 
-    --secondary: 276 82% 56%;       /* Hot Purple */
+    --secondary: 215 25% 27%;       /* Slate */
     --secondary-foreground: 210 40% 98%;
     
-    --accent-teal: 145 63% 45%;     /* Neon Green */
-    --accent-orange: 38 92% 50%;    /* Amber */
-    --accent-rose: 330 83% 60%;    /* Neon Pink */
+    --accent-teal: 158 80% 40%;     /* Emerald */
+    --accent-orange: 43 97% 58%;    /* Amber */
+    --accent-rose: 330 83% 60%;    /* Fallback Neon Pink */
 
-    --muted: 215 28% 47%;
+    --muted: 215 28% 85%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 145 63% 45%;          /* Neon Green for general accent */
+    --accent: 158 80% 40%;          /* Emerald for general accent */
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 330 83% 60%;     /* Neon Pink for destructive */
+    --destructive: 0 84% 60%;     /* Default Red for destructive */
     --destructive-foreground: 0 0% 98%;
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 276 82% 56%;            /* Hot Purple for ring */
+    --ring: 217 91% 60%;            /* Blue for ring */
 
     --radius: 0.8rem;
   }
