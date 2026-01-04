@@ -110,19 +110,17 @@ export function ConsumerDashboard() {
             const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
             setProfile(profileData);
             
-            if (!profileData?.default_latitude || !profileData?.default_longitude) {
-                getLocation({
-                    onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
-                });
-            } else {
-                getLocation({
-                    onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
-                });
+            // Use default location if available, otherwise get current location.
+            const initialLocation = (profileData?.default_latitude && profileData?.default_longitude) 
+                ? null 
+                : { onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'})};
+
+            if (initialLocation) {
+                getLocation(initialLocation);
             }
         } else {
-            getLocation({
-                onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
-            });
+            // Not logged in, just get current location
+            getLocation({ onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'})});
         }
     }
     
@@ -140,6 +138,7 @@ export function ConsumerDashboard() {
     });
 
     return () => subscription.unsubscribe();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -216,18 +215,20 @@ export function ConsumerDashboard() {
     } finally {
       setLoading(false);
     }
-}, [profile, location, supabase]);
+}, [profile, supabase]); // The key change: remove location from here
 
+  // Initial data fetch and re-fetch when profile changes
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // Re-fetch data whenever location changes to update distances
+  // The key fix: Re-fetch data ONLY when location changes.
   useEffect(() => {
       if (location) {
           fetchData();
       }
-  }, [location, fetchData]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location]);
   
   useEffect(() => {
     if (debouncedSearchTerm && debouncedSearchTerm.length > 2) {
@@ -250,12 +251,11 @@ export function ConsumerDashboard() {
               // fetchData will be called by the useEffect watching `location`
               toast({ title: 'Location Updated', description: 'Distances have been recalculated.' });
           },
-          onError: (err, tryAgain) => {
+          onError: (err) => {
               toast({
                   variant: 'destructive',
                   title: 'Location Error',
                   description: `Could not get your location: ${err.message}`,
-                  action: <Button onClick={() => tryAgain()}>Try Again</Button>
               });
           }
       });

@@ -5,7 +5,7 @@ import { useState, useCallback } from 'react';
 
 type LocationOptions = {
   onSuccess?: (position: GeolocationPosition) => void;
-  onError?: (error: GeolocationPositionError, tryAgain: () => void) => void;
+  onError?: (error: GeolocationPositionError) => void;
 };
 
 export function useLocation() {
@@ -25,7 +25,7 @@ export function useLocation() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       console.error(geoError.message);
       if(options?.onError) {
-        options.onError(geoError, () => getLocation(options));
+        options.onError(geoError);
       }
       return;
     }
@@ -46,7 +46,7 @@ export function useLocation() {
         setLoading(false);
         console.error("Geolocation error:", geoError);
         if(options?.onError) {
-            options.onError(geoError, () => getLocation(options));
+            options.onError(geoError);
         }
       },
       {
