@@ -90,17 +90,6 @@ function OnboardingFlow() {
         >
           {onboardingScreens.map((screen, index) => (
             <div key={index} className="flex h-full w-full flex-shrink-0 snap-center flex-col items-center justify-between p-6 text-center">
-              {index === 0 && (
-                <>
-                  <Image
-                    src="https://media.istockphoto.com/id/1289383957/photo/blurred-bangkok-city-night-background.jpg?s=612x612&w=0&k=20&c=703HmMWVVGZEzIidIjBe71s2btnHmSX1uJABxhkGaZs="
-                    alt="Marketplace"
-                    fill
-                    className="object-cover -z-10"
-                  />
-                  <div className="absolute inset-0 bg-black/30 -z-10" />
-                </>
-              )}
               {/* This div is for vertical spacing */}
               <div className="w-full">
                   <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
@@ -110,9 +99,9 @@ function OnboardingFlow() {
                   </div>
               </div>
 
-              <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0", index === 0 && 'text-white')}>
+              <div className={cn("transition-opacity duration-300", activeIndex === index ? "opacity-100" : "opacity-0")}>
                 <h2 className="text-2xl font-bold tracking-tight fly-in">{screen.headline}</h2>
-                <p className={cn("mt-2 fly-in fly-in-delay", index !== 0 && 'text-muted-foreground')}>{screen.body}</p>
+                <p className={cn("mt-2 fly-in fly-in-delay text-muted-foreground")}>{screen.body}</p>
                 
                 {screen.support && (
                   <p className="mt-4 text-sm text-primary/80 font-medium fly-in fly-in-delay">{screen.support}</p>
