@@ -275,8 +275,8 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 pt-2 backdrop-blur-sm">
-        <div className="px-4 text-center mb-2">
+      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm">
+        <div className="px-4 pt-2 text-center mb-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
                 <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
             </h1>
