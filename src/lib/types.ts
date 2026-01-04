@@ -67,3 +67,15 @@ export const shopSchema = z.object({
   longitude: z.coerce.number().optional(),
   image_url: z.string().url('An image is required.').min(1, 'An image is required.'),
 });
+
+export const SmartSearchInputSchema = z.string();
+export type SmartSearchInput = z.infer<typeof SmartSearchInputSchema>;
+
+export const SmartSearchOutputSchema = z.object({
+  productName: z.string().optional().describe('The specific product name if mentioned (e.g., "coffee beans", "iPhone 15").'),
+  category: z.string().optional().describe('The product or shop category (e.g., "Groceries", "Electronics", "Apparel").'),
+  priceQualifier: z.enum(['cheap', 'expensive', 'any']).default('any').describe("The user's price preference if mentioned."),
+  locationHint: z.string().optional().describe("Any location mentioned in the query (e.g., 'near me', 'in Accra')."),
+  originalQuery: z.string().describe("The original search query from the user.")
+});
+export type SmartSearchOutput = z.infer<typeof SmartSearchOutputSchema>;

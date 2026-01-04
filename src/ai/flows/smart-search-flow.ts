@@ -1,26 +1,14 @@
+
 'use server';
 /**
  * @fileOverview A smart search flow for the marketplace.
  *
  * - smartSearch - A function that handles parsing a natural language search query.
- * - SmartSearchInput - The input type for the smartSearch function.
- * - SmartSearchOutput - The return type for the smartSearch function.
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'zod';
+import { SmartSearchInputSchema, SmartSearchOutputSchema, type SmartSearchInput, type SmartSearchOutput } from '@/lib/types';
 
-export const SmartSearchInputSchema = z.string();
-export type SmartSearchInput = z.infer<typeof SmartSearchInputSchema>;
-
-export const SmartSearchOutputSchema = z.object({
-  productName: z.string().optional().describe('The specific product name if mentioned (e.g., "coffee beans", "iPhone 15").'),
-  category: z.string().optional().describe('The product or shop category (e.g., "Groceries", "Electronics", "Apparel").'),
-  priceQualifier: z.enum(['cheap', 'expensive', 'any']).default('any').describe("The user's price preference if mentioned."),
-  locationHint: z.string().optional().describe("Any location mentioned in the query (e.g., 'near me', 'in Accra')."),
-  originalQuery: z.string().describe("The original search query from the user.")
-});
-export type SmartSearchOutput = z.infer<typeof SmartSearchOutputSchema>;
 
 export async function smartSearch(input: SmartSearchInput): Promise<SmartSearchOutput> {
   return smartSearchFlow(input);
