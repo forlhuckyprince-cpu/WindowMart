@@ -392,10 +392,16 @@ export function ConsumerDashboard() {
             <div className="px-4 mt-2">
                 <h1 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h1>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
-                    <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
-                        <MapPin className="h-4 w-4 text-teal-500" />
-                        {locationLoading ? 'Finding location...' : locationText}
-                    </p>
+                    <div className="flex items-center gap-2">
+                        <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
+                            <MapPin className="h-4 w-4 text-teal-500" />
+                            {locationLoading ? 'Finding location...' : locationText}
+                        </p>
+                        <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" onClick={handleRefreshLocation} disabled={locationLoading}>
+                            {locationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                            <span className="sr-only">Refresh location</span>
+                        </Button>
+                    </div>
                 </div>
             </div>
         )}
@@ -500,3 +506,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
