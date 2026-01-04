@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
-import { ShopWithPrice, ProductWithShop, Profile, Product, Shop } from '@/lib/types';
+import { ShopWithPrice, ProductWithShop, Profile, Product, Shop, SearchSuggestionsOutput } from '@/lib/types';
 import { ShopListItem } from '@/components/shared/shop-list-item';
-import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw, X, Sparkles } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw, X, Sparkles, SearchIcon } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -16,6 +16,8 @@ import { ProductCard } from '../shared/product-card';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { smartSearch } from '@/ai/flows/smart-search-flow';
+import { getSearchSuggestions } from '@/ai/flows/search-suggestions-flow';
+import { useDebounce } from '@/hooks/use-debounce';
 
 function DashboardSkeleton() {
     return (
@@ -93,8 +95,12 @@ export function ConsumerDashboard() {
   const [productResults, setProductResults] = useState<ProductWithShop[]>([]);
   const [isSearchingProducts, setIsSearchingProducts] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
+  const [suggestions, setSuggestions] = useState<SearchSuggestionsOutput>({ suggestions: [] });
+  const [isFetchingSuggestions, setIsFetchingSuggestions] = useState(false);
+  const debouncedSearchTerm = useDebounce(productSearchTerm, 300);
 
   const supabase = createClient();
+  const formRef = useRef<HTMLFormElement>(null);
 
    useEffect(() => {
     const fetchUserAndProfile = async () => {
@@ -105,6 +111,10 @@ export function ConsumerDashboard() {
             setProfile(profileData);
             
             if (!profileData?.default_latitude || !profileData?.default_longitude) {
+                getLocation({
+                    onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
+                });
+            } else {
                 getLocation({
                     onSuccess: (pos) => toast({ title: 'Location updated', description: 'Using your current location.'})
                 });
@@ -214,6 +224,21 @@ export function ConsumerDashboard() {
     fetchData();
   }, [fetchData]);
   
+  useEffect(() => {
+    if (debouncedSearchTerm && debouncedSearchTerm.length > 2) {
+      setIsFetchingSuggestions(true);
+      getSearchSuggestions(debouncedSearchTerm)
+        .then(setSuggestions)
+        .catch(err => {
+          console.error("Error fetching suggestions:", err);
+          setSuggestions({ suggestions: [] });
+        })
+        .finally(() => setIsFetchingSuggestions(false));
+    } else {
+      setSuggestions({ suggestions: [] });
+    }
+  }, [debouncedSearchTerm]);
+  
   const handleRefreshLocation = () => {
       getLocation({
           onSuccess: () => {
@@ -231,18 +256,20 @@ export function ConsumerDashboard() {
       });
   }
 
-  const handleProductSearch = async (e: React.FormEvent) => {
+  const handleProductSearch = async (e: React.FormEvent, term?: string) => {
     e.preventDefault();
-    if (!productSearchTerm.trim()) {
+    const searchTermToUse = term || productSearchTerm;
+    if (!searchTermToUse.trim()) {
         setHasSearched(false);
         setProductResults([]);
         return;
     }
     setHasSearched(true);
     setIsSearchingProducts(true);
+    setSuggestions({ suggestions: [] });
 
     try {
-        const searchAnalysis = await smartSearch(productSearchTerm);
+        const searchAnalysis = await smartSearch(searchTermToUse);
         
         let query = supabase
             .from('products')
@@ -250,7 +277,6 @@ export function ConsumerDashboard() {
 
         const searchTerm = searchAnalysis.productName || searchAnalysis.originalQuery;
         
-        // Use websearch for broader matching on the most likely product name
         query = query.textSearch('name', `'${searchTerm}'`, { type: 'websearch' });
         
         if (searchAnalysis.category) {
@@ -265,7 +291,6 @@ export function ConsumerDashboard() {
 
         let finalResults = data as ProductWithShop[];
 
-        // Frontend sorting for price, as it's harder in the query
         if (searchAnalysis.priceQualifier === 'cheap') {
             finalResults.sort((a, b) => a.price - b.price);
         } else if (searchAnalysis.priceQualifier === 'expensive') {
@@ -282,6 +307,17 @@ export function ConsumerDashboard() {
         setIsSearchingProducts(false);
     }
   };
+  
+  const handleSuggestionClick = (suggestion: string) => {
+    setProductSearchTerm(suggestion);
+    setSuggestions({ suggestions: [] });
+    // We need to trigger the form submission manually
+    // This is a bit of a hack, but it's the simplest way to reuse the existing search logic
+    if(formRef.current) {
+        const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+        handleProductSearch(fakeEvent, suggestion);
+    }
+  }
 
   const filteredShops = useMemo(() => {
     let sorted = [...shops].sort((a, b) => a.distance - b.distance);
@@ -304,21 +340,23 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm">
-        <div className="text-center pt-4 mb-2">
+      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm pt-4">
+         <div className="text-center mb-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
                 <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
             </h1>
         </div>
-        <div className="px-4">
-            <form onSubmit={handleProductSearch}>
+        <div className="px-4 relative">
+            <form onSubmit={handleProductSearch} ref={formRef}>
                 <div className="relative">
-                    <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
+                    <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-amber-500"/>
                     <Input 
                         placeholder="Smart search for products or vendors..."
                         className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-foreground/30"
                         value={productSearchTerm}
                         onChange={(e) => setProductSearchTerm(e.target.value)}
+                        onFocus={() => setIsFetchingSuggestions(true)}
+                        onBlur={() => setTimeout(() => setIsFetchingSuggestions(false), 150)}
                     />
                     {productSearchTerm && (
                       <Button 
@@ -329,6 +367,7 @@ export function ConsumerDashboard() {
                         onClick={() => {
                           setProductSearchTerm('');
                           setHasSearched(false);
+                          setSuggestions({ suggestions: [] });
                         }}
                       >
                         <X className="h-4 w-4"/>
@@ -336,18 +375,27 @@ export function ConsumerDashboard() {
                     )}
                 </div>
             </form>
+             {isFetchingSuggestions && suggestions.suggestions.length > 0 && (
+                <div className="absolute top-full left-4 right-4 mt-2 bg-background rounded-2xl shadow-lg border border-border/20 overflow-hidden z-20">
+                    <ul>
+                        {suggestions.suggestions.map((s, i) => (
+                           <li key={i} onMouseDown={() => handleSuggestionClick(s)} className="suggestion-item flex items-center gap-3">
+                                <SearchIcon className="h-4 w-4 text-muted-foreground" />
+                                <span>{s}</span>
+                           </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </div>
         {!hasSearched && (
             <div className="px-4 mt-2">
                 <h1 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h1>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
-                        <MapPin className="h-4 w-4 text-accent-teal" />
+                        <MapPin className="h-4 w-4 text-teal-500" />
                         {locationLoading ? 'Finding location...' : locationText}
                     </p>
-                    <Button variant="ghost" size="sm" onClick={handleRefreshLocation} disabled={locationLoading} className="h-auto p-1 -mr-1 text-secondary">
-                        {locationLoading ? <Loader2 className="animate-spin w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
-                    </Button>
                 </div>
             </div>
         )}

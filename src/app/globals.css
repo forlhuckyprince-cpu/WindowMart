@@ -4,41 +4,42 @@
 
 @layer base {
   :root {
-    --background: 220 20% 97%; /* Off-white Blue */
-    --background-start-rgb: 243 246 255; /* Off-white Blue */
-    --background-mid-rgb: 255 247 237; /* Warm Light Cream */
-    --background-end-rgb: 243 246 255; /* Off-white Blue */
+    --background: 189 71% 98%;      /* Light Mint */
+    --background-start-rgb: 236 254 255; /* Light Mint */
+    --background-mid-rgb: 240 253 244;   /* Pale Green */
+    --background-end-rgb: 236 254 255;    /* Light Mint */
 
-    --foreground: 222 47% 11%;     /* Midnight Blue */
+    --foreground: 215 28% 17%;     /* Dark Slate Blue */
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 215 28% 17%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 215 28% 17%;
 
-    --primary: 229 91% 64%;         /* Royal Blue */
-    --primary-foreground: 210 40% 98%;
+    --primary: 173 85% 31%;         /* Deep Teal */
+    --primary-foreground: 180 100% 97%;
 
-    --secondary: 251 94% 66%;       /* Soft Purple */
+    --secondary: 203 94% 59%;       /* Sky Blue */
     --secondary-foreground: 210 40% 98%;
     
-    --accent-teal: 174 81% 37%;     /* Teal */
-    --accent-orange: 38 92% 50%;    /* Orange */
-    --accent-rose: 337 94% 71%;    /* Rose */
+    --accent-lime: 90 75% 52%;     /* Lime Green */
+    --accent-orange: 33 96% 75%;   /* Soft Orange */
+    --accent-coral: 352 94% 74%;   /* Coral */
+    --accent-teal: 174 81% 37%;     /* Teal (legacy) */
 
-    --muted: 220 13% 91%;
-    --muted-foreground: 220 9% 46%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 210 33% 45%;
 
-    --accent: 229 91% 64%;          /* Royal Blue for general accent */
+    --accent: 173 85% 31%;          /* Deep Teal for general accent */
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;     /* Default Red for destructive */
     --destructive-foreground: 0 0% 98%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 86%;
-    --ring: 229 91% 64%;            /* Royal Blue for ring */
+    --border: 210 30% 90%;
+    --input: 210 30% 95%;
+    --ring: 173 85% 31%;            /* Deep Teal for ring */
 
     --radius: 0.8rem;
   }
@@ -145,5 +146,16 @@
 
   .soft-shadow {
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05), 0 2px 4px -2px rgb(0 0 0 / 0.05);
+  }
+
+  .suggestion-item {
+    @apply px-4 py-3 cursor-pointer hover:bg-muted transition-colors text-sm font-medium;
+  }
+
+  .suggestion-item:first-child {
+    @apply pt-4;
+  }
+  .suggestion-item:last-child {
+    @apply pb-4;
   }
 }

@@ -79,3 +79,12 @@ export const SmartSearchOutputSchema = z.object({
   originalQuery: z.string().describe("The original search query from the user.")
 });
 export type SmartSearchOutput = z.infer<typeof SmartSearchOutputSchema>;
+
+
+export const SearchSuggestionsInputSchema = z.string();
+export type SearchSuggestionsInput = z.infer<typeof SearchSuggestionsInputSchema>;
+
+export const SearchSuggestionsOutputSchema = z.object({
+  suggestions: z.array(z.string()).describe("A list of 3-4 relevant search suggestions."),
+});
+export type SearchSuggestionsOutput = z.infer<typeof SearchSuggestionsOutputSchema>;
