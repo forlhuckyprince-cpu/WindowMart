@@ -156,22 +156,35 @@ export function ConsumerDashboard() {
     setLoading(true);
     try {
       const viewerRole = profile?.role ?? null;
-
-      // Use a temporary view to get owner's role efficiently
-      const { data: shopsData, error: shopsError } = await supabase
-        .from('shops')
-        .select('*, profiles(role)');
-
-      const { data: productsData, error: productsError } = await supabase
-        .from('products')
-        .select('*');
-
+  
+      // Step 1: Fetch all shops and all products
+      const [{ data: shopsData, error: shopsError }, { data: productsData, error: productsError }] = await Promise.all([
+        supabase.from('shops').select('*'),
+        supabase.from('products').select('*')
+      ]);
+  
       if (shopsError || productsError) {
         console.error('Error fetching data:', shopsError || productsError);
         setShops([]);
+        setLoading(false);
         return;
       }
+  
+      const ownerIds = Array.from(new Set(shopsData.map(shop => shop.owner_id)));
+  
+      // Step 2: Fetch roles for all unique owners
+      const { data: ownersData, error: ownersError } = await supabase
+        .from('profiles')
+        .select('id, role')
+        .in('id', ownerIds);
       
+      if (ownersError) {
+        console.error('Error fetching owner roles:', ownersError);
+        // Continue without roles if this fails, better than showing nothing
+      }
+      
+      const ownerRoles = new Map(ownersData?.map(o => [o.id, o.role]));
+  
       const productsByShopId = (productsData || []).reduce((acc, product) => {
         if (!acc[product.shop_id]) {
           acc[product.shop_id] = [];
@@ -179,20 +192,17 @@ export function ConsumerDashboard() {
         acc[product.shop_id].push(product);
         return acc;
       }, {} as Record<string, Product[]>);
-      
-      const allShops = (shopsData || []).map(shop => {
-        const ownerRole = (Array.isArray(shop.profiles) ? shop.profiles[0]?.role : shop.profiles?.role) || null;
-        return {
-          ...shop,
-          role: ownerRole,
-          products: productsByShopId[shop.id] || []
-        }
-      });
-
+  
+      const allShops = (shopsData || []).map(shop => ({
+        ...shop,
+        role: ownerRoles.get(shop.owner_id) || null,
+        products: productsByShopId[shop.id] || []
+      }));
+  
       const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
         ? allShops.filter(shop => shop.role !== 'wholesaler')
         : allShops;
-
+  
       const allAvgPrices: number[] = visibleShops
         .map(s => {
           if (!s.products || s.products.length === 0) return 0;
@@ -200,18 +210,18 @@ export function ConsumerDashboard() {
           return total / s.products.length;
         })
         .filter((p: number) => p > 0);
-
+  
       const minPrice = allAvgPrices.length > 0 ? Math.min(...allAvgPrices) : 0;
       const maxPrice = allAvgPrices.length > 0 ? Math.max(...allAvgPrices) : 0;
-
+  
       const currentLat = location?.coords.latitude;
       const currentLng = location?.coords.longitude;
-
+  
       const shopsWithDetails: ShopWithPrice[] = visibleShops.map(shop => {
         const avgPrice = (!shop.products || shop.products.length === 0)
           ? 0
           : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
-
+  
         return {
           ...shop,
           distance: (currentLat && currentLng && shop.latitude && shop.longitude)
@@ -225,14 +235,14 @@ export function ConsumerDashboard() {
           profiles: null, // ensure profiles is not an array
         };
       }).sort((a, b) => a.distance - b.distance);
-
+  
       setShops(shopsWithDetails);
     } catch (err) {
       console.error('An unexpected error occurred in fetchData:', err);
     } finally {
       setLoading(false);
     }
-  }, [profile, supabase, location]); // location is now a dependency
+  }, [profile, supabase, location]);
 
   // Fetch data on initial load and whenever location or profile changes
   useEffect(() => {
@@ -519,3 +529,5 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
