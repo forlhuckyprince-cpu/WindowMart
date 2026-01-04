@@ -275,7 +275,7 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm pt-2">
+      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm pt-4">
         <div className="px-4 text-center mb-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
                 <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
@@ -358,7 +358,13 @@ export function ConsumerDashboard() {
                 
                 <section>
                     <div className="flex justify-between items-center px-4 mb-3">
-                         <h2 className="text-lg font-bold text-primary">Nearby Vendors</h2>
+                         <div className="flex items-center gap-2">
+                           <h2 className="text-lg font-bold text-primary">Nearby Vendors</h2>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-primary/80" onClick={handleRefreshLocation} disabled={locationLoading}>
+                               {locationLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                                <span className="sr-only">Refresh vendors</span>
+                           </Button>
+                         </div>
                         <Button asChild variant="link" className="text-secondary h-auto p-0">
                             <Link href="/home/shops-map">View Map</Link>
                         </Button>
@@ -417,6 +423,8 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
 
     
 
