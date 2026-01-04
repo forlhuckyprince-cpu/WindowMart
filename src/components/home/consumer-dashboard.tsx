@@ -215,14 +215,15 @@ export function ConsumerDashboard() {
     } finally {
       setLoading(false);
     }
-}, [profile, supabase]); // The key change: remove location from here
+}, [profile, location, supabase]); // The key change: location is now a dependency
 
   // Initial data fetch and re-fetch when profile changes
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // The key fix: Re-fetch data ONLY when location changes.
+  // This useEffect is no longer strictly necessary with the above change,
+  // but it's kept for clarity and safety to ensure location changes always trigger a refetch.
   useEffect(() => {
       if (location) {
           fetchData();
@@ -248,7 +249,6 @@ export function ConsumerDashboard() {
   const handleRefreshLocation = () => {
       getLocation({
           onSuccess: () => {
-              // fetchData will be called by the useEffect watching `location`
               toast({ title: 'Location Updated', description: 'Distances have been recalculated.' });
           },
           onError: (err) => {
@@ -511,7 +511,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
-
-    
