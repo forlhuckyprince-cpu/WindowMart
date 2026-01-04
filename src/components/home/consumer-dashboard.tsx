@@ -218,11 +218,16 @@ export function ConsumerDashboard() {
     }
 }, [profile, location, supabase]);
 
-
-
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  // Re-fetch data whenever location changes to update distances
+  useEffect(() => {
+      if (location) {
+          fetchData();
+      }
+  }, [location, fetchData]);
   
   useEffect(() => {
     if (debouncedSearchTerm && debouncedSearchTerm.length > 2) {
@@ -242,7 +247,7 @@ export function ConsumerDashboard() {
   const handleRefreshLocation = () => {
       getLocation({
           onSuccess: () => {
-              fetchData(); 
+              // fetchData will be called by the useEffect watching `location`
               toast({ title: 'Location Updated', description: 'Distances have been recalculated.' });
           },
           onError: (err, tryAgain) => {
@@ -341,7 +346,7 @@ export function ConsumerDashboard() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm pt-4">
-         <div className="text-center mb-2">
+        <div className="text-center mb-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
                 <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
             </h1>
@@ -506,5 +511,7 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
 
     
