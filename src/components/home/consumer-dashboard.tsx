@@ -275,8 +275,8 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm">
-        <div className="px-4 pt-2 text-center mb-2">
+      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm pt-2">
+        <div className="px-4 text-center mb-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
                 <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
             </h1>
@@ -310,7 +310,7 @@ export function ConsumerDashboard() {
         </div>
         {!hasSearched && (
             <div className="px-4 mt-2">
-                <h2 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h2>
+                <h1 className="text-3xl font-bold tracking-tight mb-1">Hello, {profile?.username || 'Guest'}!</h1>
                 <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <p className={cn("flex items-center gap-1.5", profile?.default_latitude && "text-green-600 font-medium")}>
                         <MapPin className="h-4 w-4 text-accent-teal" />
@@ -358,7 +358,7 @@ export function ConsumerDashboard() {
                 
                 <section>
                     <div className="flex justify-between items-center px-4 mb-3">
-                         <h2 className="text-lg font-bold">Nearby Vendors</h2>
+                         <h2 className="text-lg font-bold text-primary">Nearby Vendors</h2>
                         <Button asChild variant="link" className="text-secondary h-auto p-0">
                             <Link href="/home/shops-map">View Map</Link>
                         </Button>
@@ -417,5 +417,7 @@ export function ConsumerDashboard() {
     </div>
   );
 }
+
+    
 
     
