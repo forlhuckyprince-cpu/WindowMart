@@ -111,12 +111,23 @@ export function ConsumerDashboard() {
             setProfile(profileData);
             
             // Use default location if available, otherwise get current location.
-            const initialLocation = (profileData?.default_latitude && profileData?.default_longitude) 
-                ? null 
-                : { onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'})};
-
-            if (initialLocation) {
-                getLocation(initialLocation);
+            if (profileData?.default_latitude && profileData?.default_longitude) {
+                // To maintain consistency, we set a "fake" GeolocationPosition object.
+                // This isn't ideal but works for our use case.
+                setLocation({
+                    coords: {
+                        latitude: profileData.default_latitude,
+                        longitude: profileData.default_longitude,
+                        accuracy: 100,
+                        altitude: null,
+                        altitudeAccuracy: null,
+                        heading: null,
+                        speed: null,
+                    },
+                    timestamp: Date.now(),
+                });
+            } else {
+                 getLocation({ onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'})});
             }
         } else {
             // Not logged in, just get current location
@@ -146,9 +157,10 @@ export function ConsumerDashboard() {
     try {
       const viewerRole = profile?.role ?? null;
 
+      // Use a temporary view to get owner's role efficiently
       const { data: shopsData, error: shopsError } = await supabase
-        .from('shop_with_owner_role')
-        .select('*');
+        .from('shops')
+        .select('*, profiles(role)');
 
       const { data: productsData, error: productsError } = await supabase
         .from('products')
@@ -159,7 +171,7 @@ export function ConsumerDashboard() {
         setShops([]);
         return;
       }
-
+      
       const productsByShopId = (productsData || []).reduce((acc, product) => {
         if (!acc[product.shop_id]) {
           acc[product.shop_id] = [];
@@ -168,10 +180,14 @@ export function ConsumerDashboard() {
         return acc;
       }, {} as Record<string, Product[]>);
       
-      const allShops = (shopsData || []).map(shop => ({
+      const allShops = (shopsData || []).map(shop => {
+        const ownerRole = (Array.isArray(shop.profiles) ? shop.profiles[0]?.role : shop.profiles?.role) || null;
+        return {
           ...shop,
+          role: ownerRole,
           products: productsByShopId[shop.id] || []
-      }));
+        }
+      });
 
       const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
         ? allShops.filter(shop => shop.role !== 'wholesaler')
@@ -188,8 +204,8 @@ export function ConsumerDashboard() {
       const minPrice = allAvgPrices.length > 0 ? Math.min(...allAvgPrices) : 0;
       const maxPrice = allAvgPrices.length > 0 ? Math.max(...allAvgPrices) : 0;
 
-      const currentLat = profile?.default_latitude ?? location?.coords.latitude;
-      const currentLng = profile?.default_longitude ?? location?.coords.longitude;
+      const currentLat = location?.coords.latitude;
+      const currentLng = location?.coords.longitude;
 
       const shopsWithDetails: ShopWithPrice[] = visibleShops.map(shop => {
         const avgPrice = (!shop.products || shop.products.length === 0)
@@ -206,6 +222,7 @@ export function ConsumerDashboard() {
           is_open: true, // Placeholder
           shop_type: (shop.role as 'retailer' | 'wholesaler' | null) || null,
           products: shop.products || [],
+          profiles: null, // ensure profiles is not an array
         };
       }).sort((a, b) => a.distance - b.distance);
 
@@ -215,21 +232,12 @@ export function ConsumerDashboard() {
     } finally {
       setLoading(false);
     }
-}, [profile, location, supabase]); // The key change: location is now a dependency
+  }, [profile, supabase, location]); // location is now a dependency
 
-  // Initial data fetch and re-fetch when profile changes
+  // Fetch data on initial load and whenever location or profile changes
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-
-  // This useEffect is no longer strictly necessary with the above change,
-  // but it's kept for clarity and safety to ensure location changes always trigger a refetch.
-  useEffect(() => {
-      if (location) {
-          fetchData();
-      }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location]);
   
   useEffect(() => {
     if (debouncedSearchTerm && debouncedSearchTerm.length > 2) {
