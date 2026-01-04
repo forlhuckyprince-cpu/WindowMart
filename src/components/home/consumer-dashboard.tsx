@@ -6,7 +6,7 @@ import { useLocation } from '@/hooks/use-location';
 import { createClient } from '@/lib/supabase/client';
 import { ShopWithPrice, ProductWithShop, Profile, Product, Shop } from '@/lib/types';
 import { ShopListItem } from '@/components/shared/shop-list-item';
-import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw, X } from 'lucide-react';
+import { Loader2, Search, SlidersHorizontal, MapPin, Shirt, ShoppingCart, Smartphone, Store, LocateFixed, RefreshCw, X, Sparkles } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 import { User } from '@supabase/supabase-js';
 import { Button } from '../ui/button';
@@ -15,6 +15,7 @@ import { Input } from '../ui/input';
 import { ProductCard } from '../shared/product-card';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { smartSearch } from '@/ai/flows/smart-search-flow';
 
 function DashboardSkeleton() {
     return (
@@ -239,19 +240,47 @@ export function ConsumerDashboard() {
     }
     setHasSearched(true);
     setIsSearchingProducts(true);
-    const { data, error } = await supabase
-        .from('products')
-        .select('*, shops(*)')
-        .textSearch('name', `'${productSearchTerm}'`, { type: 'websearch' });
+
+    try {
+        const searchAnalysis = await smartSearch(productSearchTerm);
+        
+        let query = supabase
+            .from('products')
+            .select('*, shops(*)');
+
+        const searchTerm = searchAnalysis.productName || searchAnalysis.originalQuery;
+        
+        // Use websearch for broader matching on the most likely product name
+        query = query.textSearch('name', `'${searchTerm}'`, { type: 'websearch' });
+        
+        if (searchAnalysis.category) {
+            query = query.ilike('shops.category', `%${searchAnalysis.category}%`);
+        }
+
+        const { data, error } = await query;
     
-    if (error) {
+        if (error) {
+            throw error;
+        }
+
+        let finalResults = data as ProductWithShop[];
+
+        // Frontend sorting for price, as it's harder in the query
+        if (searchAnalysis.priceQualifier === 'cheap') {
+            finalResults.sort((a, b) => a.price - b.price);
+        } else if (searchAnalysis.priceQualifier === 'expensive') {
+            finalResults.sort((a, b) => b.price - a.price);
+        }
+
+        setProductResults(finalResults);
+
+    } catch (error: any) {
         console.error('Error searching products:', error);
-        toast({ variant: 'destructive', title: 'Search Error', description: 'Could not perform product search.'});
+        toast({ variant: 'destructive', title: 'Search Error', description: 'Could not perform smart search.'});
         setProductResults([]);
-    } else {
-        setProductResults(data as ProductWithShop[]);
+    } finally {
+        setIsSearchingProducts(false);
     }
-    setIsSearchingProducts(false);
   };
 
   const filteredShops = useMemo(() => {
@@ -275,8 +304,8 @@ export function ConsumerDashboard() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm pt-4">
-        <div className="px-4 text-center mb-2">
+      <header className="sticky top-0 bg-background/80 z-10 backdrop-blur-sm">
+        <div className="text-center pt-4 mb-2">
             <h1 className="text-xl md:text-2xl font-headline font-bold text-foreground">
                 <span className="w-fancy-letter">W</span>indow<span className="m-fancy-letter">M</span>art
             </h1>
@@ -284,9 +313,9 @@ export function ConsumerDashboard() {
         <div className="px-4">
             <form onSubmit={handleProductSearch}>
                 <div className="relative">
-                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
+                    <Sparkles className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-accent-orange"/>
                     <Input 
-                        placeholder="Search for products or vendors..."
+                        placeholder="Smart search for products or vendors..."
                         className="pl-12 bg-card/80 rounded-full h-14 shadow-lg border-2 border-transparent focus-visible:border-secondary focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-foreground/30"
                         value={productSearchTerm}
                         onChange={(e) => setProductSearchTerm(e.target.value)}
@@ -423,9 +452,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
-
-    
-
-    
