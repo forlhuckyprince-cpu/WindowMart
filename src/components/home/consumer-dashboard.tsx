@@ -86,7 +86,7 @@ const categoryStyles: { [key: string]: { icon: React.ElementType, color: string 
 export function ConsumerDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const { location, getLocation, loading: locationLoading } = useLocation();
+  const { location, setLocation, getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<ShopWithPrice[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');

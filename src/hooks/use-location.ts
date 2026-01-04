@@ -57,5 +57,5 @@ export function useLocation() {
     );
   }, []);
 
-  return { getLocation, loading, location, error };
+  return { getLocation, setLocation, loading, location, error };
 }
