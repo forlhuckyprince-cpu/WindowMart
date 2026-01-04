@@ -88,6 +88,7 @@ export function ConsumerDashboard() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const { location, setLocation, getLocation, loading: locationLoading } = useLocation();
   const [shops, setShops] = useState<ShopWithPrice[]>([]);
+  const [sortedShops, setSortedShops] = useState<ShopWithPrice[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
   
@@ -110,10 +111,7 @@ export function ConsumerDashboard() {
             const { data: profileData } = await supabase.from('profiles').select('*').eq('id', user.id).single();
             setProfile(profileData);
             
-            // Use default location if available, otherwise get current location.
             if (profileData?.default_latitude && profileData?.default_longitude) {
-                // To maintain consistency, we set a "fake" GeolocationPosition object.
-                // This isn't ideal but works for our use case.
                 setLocation({
                     coords: {
                         latitude: profileData.default_latitude,
@@ -130,8 +128,10 @@ export function ConsumerDashboard() {
                  getLocation({ onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'})});
             }
         } else {
-            // Not logged in, just get current location
-            getLocation({ onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'})});
+            getLocation({ 
+                onSuccess: () => toast({ title: 'Location found', description: 'Using your current location.'}),
+                onError: () => toast({ variant: 'destructive', title: 'Location Error', description: 'Could not get your location. Please enable location services in your browser.'})
+            });
         }
     }
     
@@ -149,7 +149,6 @@ export function ConsumerDashboard() {
     });
 
     return () => subscription.unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchData = useCallback(async () => {
@@ -157,14 +156,12 @@ export function ConsumerDashboard() {
     try {
       const viewerRole = profile?.role ?? null;
   
-      // Step 1: Fetch all shops and all products
-      const [{ data: shopsData, error: shopsError }, { data: productsData, error: productsError }] = await Promise.all([
-        supabase.from('shops').select('*'),
-        supabase.from('products').select('*')
-      ]);
+      const { data: shopsData, error: shopsError } = await supabase
+        .from('shops')
+        .select('*, products(*)');
   
-      if (shopsError || productsError) {
-        console.error('Error fetching data:', shopsError || productsError);
+      if (shopsError) {
+        console.error('Error fetching shops:', shopsError);
         setShops([]);
         setLoading(false);
         return;
@@ -172,31 +169,24 @@ export function ConsumerDashboard() {
   
       const ownerIds = Array.from(new Set(shopsData.map(shop => shop.owner_id)));
   
-      // Step 2: Fetch roles for all unique owners
-      const { data: ownersData, error: ownersError } = await supabase
-        .from('profiles')
-        .select('id, role')
-        .in('id', ownerIds);
-      
-      if (ownersError) {
-        console.error('Error fetching owner roles:', ownersError);
-        // Continue without roles if this fails, better than showing nothing
+      let ownerRoles = new Map();
+      if (ownerIds.length > 0) {
+        const { data: ownersData, error: ownersError } = await supabase
+          .from('profiles')
+          .select('id, role')
+          .in('id', ownerIds);
+        
+        if (ownersError) {
+          console.error('Error fetching owner roles:', ownersError);
+        } else {
+          ownerRoles = new Map(ownersData?.map(o => [o.id, o.role]));
+        }
       }
       
-      const ownerRoles = new Map(ownersData?.map(o => [o.id, o.role]));
-  
-      const productsByShopId = (productsData || []).reduce((acc, product) => {
-        if (!acc[product.shop_id]) {
-          acc[product.shop_id] = [];
-        }
-        acc[product.shop_id].push(product);
-        return acc;
-      }, {} as Record<string, Product[]>);
-  
       const allShops = (shopsData || []).map(shop => ({
         ...shop,
         role: ownerRoles.get(shop.owner_id) || null,
-        products: productsByShopId[shop.id] || []
+        products: shop.products || []
       }));
   
       const visibleShops = (viewerRole === 'consumer' || viewerRole === null)
@@ -206,35 +196,30 @@ export function ConsumerDashboard() {
       const allAvgPrices: number[] = visibleShops
         .map(s => {
           if (!s.products || s.products.length === 0) return 0;
-          const total = s.products.reduce((acc: number, p: Product) => acc + p.price, 0);
+          const total = s.products.reduce((acc, p) => acc + p.price, 0);
           return total / s.products.length;
         })
-        .filter((p: number) => p > 0);
+        .filter(p => p > 0);
   
       const minPrice = allAvgPrices.length > 0 ? Math.min(...allAvgPrices) : 0;
       const maxPrice = allAvgPrices.length > 0 ? Math.max(...allAvgPrices) : 0;
   
-      const currentLat = location?.coords.latitude;
-      const currentLng = location?.coords.longitude;
-  
       const shopsWithDetails: ShopWithPrice[] = visibleShops.map(shop => {
         const avgPrice = (!shop.products || shop.products.length === 0)
           ? 0
-          : shop.products.reduce((acc: number, p: Product) => acc + p.price, 0) / shop.products.length;
+          : shop.products.reduce((acc, p) => acc + p.price, 0) / shop.products.length;
   
         return {
           ...shop,
-          distance: (currentLat && currentLng && shop.latitude && shop.longitude)
-            ? getDistance(currentLat, currentLng, shop.latitude, shop.longitude)
-            : Infinity,
+          distance: Infinity,
           average_price: avgPrice,
           price_level: calculatePriceLevel(avgPrice, minPrice, maxPrice),
-          is_open: true, // Placeholder
+          is_open: true,
           shop_type: (shop.role as 'retailer' | 'wholesaler' | null) || null,
           products: shop.products || [],
-          profiles: null, // ensure profiles is not an array
+          profiles: null,
         };
-      }).sort((a, b) => a.distance - b.distance);
+      });
   
       setShops(shopsWithDetails);
     } catch (err) {
@@ -242,13 +227,12 @@ export function ConsumerDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [profile, supabase, location]);
+  }, [profile, supabase]);
 
-  // Fetch data on initial load and whenever location or profile changes
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-  
+
   useEffect(() => {
     if (debouncedSearchTerm && debouncedSearchTerm.length > 2) {
       setIsFetchingSuggestions(true);
@@ -263,6 +247,21 @@ export function ConsumerDashboard() {
       setSuggestions({ suggestions: [] });
     }
   }, [debouncedSearchTerm]);
+
+  useEffect(() => {
+      const currentLat = location?.coords.latitude;
+      const currentLng = location?.coords.longitude;
+
+      if (currentLat && currentLng) {
+          const shopsWithDistance = shops.map(shop => ({
+              ...shop,
+              distance: getDistance(currentLat, currentLng, shop.latitude!, shop.longitude!)
+          }));
+          setSortedShops(shopsWithDistance.sort((a, b) => a.distance - b.distance));
+      } else {
+          setSortedShops(shops.sort((a,b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
+      }
+  }, [location, shops]);
   
   const handleRefreshLocation = () => {
       getLocation({
@@ -334,8 +333,6 @@ export function ConsumerDashboard() {
   const handleSuggestionClick = (suggestion: string) => {
     setProductSearchTerm(suggestion);
     setSuggestions({ suggestions: [] });
-    // We need to trigger the form submission manually
-    // This is a bit of a hack, but it's the simplest way to reuse the existing search logic
     if(formRef.current) {
         const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
         handleProductSearch(fakeEvent, suggestion);
@@ -343,12 +340,11 @@ export function ConsumerDashboard() {
   }
 
   const filteredShops = useMemo(() => {
-    let sorted = [...shops].sort((a, b) => a.distance - b.distance);
     if (selectedCategory === 'all') {
-      return sorted;
+      return sortedShops;
     }
-    return sorted.filter(shop => shop.category === selectedCategory);
-  }, [shops, selectedCategory]);
+    return sortedShops.filter(shop => shop.category === selectedCategory);
+  }, [sortedShops, selectedCategory]);
 
   const displayedCategories = useMemo(() => {
     const allCats = shops.map((shop) => shop.category).filter(Boolean) as string[];
@@ -529,5 +525,3 @@ export function ConsumerDashboard() {
     </div>
   );
 }
-
-    
